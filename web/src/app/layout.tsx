@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { BRAND } from "@/lib/brand";
+import Link from "next/link";
+import { BRAND, FESTIVAL_TEXT, MARKET_TEXT } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} - ${BRAND.tagline}`, template: `%s | ${BRAND.name}` },
@@ -21,8 +22,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen antialiased">
         <header className="border-b border-line bg-surface">
-          <div className="mx-auto flex h-14 max-w-6xl items-center px-4">
-            <span className="text-lg font-extrabold text-primary">{BRAND.name}</span>
+          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+            <Link href="/" className="text-lg font-extrabold text-primary">
+              {BRAND.name}
+            </Link>
+            <nav aria-label="주 메뉴" className="flex gap-1">
+              <Link href="/markets" className="rounded-pill px-3 py-2 text-sm font-semibold hover:bg-sand">
+                {MARKET_TEXT.nav}
+              </Link>
+              <Link href="/festivals" className="rounded-pill px-3 py-2 text-sm font-semibold hover:bg-sand">
+                {FESTIVAL_TEXT.nav}
+              </Link>
+            </nav>
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl px-4 pb-12 pt-6">{children}</main>

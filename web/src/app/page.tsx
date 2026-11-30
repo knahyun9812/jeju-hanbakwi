@@ -1,7 +1,9 @@
 // 첫 화면: 인사 + 한 줄 소개 + 검색바 → 테마 칩
 import { SearchBar } from "@/components/SearchBar";
 import { ThemeChips } from "@/components/ThemeChips";
-import { BRAND } from "@/lib/brand";
+import { PromoCard } from "@/components/PromoCard";
+import { PartyPopper, ShoppingBasket } from "lucide-react";
+import { BRAND, FESTIVAL_TEXT, MARKET_TEXT } from "@/lib/brand";
 
 const THEMES = ["바다", "오름", "숲", "폭포", "카페", "드라이브"];
 
@@ -17,6 +19,23 @@ export default function HomePage() {
       <section aria-label="테마" className="space-y-3">
         <h2 className="text-lg font-bold">테마로 찾기</h2>
         <ThemeChips themes={THEMES} />
+      </section>
+
+      <section aria-label="로컬 문화" className="grid gap-3 md:grid-cols-2">
+        <PromoCard
+          href="/markets"
+          Icon={ShoppingBasket}
+          title={MARKET_TEXT.promoTitle}
+          body={MARKET_TEXT.promoBody}
+          action={`${MARKET_TEXT.nav} 보기`}
+        />
+        <PromoCard
+          href="/festivals"
+          Icon={PartyPopper}
+          title={FESTIVAL_TEXT.promoTitle}
+          body={FESTIVAL_TEXT.promoBody}
+          action={`${FESTIVAL_TEXT.nav} 보기`}
+        />
       </section>
     </div>
   );
