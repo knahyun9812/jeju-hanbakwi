@@ -2,8 +2,8 @@
 import { SearchBar } from "@/components/SearchBar";
 import { ThemeChips } from "@/components/ThemeChips";
 import { PromoCard } from "@/components/PromoCard";
-import { PartyPopper, ShoppingBasket } from "lucide-react";
-import { BRAND, FESTIVAL_TEXT, MARKET_TEXT } from "@/lib/brand";
+import { PartyPopper } from "lucide-react";
+import { BRAND, FESTIVAL_TEXT } from "@/lib/brand";
 
 const THEMES = ["바다", "오름", "숲", "폭포", "카페", "드라이브"];
 
@@ -21,14 +21,7 @@ export default function HomePage() {
         <ThemeChips themes={THEMES} />
       </section>
 
-      <section aria-label="로컬 문화" className="grid gap-3 md:grid-cols-2">
-        <PromoCard
-          href="/markets"
-          Icon={ShoppingBasket}
-          title={MARKET_TEXT.promoTitle}
-          body={MARKET_TEXT.promoBody}
-          action={`${MARKET_TEXT.nav} 보기`}
-        />
+      <section aria-label="지역축제">
         <PromoCard
           href="/festivals"
           Icon={PartyPopper}

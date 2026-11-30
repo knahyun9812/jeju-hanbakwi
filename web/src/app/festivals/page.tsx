@@ -2,14 +2,13 @@
 
 // 제주 지역축제 화면: 소개 → 세 칸 검색바 → 분류 줄 → 축제 카드 그리드(곧 열리는 순) → 특산품 줄.
 // 숙소 예약 사이트의 배치(검색바 · 아이콘 분류 줄 · 큰 카드 그리드)만 참고했고, 색·문구는 우리 것입니다.
-import Link from "next/link";
 import { FestivalCard } from "@/components/FestivalCard";
 import { FestivalCategoryBar } from "@/components/FestivalCategoryBar";
 import { FestivalSearchPanel } from "@/components/FestivalSearchPanel";
 import { SpecialtyRow } from "@/components/SpecialtyRow";
 import { useFestivalExplorer } from "@/hooks/useFestivalExplorer";
 import { SPECIALTIES } from "@/lib/festivals";
-import { FESTIVAL_TEXT, MARKET_TEXT } from "@/lib/brand";
+import { FESTIVAL_TEXT } from "@/lib/brand";
 
 export default function FestivalsPage() {
   const explorer = useFestivalExplorer();
@@ -64,18 +63,6 @@ export default function FestivalsPage() {
         <h2 className="text-lg font-bold">{FESTIVAL_TEXT.specialtyHeading}</h2>
         <SpecialtyRow items={SPECIALTIES} />
       </section>
-
-      {/* 축제 다녀오는 길에 들를 시장으로 이어 줍니다(키워드: 시장 탐방). */}
-      <Link
-        href="/markets"
-        className="flex items-center justify-between gap-4 rounded-card border border-line bg-surface p-5 hover:border-primary"
-      >
-        <span>
-          <span className="block font-bold">{FESTIVAL_TEXT.marketLinkTitle}</span>
-          <span className="block text-sm text-muted">{MARKET_TEXT.promoBody}</span>
-        </span>
-        <span className="shrink-0 text-sm font-semibold text-secondary">{MARKET_TEXT.nav} 보기</span>
-      </Link>
 
       <p className="text-xs text-muted">{FESTIVAL_TEXT.notice}</p>
     </div>

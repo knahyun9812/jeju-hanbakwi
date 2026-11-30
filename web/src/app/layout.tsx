@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Link from "next/link";
-import { BRAND, FESTIVAL_TEXT, MARKET_TEXT } from "@/lib/brand";
+import { BRAND, FESTIVAL_TEXT } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} - ${BRAND.tagline}`, template: `%s | ${BRAND.name}` },
@@ -27,9 +27,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               {BRAND.name}
             </Link>
             <nav aria-label="주 메뉴" className="flex gap-1">
-              <Link href="/markets" className="rounded-pill px-3 py-2 text-sm font-semibold hover:bg-sand">
-                {MARKET_TEXT.nav}
-              </Link>
               <Link href="/festivals" className="rounded-pill px-3 py-2 text-sm font-semibold hover:bg-sand">
                 {FESTIVAL_TEXT.nav}
               </Link>

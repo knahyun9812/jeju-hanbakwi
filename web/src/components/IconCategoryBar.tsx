@@ -1,5 +1,5 @@
 // 아이콘 + 글자 분류 줄(가로 스크롤). 고른 칸은 아래 밑줄로 표시합니다.
-// 전통시장 · 지역축제 화면이 함께 씁니다. 무엇을 보여 줄지는 items 로 받습니다.
+// 무엇을 보여 줄지는 items 로 받아서, 다른 화면에서도 같은 모양으로 다시 쓸 수 있습니다.
 import type { LucideIcon } from "lucide-react";
 
 export type CategoryItem<T> = { label: string; value: T; Icon: LucideIcon };
