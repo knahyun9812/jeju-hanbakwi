@@ -1,6 +1,6 @@
 "use client";
 
-// 제주 지역축제 화면: 소개 → 세 칸 검색바 → 분류 줄 → 축제 카드 그리드(곧 열리는 순) → 특산품 줄.
+// 제주 지역축제 · 팝업 화면: 소개 → 세 칸 검색바 → 분류 줄 → 카드 그리드(곧 열리는 순, 끝난 팝업 빼고) → 특산품 줄.
 // 숙소 예약 사이트의 배치(검색바 · 아이콘 분류 줄 · 큰 카드 그리드)만 참고했고, 색·문구는 우리 것입니다.
 import { FestivalCard } from "@/components/FestivalCard";
 import { FestivalCategoryBar } from "@/components/FestivalCategoryBar";
@@ -35,7 +35,7 @@ export default function FestivalsPage() {
 
       <section aria-label="축제 목록" className="space-y-4">
         <h2 className="text-lg font-bold">
-          {filter.month ? `${filter.month}월에 열리는 축제` : FESTIVAL_TEXT.listHeading}{" "}
+          {filter.month ? `${filter.month}월에 열리는 축제 · 팝업` : FESTIVAL_TEXT.listHeading}{" "}
           <span className="text-muted">{festivals.length}곳</span>
         </h2>
 
@@ -53,7 +53,7 @@ export default function FestivalsPage() {
         ) : (
           <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {festivals.map((festival) => (
-              <FestivalCard key={festival.id} festival={festival} currentMonth={currentMonth} />
+              <FestivalCard key={festival.id} festival={festival} today={explorer.today} />
             ))}
           </div>
         )}

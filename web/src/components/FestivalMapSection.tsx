@@ -1,10 +1,10 @@
 "use client";
 
-// 홈의 "제주 축제 지도": 제목 · 범례(이번 달 · 다음 달 · 그 밖) → 제주도 전체 지도에 축제 핀.
+// 홈의 "제주 축제 · 팝업 지도": 제목 · 범례(색 = 시기, 모양 = 축제/팝업) → 제주도 전체 지도에 핀.
 import { FestivalMapView } from "./FestivalMapView";
-import { useJejuMonth } from "@/hooks/useJejuMonth";
+import { useJejuToday } from "@/hooks/useJejuToday";
 import { countByStatus, festivalPins, type PinStatus } from "@/lib/festivalMap";
-import { FESTIVALS } from "@/lib/festivals";
+import { FESTIVALS, monthOf } from "@/lib/festivals";
 import { FESTIVAL_TEXT } from "@/lib/brand";
 
 const LEGEND: { status: PinStatus; label: string }[] = [
@@ -14,9 +14,10 @@ const LEGEND: { status: PinStatus; label: string }[] = [
 ];
 
 export function FestivalMapSection() {
-  const currentMonth = useJejuMonth();
-  const pins = festivalPins(FESTIVALS, currentMonth);
+  const today = useJejuToday();
+  const pins = festivalPins(FESTIVALS, today);
   const counts = countByStatus(pins);
+  const popupCount = pins.filter((p) => p.popup).length;
 
   return (
     <section aria-label={FESTIVAL_TEXT.mapHeading} className="space-y-3">
@@ -24,18 +25,23 @@ export function FestivalMapSection() {
         <div>
           <h2 className="text-lg font-bold">{FESTIVAL_TEXT.mapHeading}</h2>
           <p className="text-sm text-muted">
-            {currentMonth === null ? FESTIVAL_TEXT.mapHint : `${currentMonth}월 기준 · ${FESTIVAL_TEXT.mapHint}`}
+            {today === null ? FESTIVAL_TEXT.mapHint : `${monthOf(today)}월 기준 · ${FESTIVAL_TEXT.mapHint}`}
           </p>
         </div>
-        {/* 핀 색 설명. 달을 아직 모르면(서버에서 그리는 중) 개수 없이 보여 줍니다. */}
-        <ul className="flex gap-3 text-xs font-semibold" aria-label="핀 색 설명">
+        {/* 핀 설명: 색은 열리는 시기, 모양은 축제(물방울) · 팝업(마름모). 날짜를 아직 모르면 개수 없이 보여 줍니다. */}
+        <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold" aria-label="핀 설명">
           {LEGEND.map(({ status, label }) => (
             <li key={status} className="flex items-center gap-1.5">
               <span className={`festival-dot festival-dot--${status}`} aria-hidden="true" />
               {label}
-              {currentMonth !== null && <span className="text-muted">{counts[status]}</span>}
+              {today !== null && <span className="text-muted">{counts[status]}</span>}
             </li>
           ))}
+          <li className="flex items-center gap-1.5">
+            <span className="festival-dot festival-dot--popup" aria-hidden="true" />
+            팝업
+            {today !== null && <span className="text-muted">{popupCount}</span>}
+          </li>
         </ul>
       </div>
       <div className="h-[360px] overflow-hidden rounded-card border border-line md:h-[480px]">

@@ -50,7 +50,7 @@ export function FestivalSearchPanel(props: Props) {
           type="search"
           value={props.keyword}
           onChange={(event) => props.onKeyword(event.target.value)}
-          placeholder="방어, 해녀, 축제 이름…"
+          placeholder="방어, 캐릭터, 굿즈, 축제 이름…"
           className="min-w-0 bg-transparent text-sm outline-none placeholder:text-muted"
         />
       </label>

@@ -1,5 +1,5 @@
-// 홈의 "제주 축제 지도"에 쓰는 계산. 지도 그리기(Leaflet)와 떼어 두어 화면 없이 테스트합니다.
-import { monthsLabel, monthsUntil, type Festival } from "./festivals";
+// 홈의 "제주 축제 · 팝업 지도"에 쓰는 계산. 지도 그리기(Leaflet)와 떼어 두어 화면 없이 테스트합니다.
+import { isEnded, isPopup, monthOf, monthsUntil, periodLabel, type Festival } from "./festivals";
 
 /** 핀 색을 정하는 시기: 이번 달 · 다음 달 · 그 뒤 */
 export type PinStatus = "now" | "soon" | "later";
@@ -10,7 +10,8 @@ export type FestivalPin = {
   place: string;
   lat: number;
   lng: number;
-  months: string; // "3 ~ 4월"
+  period: string; // "3 ~ 4월" 또는 "12.5 ~ 12.25"
+  popup: boolean; // 팝업은 핀 모양을 네모로 바꿉니다
   status: PinStatus;
 };
 
@@ -30,17 +31,22 @@ export function pinStatus(festival: Pick<Festival, "months">, currentMonth: numb
 // 지도에서 겹칠 때 이번 달 핀이 맨 위에 오도록 later → soon → now 순으로 그립니다.
 const DRAW_ORDER: Record<PinStatus, number> = { later: 0, soon: 1, now: 2 };
 
-/** 축제 목록 → 지도 핀 목록(시기 표시 포함). currentMonth 가 null 이면(아직 모름) 모두 "later". */
-export function festivalPins(festivals: Festival[], currentMonth: number | null): FestivalPin[] {
+/**
+ * 축제 · 팝업 목록 → 지도 핀 목록(시기 표시 포함). 끝난 팝업은 뺍니다.
+ * today 가 null 이면(아직 모름) 모두 "later" 로 그리고 끝난 팝업도 가리지 않습니다.
+ */
+export function festivalPins(festivals: Festival[], today: string | null): FestivalPin[] {
   return festivals
+    .filter((f) => today === null || !isEnded(f, today))
     .map((f) => ({
       id: f.id,
       name: f.name,
       place: f.place,
       lat: f.lat,
       lng: f.lng,
-      months: monthsLabel(f),
-      status: currentMonth === null ? ("later" as const) : pinStatus(f, currentMonth),
+      period: periodLabel(f),
+      popup: isPopup(f),
+      status: today === null ? ("later" as const) : pinStatus(f, monthOf(today)),
     }))
     .sort((a, b) => DRAW_ORDER[a.status] - DRAW_ORDER[b.status]);
 }
