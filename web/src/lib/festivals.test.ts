@@ -14,6 +14,8 @@ const make = (id: string, months: number[], extra: Partial<Festival> = {}): Fest
   name: `${id} 축제`,
   region: "제주시",
   place: "",
+  lat: 33.4,
+  lng: 126.5,
   months,
   summary: "",
   highlights: [],

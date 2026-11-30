@@ -33,6 +33,32 @@ body {
   outline-offset: 2px;
 }
 
+/* 축제 지도 핀(divIcon)과 범례 점. 시기별 색: 이번 달 = 감귤, 다음 달 = 바다 틸, 그 밖 = 회색 */
+.festival-pin {
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+}
+.festival-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+}
+.festival-pin--now,
+.festival-dot--now {
+  background: var(--color-primary);
+}
+.festival-pin--soon,
+.festival-dot--soon {
+  background: var(--color-secondary);
+}
+.festival-pin--later,
+.festival-dot--later {
+  background: var(--color-muted);
+}
+
 /* 칩 가로 스크롤 줄에서 스크롤바를 숨깁니다. */
 .no-scrollbar {
   scrollbar-width: none;
