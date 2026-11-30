@@ -4,6 +4,7 @@ import { JEJU_BOUNDS, countByStatus, festivalPins, pinStatus } from "./festivalM
 
 const make = (id: string, months: number[], extra: Partial<Festival> = {}): Festival => ({
   id,
+  icon: "fish",
   name: id,
   region: "제주시",
   place: "",

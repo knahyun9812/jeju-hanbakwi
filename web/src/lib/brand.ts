@@ -20,6 +20,10 @@ export const FESTIVAL_TEXT = {
   mapHeading: "제주 축제 · 팝업 지도",
   mapHint: "핀을 누르면 이름과 기간이 보여요",
   mapNotice: "핀 위치는 축제 · 팝업이 열리는 마을 근처의 대략적인 자리입니다. 끝난 팝업은 지도에서 빠집니다.",
+  popupHeading: "지금 열린 · 곧 열릴 팝업",
+  popupEmpty: "지금 열려 있거나 한 달 안에 시작하는 팝업이 없어요.",
+  infoHeading: "더 많은 축제 · 행사 · 전시 정보",
+  infoHint: "날짜가 자주 바뀌니 최신 정보는 공식 사이트에서 확인하세요.",
   promoTitle: "이번 달엔 어떤 축제 · 팝업이 열릴까?",
   promoBody: "계절 축제부터 크리스마스 · 캐릭터 팝업까지 모아 봤어요.",
   notice:

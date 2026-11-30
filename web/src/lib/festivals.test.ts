@@ -18,6 +18,7 @@ import {
 
 const make = (id: string, months: number[], extra: Partial<Festival> = {}): Festival => ({
   id,
+  icon: "fish",
   name: `${id} 축제`,
   region: "제주시",
   place: "",

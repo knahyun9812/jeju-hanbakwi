@@ -1,6 +1,7 @@
 // 축제 · 팝업 카드: 대체 그림(사진 자리) → 이름 · 기간 → 장소 → 한 줄 소개 → 즐길 거리.
 // 사진이 아직 없어서 docs/design.md 의 "대체 그림"(분류별 그라데이션 + 아이콘)을 씁니다.
-import { Drama, Flower2, Gift, PartyPopper, Sparkles, Sunrise, TreePine, WavesHorizontal } from "lucide-react";
+// 아이콘은 지도 핀과 같은 픽토그램(방어 → 물고기, 팝업 → 가게)이라 지도와 목록이 같은 그림으로 이어집니다.
+import { FESTIVAL_ICONS } from "./festivalIcons";
 import { cardBadge, isPopup, periodLabel, type Festival } from "@/lib/festivals";
 
 function Cover({ festival }: { festival: Festival }) {
@@ -13,21 +14,7 @@ function Cover({ festival }: { festival: Festival }) {
       : tags.includes("해돋이")
         ? "from-ink/80 to-primary/60 text-sand"
         : "from-primary/25 to-sand text-primary";
-  const Icon = tags.includes("크리스마스")
-    ? TreePine
-    : tags.includes("팝업")
-      ? Sparkles
-      : tags.includes("해돋이")
-        ? Sunrise
-        : tags.includes("꽃")
-          ? Flower2
-          : tags.includes("바다")
-            ? WavesHorizontal
-            : tags.includes("특산품")
-              ? Gift
-              : tags.includes("전통문화")
-                ? Drama
-                : PartyPopper;
+  const Icon = FESTIVAL_ICONS[festival.icon];
   return (
     <div className={`flex aspect-[4/3] items-center justify-center rounded-card bg-linear-to-br ${tone}`}>
       <Icon size={44} strokeWidth={1.4} aria-hidden="true" />

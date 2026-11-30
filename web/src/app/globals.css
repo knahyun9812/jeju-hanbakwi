@@ -33,17 +33,36 @@ body {
   outline-offset: 2px;
 }
 
-/* 축제 지도 핀(divIcon)과 범례 점. 시기별 색: 이번 달 = 감귤, 다음 달 = 바다 틸, 그 밖 = 회색 */
-.festival-pin {
-  border: 3px solid #fff;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
+/*
+  축제 지도 핀(divIcon). 안에 픽토그램(물고기 · 귤 · 가게 …)이 흰색으로 들어갑니다.
+  모양: 축제 = 동그라미, 팝업 = 둥근 네모(가게 간판). 아래 꼬리 끝이 그 장소를 가리킵니다.
+  색(시기): 이번 달 = 감귤, 다음 달 = 바다 틸, 그 밖 = 회색
+*/
+.map-pin {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  border: 2px solid #fff;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
 }
-/* 팝업 핀은 물방울 대신 마름모(◆). 축제와 모양으로 구분합니다. */
-.festival-pin--popup {
-  border-radius: 4px;
-  transform: rotate(45deg) scale(0.8);
+.map-pin--festival {
+  border-radius: 999px;
+}
+.map-pin--popup {
+  border-radius: 8px;
+}
+/* 꼬리 높이 7px 는 FestivalMap.tsx 의 TAIL 과 맞춥니다. */
+.map-pin::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid #fff;
 }
 .festival-dot {
   display: inline-block;
@@ -62,12 +81,6 @@ body {
 .festival-pin--later,
 .festival-dot--later {
   background: var(--color-muted);
-}
-/* 범례의 "팝업" 표시: 속이 빈 마름모(색이 아니라 모양을 뜻하므로) */
-.festival-dot--popup {
-  border: 2px solid var(--color-ink);
-  border-radius: 2px;
-  transform: rotate(45deg) scale(0.85);
 }
 
 /* 칩 가로 스크롤 줄에서 스크롤바를 숨깁니다. */

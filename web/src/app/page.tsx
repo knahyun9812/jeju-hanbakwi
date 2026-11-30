@@ -1,7 +1,8 @@
-// 첫 화면: 인사 + 한 줄 소개 + 검색바 → 제주 축제 지도 → 테마 칩 → 지역축제 안내 카드
+// 첫 화면: 인사 + 한 줄 소개 + 검색바 → 제주 축제 · 팝업 지도(+ 팝업 안내) → 공식 정보 사이트 → 테마 칩 → 안내 카드
 import { SearchBar } from "@/components/SearchBar";
 import { ThemeChips } from "@/components/ThemeChips";
 import { FestivalMapSection } from "@/components/FestivalMapSection";
+import { InfoSiteLinks } from "@/components/InfoSiteLinks";
 import { PromoCard } from "@/components/PromoCard";
 import { PartyPopper } from "lucide-react";
 import { BRAND, FESTIVAL_TEXT } from "@/lib/brand";
@@ -18,6 +19,7 @@ export default function HomePage() {
       </section>
 
       <FestivalMapSection />
+      <InfoSiteLinks />
 
       <section aria-label="테마" className="space-y-3">
         <h2 className="text-lg font-bold">테마로 찾기</h2>

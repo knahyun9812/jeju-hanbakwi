@@ -1,5 +1,5 @@
 // 홈의 "제주 축제 · 팝업 지도"에 쓰는 계산. 지도 그리기(Leaflet)와 떼어 두어 화면 없이 테스트합니다.
-import { isEnded, isPopup, monthOf, monthsUntil, periodLabel, type Festival } from "./festivals";
+import { isEnded, isPopup, monthOf, monthsUntil, periodLabel, type Festival, type FestivalIcon } from "./festivals";
 
 /** 핀 색을 정하는 시기: 이번 달 · 다음 달 · 그 뒤 */
 export type PinStatus = "now" | "soon" | "later";
@@ -11,7 +11,8 @@ export type FestivalPin = {
   lat: number;
   lng: number;
   period: string; // "3 ~ 4월" 또는 "12.5 ~ 12.25"
-  popup: boolean; // 팝업은 핀 모양을 네모로 바꿉니다
+  popup: boolean; // 팝업은 핀 모양을 둥근 네모(간판)로 바꿉니다
+  icon: FestivalIcon; // 핀 안에 그릴 픽토그램
   status: PinStatus;
 };
 
@@ -46,6 +47,7 @@ export function festivalPins(festivals: Festival[], today: string | null): Festi
       lng: f.lng,
       period: periodLabel(f),
       popup: isPopup(f),
+      icon: f.icon,
       status: today === null ? ("later" as const) : pinStatus(f, monthOf(today)),
     }))
     .sort((a, b) => DRAW_ORDER[a.status] - DRAW_ORDER[b.status]);

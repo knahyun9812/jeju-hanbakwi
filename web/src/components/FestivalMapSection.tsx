@@ -1,7 +1,10 @@
 "use client";
 
-// 홈의 "제주 축제 · 팝업 지도": 제목 · 범례(색 = 시기, 모양 = 축제/팝업) → 제주도 전체 지도에 핀.
+// 홈의 "제주 축제 · 팝업 지도": 제목 · 범례(색 = 시기, 모양 = 축제/팝업) → 제주도 전체 지도에 핀
+// → 지도 바로 아래 "지금 열린 · 곧 열릴 팝업" 안내.
+import { Fish, Store } from "lucide-react";
 import { FestivalMapView } from "./FestivalMapView";
+import { PopupHighlights } from "./PopupHighlights";
 import { useJejuToday } from "@/hooks/useJejuToday";
 import { countByStatus, festivalPins, type PinStatus } from "@/lib/festivalMap";
 import { FESTIVALS, monthOf } from "@/lib/festivals";
@@ -37,8 +40,18 @@ export function FestivalMapSection() {
               {today !== null && <span className="text-muted">{counts[status]}</span>}
             </li>
           ))}
+          {/* 모양 설명: 축제는 동그라미 안에 그 축제의 그림, 팝업은 둥근 네모 안에 가게 그림 */}
           <li className="flex items-center gap-1.5">
-            <span className="festival-dot festival-dot--popup" aria-hidden="true" />
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded-pill bg-ink text-white" aria-hidden="true">
+              <Fish size={10} strokeWidth={2.5} />
+            </span>
+            축제
+            {today !== null && <span className="text-muted">{pins.length - popupCount}</span>}
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded-[4px] bg-ink text-white" aria-hidden="true">
+              <Store size={10} strokeWidth={2.5} />
+            </span>
             팝업
             {today !== null && <span className="text-muted">{popupCount}</span>}
           </li>
@@ -48,6 +61,7 @@ export function FestivalMapSection() {
         <FestivalMapView pins={pins} className="h-full w-full" />
       </div>
       <p className="text-xs text-muted">{FESTIVAL_TEXT.mapNotice}</p>
+      <PopupHighlights today={today} />
     </section>
   );
 }

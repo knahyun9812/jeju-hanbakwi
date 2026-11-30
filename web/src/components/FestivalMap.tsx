@@ -4,21 +4,26 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import Link from "next/link";
+import { renderToStaticMarkup } from "react-dom/server";
 import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { FESTIVAL_ICONS } from "./festivalIcons";
 import { JEJU_BOUNDS, type FestivalPin, type PinStatus } from "@/lib/festivalMap";
 
-// Leaflet 기본 핀 이미지는 번들러에서 경로가 깨지기 쉬워서, CSS 로 그린 핀(divIcon)을 씁니다.
-// 색은 globals.css 의 .festival-pin--시기 에서, 팝업의 마름모 모양은 .festival-pin--popup 에서 정합니다.
-function pinIcon(status: PinStatus, popup: boolean) {
-  const size = status === "now" ? 32 : 24; // 이번 달에 열리는 곳은 크게
-  const shape = popup ? " festival-pin--popup" : "";
+const TAIL = 7; // 핀 아래 뾰족한 꼬리 높이(px). globals.css 의 .map-pin::after 와 맞춥니다.
+
+// Leaflet 핀은 HTML 글자로 넘겨야 해서, 아이콘(React 컴포넌트)을 SVG 글자로 바꿔 넣습니다.
+// 모양: 축제 = 동그라미, 팝업 = 둥근 네모(가게 간판). 색: 열리는 시기(.festival-pin--now 등, globals.css).
+function pinIcon(pin: FestivalPin) {
+  const size = pin.status === "now" ? 38 : 30; // 이번 달에 열리는 곳은 크게
+  const Icon = FESTIVAL_ICONS[pin.icon];
+  const svg = renderToStaticMarkup(<Icon size={Math.round(size * 0.55)} strokeWidth={2.2} aria-hidden="true" />);
+  const shape = pin.popup ? "map-pin--popup" : "map-pin--festival";
   return L.divIcon({
     className: "", // Leaflet 기본 클래스(흰 네모)를 없앱니다
-    html: `<div class="festival-pin festival-pin--${status}${shape}" style="width:${size}px;height:${size}px"></div>`,
-    iconSize: [size, size],
-    // 물방울 핀은 아래 끝이, 마름모는 가운데가 좌표를 가리키도록
-    iconAnchor: popup ? [size / 2, size / 2] : [size / 2, size],
-    popupAnchor: [0, popup ? -size / 2 : -size],
+    html: `<div class="map-pin ${shape} festival-pin--${pin.status}" style="width:${size}px;height:${size}px">${svg}</div>`,
+    iconSize: [size, size + TAIL],
+    iconAnchor: [size / 2, size + TAIL], // 꼬리 끝이 좌표를 가리키도록
+    popupAnchor: [0, -(size + TAIL)],
   });
 }
 
@@ -37,7 +42,7 @@ export default function FestivalMap({ pins, className = "" }: { pins: FestivalPi
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       {pins.map((pin) => (
-        <Marker key={pin.id} position={[pin.lat, pin.lng]} icon={pinIcon(pin.status, pin.popup)} title={pin.name}>
+        <Marker key={pin.id} position={[pin.lat, pin.lng]} icon={pinIcon(pin)} title={pin.name}>
           <Popup>
             {pin.popup && <span className="text-xs font-bold text-secondary">기간 한정 팝업</span>}
             {pin.popup && <br />}

@@ -5,6 +5,7 @@
 import { FestivalCard } from "@/components/FestivalCard";
 import { FestivalCategoryBar } from "@/components/FestivalCategoryBar";
 import { FestivalSearchPanel } from "@/components/FestivalSearchPanel";
+import { InfoSiteLinks } from "@/components/InfoSiteLinks";
 import { SpecialtyRow } from "@/components/SpecialtyRow";
 import { useFestivalExplorer } from "@/hooks/useFestivalExplorer";
 import { SPECIALTIES } from "@/lib/festivals";
@@ -63,6 +64,8 @@ export default function FestivalsPage() {
         <h2 className="text-lg font-bold">{FESTIVAL_TEXT.specialtyHeading}</h2>
         <SpecialtyRow items={SPECIALTIES} />
       </section>
+
+      <InfoSiteLinks />
 
       <p className="text-xs text-muted">{FESTIVAL_TEXT.notice}</p>
     </div>

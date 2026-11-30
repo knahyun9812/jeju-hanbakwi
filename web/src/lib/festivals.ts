@@ -11,8 +11,27 @@ export type FestivalTag = "팝업" | "크리스마스" | "꽃" | "바다" | "먹
 /** 팝업의 기간. 날짜는 "2026-12-05" 처럼 적습니다(글자 그대로 크기 비교가 됩니다). */
 export type PopupDates = { start: string; end: string };
 
+/**
+ * 지도 핀 · 카드에 그릴 픽토그램 이름. 축제는 그 축제를 대표하는 것(방어 → 물고기, 감귤 → 귤),
+ * 팝업은 모두 "store"(가게). 이름 → 실제 아이콘 연결은 components/festivalIcons.ts 한 곳에서 합니다.
+ */
+export type FestivalIcon =
+  | "sunrise"
+  | "flame"
+  | "blossom"
+  | "flower"
+  | "wheat"
+  | "sprout"
+  | "sailboat"
+  | "shell"
+  | "drama"
+  | "fish"
+  | "citrus"
+  | "store";
+
 export type Festival = {
   id: string;
+  icon: FestivalIcon;
   name: string;
   region: "제주시" | "서귀포시";
   place: string;
@@ -46,9 +65,11 @@ export function monthsBetween(start: string, end: string): number[] {
   return months;
 }
 
-/** 팝업 하나를 만듭니다. 달(months)은 기간에서 자동으로 채우고 "팝업" 분류를 붙입니다. */
-function popup(item: Omit<Festival, "months" | "dates" | "tags"> & { dates: PopupDates; tags: FestivalTag[] }): Festival {
-  return { ...item, months: monthsBetween(item.dates.start, item.dates.end), tags: ["팝업", ...item.tags] };
+/** 팝업 하나를 만듭니다. 달(months)은 기간에서 자동으로 채우고, "팝업" 분류와 가게 아이콘을 붙입니다. */
+function popup(
+  item: Omit<Festival, "icon" | "months" | "dates" | "tags"> & { dates: PopupDates; tags: FestivalTag[] },
+): Festival {
+  return { ...item, icon: "store", months: monthsBetween(item.dates.start, item.dates.end), tags: ["팝업", ...item.tags] };
 }
 
 export type Specialty = { name: string; season: string; festivalId: string };
@@ -72,6 +93,7 @@ export type FestivalRegion = (typeof FESTIVAL_REGIONS)[number];
 export const FESTIVALS: Festival[] = [
   {
     id: "seongsan-sunrise",
+    icon: "sunrise",
     name: "성산일출축제",
     region: "서귀포시",
     place: "성산읍 성산일출봉 일대",
@@ -84,6 +106,7 @@ export const FESTIVALS: Festival[] = [
   },
   {
     id: "deulbul",
+    icon: "flame",
     name: "제주들불축제",
     region: "제주시",
     place: "애월읍 새별오름",
@@ -96,6 +119,7 @@ export const FESTIVALS: Festival[] = [
   },
   {
     id: "cherry",
+    icon: "blossom",
     name: "제주왕벚꽃축제",
     region: "제주시",
     place: "제주시 전농로 일대",
@@ -108,6 +132,7 @@ export const FESTIVALS: Festival[] = [
   },
   {
     id: "canola",
+    icon: "flower",
     name: "서귀포유채꽃축제",
     region: "서귀포시",
     place: "표선면 가시리 녹산로",
@@ -120,6 +145,7 @@ export const FESTIVALS: Festival[] = [
   },
   {
     id: "gapado",
+    icon: "wheat",
     name: "가파도 청보리축제",
     region: "서귀포시",
     place: "대정읍 가파도",
@@ -132,6 +158,7 @@ export const FESTIVALS: Festival[] = [
   },
   {
     id: "gosari",
+    icon: "sprout",
     name: "한라산 청정 고사리축제",
     region: "서귀포시",
     place: "남원읍 수망리 일대",
@@ -144,6 +171,7 @@ export const FESTIVALS: Festival[] = [
   },
   {
     id: "iho-tewoo",
+    icon: "sailboat",
     name: "이호테우축제",
     region: "제주시",
     place: "이호테우해변",
@@ -156,6 +184,7 @@ export const FESTIVALS: Festival[] = [
   },
   {
     id: "haenyeo",
+    icon: "shell",
     name: "제주해녀축제",
     region: "제주시",
     place: "구좌읍 해녀박물관 일대",
@@ -168,6 +197,7 @@ export const FESTIVALS: Festival[] = [
   },
   {
     id: "tamna",
+    icon: "drama",
     name: "탐라문화제",
     region: "제주시",
     place: "제주시 탑동 일대",
@@ -180,6 +210,7 @@ export const FESTIVALS: Festival[] = [
   },
   {
     id: "bangeo",
+    icon: "fish",
     name: "최남단 방어축제",
     region: "서귀포시",
     place: "대정읍 모슬포항",
@@ -192,6 +223,7 @@ export const FESTIVALS: Festival[] = [
   },
   {
     id: "citrus",
+    icon: "citrus",
     name: "제주 감귤 축제",
     region: "서귀포시",
     place: "서귀포시 감귤 농장 일대",
