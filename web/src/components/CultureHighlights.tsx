@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { FESTIVAL_ICONS } from "./festivalIcons";
 import { countByKind, cultureStatusText, upcomingByKind } from "@/lib/culture";
-import { kindHref } from "@/lib/festivalMap";
+import { detailHref, kindHref } from "@/lib/festivalMap";
 import { isOpenToday, KIND_LABELS, type Festival, type FestivalIcon, type FestivalKind } from "@/lib/festivals";
 import { FESTIVAL_TEXT } from "@/lib/brand";
 
@@ -70,7 +70,12 @@ export function CultureHighlights({ festivals, today }: { festivals: Festival[];
             const open = item.dates ? isOpenToday(item, today) : false; // 열린 곳은 감귤색, 곧 열릴 곳은 바다색
             const Icon = FESTIVAL_ICONS[item.icon];
             return (
-              <li key={item.id} className="flex items-start gap-3 rounded-card border border-line bg-surface p-4">
+              <li key={item.id}>
+                {/* 누르면 상세(공식 정보 · 꿀팁)로 */}
+                <Link
+                  href={detailHref(item.id)}
+                  className="flex items-start gap-3 rounded-card border border-line bg-surface p-4 hover:border-primary"
+                >
                 {/* 포스터가 있으면 작은 포스터, 없으면 분야 그림 */}
                 {item.image ? (
                   <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-[8px] bg-sand">
@@ -91,6 +96,7 @@ export function CultureHighlights({ festivals, today }: { festivals: Festival[];
                   </p>
                   {item.highlights.length > 0 && <p className="line-clamp-1 text-sm">{item.highlights.join(" · ")}</p>}
                 </div>
+                </Link>
               </li>
             );
           })}

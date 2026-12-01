@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Festival } from "./festivals";
-import { countByStatus, festivalPins, pinStatus } from "./festivalMap";
+import { countByStatus, detailHref, festivalPins, osmHref, pinStatus } from "./festivalMap";
 
 const make = (id: string, months: number[], extra: Partial<Festival> = {}): Festival => ({
   id,
@@ -43,7 +43,7 @@ describe("festivalPins", () => {
     expect(pin.period).toBe("12.5 ~ 12.25");
     expect(pin.shape).toBe("square");
     expect(pin.label).toBe("기간 한정 팝업");
-    expect(pin.links[0].href).toBe("/festivals?kind=popup");
+    expect(pin.links.map((l) => l.href)).toEqual(["/festivals/p", "/festivals?kind=popup"]); // 상세 먼저
     expect(pin.status).toBe("soon");
   });
   it("끝난 팝업은 지도에서 뺀다", () => {
@@ -66,5 +66,12 @@ describe("festivalPins", () => {
   });
   it("시기별 개수", () => {
     expect(countByStatus(festivalPins(sample, "2026-11-30"))).toEqual({ now: 1, soon: 1, later: 1 });
+  });
+});
+
+describe("주소", () => {
+  it("상세 · 지도 주소", () => {
+    expect(detailHref("jac-19362")).toBe("/festivals/jac-19362");
+    expect(osmHref(33.5, 126.53)).toBe("https://www.openstreetmap.org/?mlat=33.5&mlon=126.53#map=17/33.5/126.53");
   });
 });

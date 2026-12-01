@@ -1,6 +1,8 @@
 // 문화생활 카드: 사진 → 이름 · 기간 → 장소 → 한 줄 소개 → 즐길 거리(전시 · 공연은 관람 안내) → 개최 기록 · 공식 안내 · 사진 출처.
 // 사진이 없거나 못 불러오면 FestivalPhoto 가 지도 핀과 같은 픽토그램(물고기, 가게…)으로 바꿔 그립니다.
+import Link from "next/link";
 import { FestivalPhoto } from "./FestivalPhoto";
+import { detailHref } from "@/lib/festivalMap";
 import { cardBadge, isDated, isPoster, kindLabel, lastHeldLabel, periodLabel, photoSource, type Festival } from "@/lib/festivals";
 
 export function FestivalCard({ festival, today }: { festival: Festival; today: string | null }) {
@@ -8,7 +10,8 @@ export function FestivalCard({ festival, today }: { festival: Festival; today: s
   const held = lastHeldLabel(festival);
   return (
     <article className="space-y-2.5">
-      <div className="relative">
+      {/* 사진 · 이름을 누르면 상세(공식 정보 · 꿀팁)로 갑니다 */}
+      <Link href={detailHref(festival.id)} className="relative block" aria-label={`${festival.name} 자세히 보기`}>
         <FestivalPhoto festival={festival} />
         {note && (
           <span className="absolute left-3 top-3 rounded-pill bg-surface px-3 py-1 text-xs font-bold shadow-sm">
@@ -21,10 +24,14 @@ export function FestivalCard({ festival, today }: { festival: Festival; today: s
             {kindLabel(festival.kind)}
           </span>
         )}
-      </div>
+      </Link>
       <div className="space-y-0.5">
         <div className="flex items-center justify-between gap-2 text-sm">
-          <h3 className="truncate font-bold">{festival.name}</h3>
+          <h3 className="truncate font-bold">
+            <Link href={detailHref(festival.id)} className="hover:underline">
+              {festival.name}
+            </Link>
+          </h3>
           <span className="shrink-0 text-xs font-semibold text-secondary">{periodLabel(festival)}</span>
         </div>
         <p className="text-sm text-muted">

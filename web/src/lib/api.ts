@@ -57,3 +57,31 @@ export async function fetchFestivals(signal?: AbortSignal): Promise<Festival[]> 
   const body: { items: ApiFestival[] } = await response.json();
   return body.items.map(toFestival);
 }
+
+// ---------------------------------------------------------------- 상세 · AI 꿀팁 (docs/api.md)
+
+export type InfoItem = { label: string; value: string };
+export type VenueGuide = { name: string; address: string; notes: string[]; page: string };
+
+/** GET /festivals/{id} — 목록의 한 곳 + 공식 정보 표 · 데이터 꿀팁 · 장소 안내 */
+export type FestivalDetail = Festival & { info: InfoItem[]; tips: string[]; venue: VenueGuide | null };
+
+/** GET /festivals/{id}/ai-tips — AI 가 공식 정보만으로 만든 참고용 팁(방문 후기가 아님) */
+export type AiTips = { tips: string[]; status: "ok" | "cached" | "unavailable"; model: string };
+
+/** 없는 행사(404)를 다른 오류와 구분하려고 따로 둡니다. */
+export class NotFoundError extends Error {}
+
+export async function fetchFestivalDetail(id: string, signal?: AbortSignal): Promise<FestivalDetail> {
+  const response = await fetch(`${API_URL}/festivals/${encodeURIComponent(id)}`, { signal });
+  if (response.status === 404) throw new NotFoundError(id);
+  if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
+  const body: ApiFestival & { info: InfoItem[]; tips: string[]; venue: VenueGuide | null } = await response.json();
+  return { ...toFestival(body), info: body.info, tips: body.tips, venue: body.venue };
+}
+
+export async function fetchAiTips(id: string, signal?: AbortSignal): Promise<AiTips> {
+  const response = await fetch(`${API_URL}/festivals/${encodeURIComponent(id)}/ai-tips`, { signal });
+  if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
+  return response.json();
+}

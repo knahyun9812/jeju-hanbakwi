@@ -39,6 +39,16 @@ export const JEJU_BOUNDS: [[number, number], [number, number]] = [
   [33.57, 126.97],
 ];
 
+/** 한 곳의 상세 화면 주소 */
+export function detailHref(id: string): string {
+  return `/festivals/${encodeURIComponent(id)}`;
+}
+
+/** OpenStreetMap 에서 그 위치를 여는 주소(상세 화면의 "지도에서 보기") */
+export function osmHref(lat: number, lng: number): string {
+  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
+}
+
 /** 분야별 전체 보기 주소(축제 · 팝업 · 전시 · 공연 목록 화면) */
 export function kindHref(kind: FestivalKind): string {
   return `/festivals?kind=${kind}`;
@@ -71,7 +81,10 @@ function singlePin(f: Festival, status: PinStatus): FestivalPin {
     shape: isDated(f) ? "square" : "round",
     icon: f.icon,
     status,
-    links: [{ label: `${kindLabel(f.kind)} 목록에서 보기`, href: kindHref(f.kind) }],
+    links: [
+      { label: "자세히 보기", href: detailHref(f.id) },
+      { label: `${kindLabel(f.kind)} 목록에서 보기`, href: kindHref(f.kind) },
+    ],
   };
 }
 
