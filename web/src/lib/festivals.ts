@@ -37,8 +37,21 @@ export type FestivalIcon =
   | "palette"
   | "theater";
 
-/** 카드 사진. 서버가 CC0 · 퍼블릭 도메인 사진만 줍니다. 출처(page)와 라이선스를 카드에 보여 줍니다. */
+/**
+ * 카드 사진. 축제 · 팝업은 CC0 · 퍼블릭 도메인 사진(Wikimedia Commons),
+ * 전시 · 공연은 공공데이터(제주특별자치도 OpenAPI)가 함께 주는 포스터입니다. 출처(page)와 라이선스를 카드에 보여 줍니다.
+ */
 export type FestivalImage = { src: string; alt: string; license: string; page?: string };
+
+/** 전시 · 공연의 그림은 세로 포스터라 자르지 않고 통째로 보여 줍니다. */
+export function isPoster(festival: Pick<Festival, "kind" | "image">): boolean {
+  return festival.image !== undefined && (festival.kind === "exhibition" || festival.kind === "performance");
+}
+
+/** 사진 출처 이름: Wikimedia 사진이면 "Wikimedia Commons", 그 밖(공공데이터 포스터)은 "제주특별자치도" */
+export function photoSource(image: Pick<FestivalImage, "page">): string {
+  return image.page?.includes("wikimedia.org") ? "Wikimedia Commons" : "제주특별자치도";
+}
 
 export type Festival = {
   id: string;

@@ -1,7 +1,7 @@
 // 문화생활 카드: 사진 → 이름 · 기간 → 장소 → 한 줄 소개 → 즐길 거리(전시 · 공연은 관람 안내) → 개최 기록 · 공식 안내 · 사진 출처.
 // 사진이 없거나 못 불러오면 FestivalPhoto 가 지도 핀과 같은 픽토그램(물고기, 가게…)으로 바꿔 그립니다.
 import { FestivalPhoto } from "./FestivalPhoto";
-import { cardBadge, isDated, kindLabel, lastHeldLabel, periodLabel, type Festival } from "@/lib/festivals";
+import { cardBadge, isDated, kindLabel, lastHeldLabel, periodLabel, photoSource, type Festival } from "@/lib/festivals";
 
 export function FestivalCard({ festival, today }: { festival: Festival; today: string | null }) {
   const note = cardBadge(festival, today);
@@ -51,9 +51,9 @@ export function FestivalCard({ festival, today }: { festival: Festival; today: s
         )}
         {festival.image && (
           <p className="text-[11px] text-muted">
-            사진{" "}
+            {festival.kind === "exhibition" || festival.kind === "performance" ? "포스터" : "사진"}{" "}
             <a href={festival.image.page} target="_blank" rel="noreferrer" className="underline">
-              Wikimedia Commons
+              {photoSource(festival.image)}
             </a>{" "}
             · {festival.image.license}
           </p>

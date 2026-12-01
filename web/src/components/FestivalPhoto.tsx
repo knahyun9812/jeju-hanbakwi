@@ -4,7 +4,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { FESTIVAL_ICONS } from "./festivalIcons";
-import type { Festival } from "@/lib/festivals";
+import { isPoster, type Festival } from "@/lib/festivals";
 
 function Fallback({ festival }: { festival: Festival }) {
   const { tags } = festival;
@@ -29,17 +29,19 @@ function Fallback({ festival }: { festival: Festival }) {
 export function FestivalPhoto({ festival }: { festival: Festival }) {
   const [failed, setFailed] = useState(false);
   const { image } = festival;
+  // 세로 포스터는 4:3 칸에 자르면 글자가 잘려서, 모래색 바탕 위에 통째로(contain) 놓습니다.
+  const poster = isPoster(festival);
   return (
     <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-sand">
       {image && !failed ? (
-        // unoptimized: 사진 서버(Wikimedia)의 960px 썸네일을 그대로 받습니다. Vercel 이 다시 줄이지 않아 설정이 단순합니다.
+        // unoptimized: 사진 서버(Wikimedia · 제주도청)의 작은 판을 그대로 받습니다. Vercel 이 다시 줄이지 않아 설정이 단순합니다.
         <Image
           src={image.src}
           alt={image.alt}
           fill
           unoptimized
           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-          className="object-cover"
+          className={poster ? "object-contain" : "object-cover"}
           onError={() => setFailed(true)}
         />
       ) : (

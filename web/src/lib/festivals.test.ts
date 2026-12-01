@@ -6,6 +6,7 @@ import {
   isEnded,
   isHeldIn,
   isOpenToday,
+  isPoster,
   jejuMonth,
   jejuToday,
   kindLabel,
@@ -13,6 +14,7 @@ import {
   monthsUntil,
   parseKind,
   periodLabel,
+  photoSource,
   type Festival,
   type FestivalFilter,
 } from "./festivals";
@@ -151,5 +153,18 @@ describe("filterFestivals", () => {
   });
   it("맞는 곳이 없으면 빈 목록", () => {
     expect(filterFestivals(sample, { ...all, month: 7 }, "2026-01-01")).toEqual([]);
+  });
+});
+
+describe("포스터 · 사진 출처", () => {
+  const img = { src: "https://x/a_t.jpg", alt: "", license: "공공데이터", page: "https://www.jeju.go.kr/jejuculture/index.htm" };
+  it("전시 · 공연의 그림만 포스터(자르지 않음)", () => {
+    expect(isPoster({ kind: "performance", image: img })).toBe(true);
+    expect(isPoster({ kind: "festival", image: img })).toBe(false);
+    expect(isPoster({ kind: "exhibition", image: undefined })).toBe(false);
+  });
+  it("출처 이름", () => {
+    expect(photoSource(img)).toBe("제주특별자치도");
+    expect(photoSource({ page: "https://commons.wikimedia.org/wiki/File:x.jpg" })).toBe("Wikimedia Commons");
   });
 });

@@ -3,6 +3,7 @@
 // 홈 지도 바로 아래 "분야별로 보기": 전시 · 팝업 · 축제 · 공연 네 버튼 → 고른 분야에서 지금 열린 · 곧 열릴 것
 // → "전시 23곳 전체 보기"(목록 화면을 그 분야로 걸러서 엶).
 // 고른 버튼은 이 상자 안에서만 쓰는 화면 상태라 여기서 들고 있습니다. 계산은 lib/culture.ts 에 있습니다.
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { FESTIVAL_ICONS } from "./festivalIcons";
@@ -70,9 +71,16 @@ export function CultureHighlights({ festivals, today }: { festivals: Festival[];
             const Icon = FESTIVAL_ICONS[item.icon];
             return (
               <li key={item.id} className="flex items-start gap-3 rounded-card border border-line bg-surface p-4">
-                <span className={`rounded-[8px] p-2 text-white ${open ? "bg-primary" : "bg-secondary"}`} aria-hidden="true">
-                  <Icon size={18} />
-                </span>
+                {/* 포스터가 있으면 작은 포스터, 없으면 분야 그림 */}
+                {item.image ? (
+                  <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-[8px] bg-sand">
+                    <Image src={item.image.src} alt={item.image.alt} fill unoptimized sizes="48px" className="object-cover" />
+                  </span>
+                ) : (
+                  <span className={`rounded-[8px] p-2 text-white ${open ? "bg-primary" : "bg-secondary"}`} aria-hidden="true">
+                    <Icon size={18} />
+                  </span>
+                )}
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p className={`text-xs font-bold ${open ? "text-primary" : "text-secondary"}`}>
                     {cultureStatusText(item, today)}
