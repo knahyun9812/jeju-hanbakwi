@@ -1,0 +1,48 @@
+"use client";
+// 카드 맨 위 사진. 사진 주소가 없거나 불러오지 못하면(인터넷 끊김, 사진 서버 오류)
+// docs/design.md 의 "대체 그림"(분류별 그라데이션 + 픽토그램)으로 바꿔 그려서 카드가 깨지지 않게 합니다.
+import Image from "next/image";
+import { useState } from "react";
+import { FESTIVAL_ICONS } from "./festivalIcons";
+import type { Festival } from "@/lib/festivals";
+
+function Fallback({ festival }: { festival: Festival }) {
+  const { tags } = festival;
+  // 크리스마스 = 틸 + 감귤, 바다 = 틸, 공연 = 차콜 바탕 + 주황, 그 밖 = 오렌지·모래
+  const tone = tags.includes("크리스마스")
+    ? "from-secondary/35 to-primary/20 text-secondary"
+    : tags.includes("바다")
+      ? "from-secondary/25 to-secondary/5 text-secondary"
+      : tags.includes("공연")
+        ? "from-ink/80 to-primary/60 text-sand"
+        : "from-primary/25 to-sand text-primary";
+  const Icon = FESTIVAL_ICONS[festival.icon];
+  return (
+    <div className={`flex h-full w-full items-center justify-center bg-linear-to-br ${tone}`}>
+      <Icon size={44} strokeWidth={1.4} aria-hidden="true" />
+    </div>
+  );
+}
+
+export function FestivalPhoto({ festival }: { festival: Festival }) {
+  const [failed, setFailed] = useState(false);
+  const { image } = festival;
+  return (
+    <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-sand">
+      {image && !failed ? (
+        // unoptimized: 사진 서버(Wikimedia)의 960px 썸네일을 그대로 받습니다. Vercel 이 다시 줄이지 않아 설정이 단순합니다.
+        <Image
+          src={image.src}
+          alt={image.alt}
+          fill
+          unoptimized
+          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+          className="object-cover"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <Fallback festival={festival} />
+      )}
+    </div>
+  );
+}

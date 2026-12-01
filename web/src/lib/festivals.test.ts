@@ -32,7 +32,7 @@ const make = (id: string, months: number[], extra: Partial<Festival> = {}): Fest
 });
 const sample = [
   make("spring", [4], { tags: ["꽃"] }),
-  make("winter", [12, 1], { region: "서귀포시", tags: ["해돋이"] }),
+  make("winter", [12, 1], { region: "서귀포시", tags: ["공연"] }),
   make("autumn", [10], { highlights: ["방어회"], tags: ["먹거리"] }),
 ];
 const all: FestivalFilter = { tag: null, region: "전체", keyword: "", month: null };

@@ -4,8 +4,8 @@ import {
   Flower2,
   Gift,
   LayoutGrid,
+  Music,
   Sparkles,
-  Sunrise,
   TreePine,
   UtensilsCrossed,
   WavesHorizontal,
@@ -24,7 +24,7 @@ const ICONS: Record<string, LucideIcon> = {
   먹거리: UtensilsCrossed,
   전통문화: Drama,
   특산품: Gift,
-  해돋이: Sunrise,
+  "공연 · 야경": Music,
 };
 
 const ITEMS = FESTIVAL_CATEGORIES.map(({ label, tag }) => ({ label, value: tag, Icon: ICONS[label] ?? LayoutGrid }));

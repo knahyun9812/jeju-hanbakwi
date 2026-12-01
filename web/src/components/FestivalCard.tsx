@@ -1,33 +1,15 @@
-// 축제 · 팝업 카드: 대체 그림(사진 자리) → 이름 · 기간 → 장소 → 한 줄 소개 → 즐길 거리.
-// 사진이 아직 없어서 docs/design.md 의 "대체 그림"(분류별 그라데이션 + 아이콘)을 씁니다.
-// 아이콘은 지도 핀과 같은 픽토그램(방어 → 물고기, 팝업 → 가게)이라 지도와 목록이 같은 그림으로 이어집니다.
-import { FESTIVAL_ICONS } from "./festivalIcons";
-import { cardBadge, isPopup, periodLabel, type Festival } from "@/lib/festivals";
-
-function Cover({ festival }: { festival: Festival }) {
-  const { tags } = festival;
-  // 크리스마스 = 틸 + 감귤, 바다 = 틸, 해돋이 = 차콜 바탕 + 주황 해, 그 밖 = 오렌지·모래
-  const tone = tags.includes("크리스마스")
-    ? "from-secondary/35 to-primary/20 text-secondary"
-    : tags.includes("바다")
-      ? "from-secondary/25 to-secondary/5 text-secondary"
-      : tags.includes("해돋이")
-        ? "from-ink/80 to-primary/60 text-sand"
-        : "from-primary/25 to-sand text-primary";
-  const Icon = FESTIVAL_ICONS[festival.icon];
-  return (
-    <div className={`flex aspect-[4/3] items-center justify-center rounded-card bg-linear-to-br ${tone}`}>
-      <Icon size={44} strokeWidth={1.4} aria-hidden="true" />
-    </div>
-  );
-}
+// 축제 · 팝업 카드: 사진 → 이름 · 기간 → 장소 → 한 줄 소개 → 즐길 거리 → 개최 기록 · 공식 안내 · 사진 출처.
+// 사진이 없거나 못 불러오면 FestivalPhoto 가 지도 핀과 같은 픽토그램(물고기, 가게…)으로 바꿔 그립니다.
+import { FestivalPhoto } from "./FestivalPhoto";
+import { cardBadge, isPopup, lastHeldLabel, periodLabel, type Festival } from "@/lib/festivals";
 
 export function FestivalCard({ festival, today }: { festival: Festival; today: string | null }) {
   const note = cardBadge(festival, today);
+  const held = lastHeldLabel(festival);
   return (
     <article className="space-y-2.5">
       <div className="relative">
-        <Cover festival={festival} />
+        <FestivalPhoto festival={festival} />
         {note && (
           <span className="absolute left-3 top-3 rounded-pill bg-surface px-3 py-1 text-xs font-bold shadow-sm">
             {note}
@@ -51,6 +33,26 @@ export function FestivalCard({ festival, today }: { festival: Festival; today: s
           <span className="font-semibold">즐길 거리</span>{" "}
           <span className="text-muted">{festival.highlights.join(" · ")}</span>
         </p>
+        {(held || festival.homepage) && (
+          <p className="text-xs text-muted">
+            {held && <span>{held} (공공데이터)</span>}
+            {held && festival.homepage && " · "}
+            {festival.homepage && (
+              <a href={festival.homepage} target="_blank" rel="noreferrer" className="font-semibold text-secondary underline">
+                공식 안내
+              </a>
+            )}
+          </p>
+        )}
+        {festival.image && (
+          <p className="text-[11px] text-muted">
+            사진{" "}
+            <a href={festival.image.page} target="_blank" rel="noreferrer" className="underline">
+              Wikimedia Commons
+            </a>{" "}
+            · {festival.image.license}
+          </p>
+        )}
       </div>
     </article>
   );

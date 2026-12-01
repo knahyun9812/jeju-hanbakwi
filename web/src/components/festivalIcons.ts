@@ -4,30 +4,30 @@ import {
   Citrus,
   Drama,
   Fish,
-  Flame,
   Flower,
   Flower2,
-  Sailboat,
-  Shell,
+  Landmark,
+  Music,
+  Sparkles,
   Sprout,
   Store,
-  Sunrise,
+  Waves,
   Wheat,
   type LucideIcon,
 } from "lucide-react";
 import type { FestivalIcon } from "@/lib/festivals";
 
 export const FESTIVAL_ICONS: Record<FestivalIcon, LucideIcon> = {
-  sunrise: Sunrise, // 성산일출축제
-  flame: Flame, // 들불축제
   blossom: Flower2, // 벚꽃
-  flower: Flower, // 유채꽃
-  wheat: Wheat, // 청보리
+  flower: Flower, // 유채꽃 · 수국
+  wheat: Wheat, // 청보리 · 메밀
   sprout: Sprout, // 고사리
-  sailboat: Sailboat, // 테우(전통 뗏목)
-  shell: Shell, // 해녀 · 소라
-  drama: Drama, // 탐라문화제(민속 공연)
-  fish: Fish, // 방어
+  waves: Waves, // 해변 · 바다 축제
+  drama: Drama, // 설화 · 전통 공연
+  music: Music, // 거리 공연
+  landmark: Landmark, // 제주목 관아(옛 건물)
+  sparkles: Sparkles, // 불꽃쇼 · 야경
+  fish: Fish, // 부시리 · 자리돔
   citrus: Citrus, // 감귤
   store: Store, // 팝업(기간 한정 가게)
 };
