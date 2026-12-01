@@ -88,13 +88,24 @@ function singlePin(f: Festival, status: PinStatus): FestivalPin {
   };
 }
 
+/**
+ * 공연장 핀 이름: 행사 장소들의 앞부분 중 같은 낱말까지.
+ * ["제주문예회관 대극장", "제주문예회관 제1전시실"] → "제주문예회관", ["문화공간 양", "문화공간 양"] → "문화공간 양"
+ */
+export function venueName(places: string[]): string {
+  const words = places.map((p) => p.split(" "));
+  const common: string[] = [];
+  for (let i = 0; i < words[0].length && words.every((w) => w[i] === words[0][i]); i++) common.push(words[0][i]);
+  return common.join(" ") || places[0];
+}
+
 function venuePin(items: { f: Festival; status: PinStatus }[]): FestivalPin {
   const first = items[0].f;
   const count = (kind: FestivalKind) => items.filter(({ f }) => f.kind === kind).length;
   const kinds = VENUE_KINDS.filter((k) => count(k) > 0);
   return {
     id: `venue-${first.lat}-${first.lng}`,
-    name: first.place.split(" ")[0], // "제주문예회관 대극장" → "제주문예회관"
+    name: venueName(items.map(({ f }) => f.place)),
     place: first.region,
     lat: first.lat,
     lng: first.lng,

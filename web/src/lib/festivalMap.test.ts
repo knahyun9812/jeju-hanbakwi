@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Festival } from "./festivals";
-import { countByStatus, detailHref, festivalPins, osmHref, pinStatus } from "./festivalMap";
+import { countByStatus, detailHref, festivalPins, osmHref, pinStatus, venueName } from "./festivalMap";
 
 const make = (id: string, months: number[], extra: Partial<Festival> = {}): Festival => ({
   id,
@@ -52,7 +52,7 @@ describe("festivalPins", () => {
   });
   it("같은 공연장의 전시 · 공연은 핀 하나로 묶는다", () => {
     const at = { lat: 33.5, lng: 126.53, place: "제주문예회관 대극장" };
-    const show = make("e1", [12], { ...at, kind: "exhibition", icon: "palette", dates: { start: "2026-12-05", end: "2026-12-10" } });
+    const show = make("e1", [12], { ...at, place: "제주문예회관 제1전시실", kind: "exhibition", icon: "palette", dates: { start: "2026-12-05", end: "2026-12-10" } });
     const concert1 = make("p1", [12], { ...at, kind: "performance", icon: "theater", dates: { start: "2026-12-08", end: "2026-12-08" } });
     const concert2 = make("p2", [1], { ...at, kind: "performance", icon: "theater", dates: { start: "2027-01-09", end: "2027-01-09" } });
     const pins = festivalPins([show, concert1, concert2, ...sample], "2026-12-01");
@@ -73,5 +73,14 @@ describe("주소", () => {
   it("상세 · 지도 주소", () => {
     expect(detailHref("jac-19362")).toBe("/festivals/jac-19362");
     expect(osmHref(33.5, 126.53)).toBe("https://www.openstreetmap.org/?mlat=33.5&mlon=126.53#map=17/33.5/126.53");
+  });
+});
+
+describe("venueName", () => {
+  it("장소들의 같은 앞부분 낱말까지", () => {
+    expect(venueName(["제주문예회관 대극장", "제주문예회관 제1전시실 · 제2전시실"])).toBe("제주문예회관");
+    expect(venueName(["문화공간 양", "문화공간 양"])).toBe("문화공간 양"); // 첫 낱말만 자르면 "문화공간"이 됨
+    expect(venueName(["헌마공신 김만일기념관"])).toBe("헌마공신 김만일기념관");
+    expect(venueName(["가 나", "다 라"])).toBe("가 나"); // 같은 낱말이 없으면 첫 장소
   });
 });
