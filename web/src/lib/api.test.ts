@@ -40,6 +40,7 @@ describe("toFestival (서버 모양 → 화면 모양)", () => {
       image: null,
       tags: ["팝업"],
     });
+    expect(f.kind).toBe("popup");
     expect(f.dates).toEqual({ start: "2026-12-20", end: "2027-01-10" });
     expect("lastHeld" in f).toBe(false);
     expect("homepage" in f).toBe(false);

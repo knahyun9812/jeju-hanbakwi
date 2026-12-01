@@ -8,9 +8,11 @@ import {
   Flower2,
   Landmark,
   Music,
+  Palette,
   Sparkles,
   Sprout,
   Store,
+  Theater,
   Waves,
   Wheat,
   type LucideIcon,
@@ -30,4 +32,6 @@ export const FESTIVAL_ICONS: Record<FestivalIcon, LucideIcon> = {
   fish: Fish, // 부시리 · 자리돔
   citrus: Citrus, // 감귤
   store: Store, // 팝업(기간 한정 가게)
+  palette: Palette, // 전시
+  theater: Theater, // 공연
 };

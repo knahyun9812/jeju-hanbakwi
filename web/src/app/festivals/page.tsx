@@ -1,7 +1,10 @@
 "use client";
 
-// 제주 지역축제 · 팝업 화면: 소개 → 세 칸 검색바 → 분류 줄 → 카드 그리드(곧 열리는 순, 끝난 팝업 빼고) → 특산품 줄.
+// 제주 문화생활 화면: 소개 → 세 칸 검색바 → 분류 줄(전시 · 팝업 · 축제 · 공연 · 꽃 …) → 카드 그리드(곧 열리는 순, 끝난 것 빼고) → 특산품 줄.
 // 숙소 예약 사이트의 배치(검색바 · 아이콘 분류 줄 · 큰 카드 그리드)만 참고했고, 색·문구는 우리 것입니다.
+// 주소의 ?kind=exhibition 처럼 분야를 받아 처음부터 그 분야만 보여 줍니다(홈의 "분야별 전체 보기").
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { FestivalCard } from "@/components/FestivalCard";
 import { FestivalCategoryBar } from "@/components/FestivalCategoryBar";
 import { FestivalSearchPanel } from "@/components/FestivalSearchPanel";
@@ -9,11 +12,26 @@ import { InfoSiteLinks } from "@/components/InfoSiteLinks";
 import { LoadState } from "@/components/LoadState";
 import { SpecialtyRow } from "@/components/SpecialtyRow";
 import { useFestivalExplorer } from "@/hooks/useFestivalExplorer";
-import { SPECIALTIES } from "@/lib/festivals";
+import { parseKind, SPECIALTIES } from "@/lib/festivals";
 import { FESTIVAL_TEXT } from "@/lib/brand";
 
+// useSearchParams 는 주소를 읽을 때까지 기다려야 해서 Suspense 안에서 씁니다(Next.js 규칙).
 export default function FestivalsPage() {
-  const explorer = useFestivalExplorer();
+  return (
+    <Suspense>
+      <FestivalsFromUrl />
+    </Suspense>
+  );
+}
+
+function FestivalsFromUrl() {
+  const kind = parseKind(useSearchParams().get("kind"));
+  // 분야가 바뀐 주소로 다시 오면(key 가 바뀜) 거르는 조건을 그 분야로 새로 시작합니다.
+  return <FestivalsView key={kind ?? "all"} initialKind={kind} />;
+}
+
+function FestivalsView({ initialKind }: { initialKind: ReturnType<typeof parseKind> }) {
+  const explorer = useFestivalExplorer(initialKind);
   const { filter, festivals, currentMonth, status } = explorer;
 
   return (
@@ -33,11 +51,11 @@ export default function FestivalsPage() {
         />
       </section>
 
-      <FestivalCategoryBar selected={filter.tag} onSelect={explorer.setTag} />
+      <FestivalCategoryBar selected={explorer.category} onSelect={explorer.setCategory} />
 
-      <section aria-label="축제 목록" className="space-y-4">
+      <section aria-label="문화생활 목록" className="space-y-4">
         <h2 className="text-lg font-bold">
-          {filter.month ? `${filter.month}월에 열리는 축제 · 팝업` : FESTIVAL_TEXT.listHeading}{" "}
+          {FESTIVAL_TEXT.listTitle(explorer.category === "전체" ? null : explorer.category, filter.month)}{" "}
           {status === "ready" && <span className="text-muted">{festivals.length}곳</span>}
         </h2>
 

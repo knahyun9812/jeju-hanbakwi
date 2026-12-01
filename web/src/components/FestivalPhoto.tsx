@@ -8,8 +8,10 @@ import type { Festival } from "@/lib/festivals";
 
 function Fallback({ festival }: { festival: Festival }) {
   const { tags } = festival;
-  // 팝업 = 틸 + 감귤, 바다 = 틸, 공연 = 차콜 바탕 + 주황, 그 밖 = 오렌지·모래
-  const tone = tags.includes("팝업")
+  // 팝업 = 틸 + 감귤, 전시 = 모래 + 틸, 바다 = 틸, 공연 = 차콜 바탕 + 주황, 그 밖 = 오렌지·모래
+  const tone = tags.includes("전시")
+    ? "from-sand to-secondary/25 text-secondary"
+    : tags.includes("팝업")
     ? "from-secondary/35 to-primary/20 text-secondary"
     : tags.includes("바다")
       ? "from-secondary/25 to-secondary/5 text-secondary"

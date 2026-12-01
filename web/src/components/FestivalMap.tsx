@@ -12,12 +12,12 @@ import { JEJU_BOUNDS, type FestivalPin, type PinStatus } from "@/lib/festivalMap
 const TAIL = 7; // 핀 아래 뾰족한 꼬리 높이(px). globals.css 의 .map-pin::after 와 맞춥니다.
 
 // Leaflet 핀은 HTML 글자로 넘겨야 해서, 아이콘(React 컴포넌트)을 SVG 글자로 바꿔 넣습니다.
-// 모양: 축제 = 동그라미, 팝업 = 둥근 네모(가게 간판). 색: 열리는 시기(.festival-pin--now 등, globals.css).
+// 모양: 축제 = 동그라미, 날짜가 정해진 팝업 · 전시 · 공연 = 둥근 네모(간판). 색: 열리는 시기(.festival-pin--now 등, globals.css).
 function pinIcon(pin: FestivalPin) {
   const size = pin.status === "now" ? 38 : 30; // 이번 달에 열리는 곳은 크게
   const Icon = FESTIVAL_ICONS[pin.icon];
   const svg = renderToStaticMarkup(<Icon size={Math.round(size * 0.55)} strokeWidth={2.2} aria-hidden="true" />);
-  const shape = pin.popup ? "map-pin--popup" : "map-pin--festival";
+  const shape = pin.shape === "square" ? "map-pin--popup" : "map-pin--festival";
   return L.divIcon({
     className: "", // Leaflet 기본 클래스(흰 네모)를 없앱니다
     html: `<div class="map-pin ${shape} festival-pin--${pin.status}" style="width:${size}px;height:${size}px">${svg}</div>`,
@@ -44,18 +44,22 @@ export default function FestivalMap({ pins, className = "" }: { pins: FestivalPi
       {pins.map((pin) => (
         <Marker key={pin.id} position={[pin.lat, pin.lng]} icon={pinIcon(pin)} title={pin.name}>
           <Popup>
-            {pin.popup && <span className="text-xs font-bold text-secondary">기간 한정 팝업</span>}
-            {pin.popup && <br />}
+            {pin.label && <span className="text-xs font-bold text-secondary">{pin.label}</span>}
+            {pin.label && <br />}
             <strong>{pin.name}</strong>
             <br />
             {pin.place}
             <br />
             {pin.period}
             {STATUS_TEXT[pin.status] && ` · ${STATUS_TEXT[pin.status]} 열려요`}
-            <br />
-            <Link href="/festivals" className="text-secondary underline">
-              목록에서 보기
-            </Link>
+            {pin.links.map((link) => (
+              <span key={link.href}>
+                <br />
+                <Link href={link.href} className="text-secondary underline">
+                  {link.label}
+                </Link>
+              </span>
+            ))}
           </Popup>
         </Marker>
       ))}

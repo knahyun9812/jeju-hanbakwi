@@ -1,8 +1,21 @@
-// 홈의 "제주 축제 · 팝업 지도"에 쓰는 계산. 지도 그리기(Leaflet)와 떼어 두어 화면 없이 테스트합니다.
-import { isEnded, isPopup, monthOf, monthsUntil, periodLabel, type Festival, type FestivalIcon } from "./festivals";
+// 홈의 "제주 문화생활 지도"에 쓰는 계산. 지도 그리기(Leaflet)와 떼어 두어 화면 없이 테스트합니다.
+import {
+  isEnded,
+  isDated,
+  kindLabel,
+  monthOf,
+  monthsUntil,
+  periodLabel,
+  type Festival,
+  type FestivalIcon,
+  type FestivalKind,
+} from "./festivals";
 
 /** 핀 색을 정하는 시기: 이번 달 · 다음 달 · 그 뒤 */
 export type PinStatus = "now" | "soon" | "later";
+
+/** 핀 말풍선 맨 아래 "목록에서 보기" 링크들 */
+export type PinLink = { label: string; href: string };
 
 export type FestivalPin = {
   id: string;
@@ -10,10 +23,14 @@ export type FestivalPin = {
   place: string;
   lat: number;
   lng: number;
-  period: string; // "3 ~ 4월" 또는 "12.5 ~ 12.25"
-  popup: boolean; // 팝업은 핀 모양을 둥근 네모(간판)로 바꿉니다
+  period: string; // "3 ~ 4월" · "12.5 ~ 12.25" · 공연장 핀은 "전시 3 · 공연 12"
+  /** 말풍선 이름 위 작은 글("기간 한정 팝업" 등). 축제는 null */
+  label: string | null;
+  /** 축제는 동그라미, 날짜가 정해진 것(팝업 · 전시 · 공연)은 둥근 네모 */
+  shape: "round" | "square";
   icon: FestivalIcon; // 핀 안에 그릴 픽토그램
   status: PinStatus;
+  links: PinLink[];
 };
 
 /** 제주도 전체가 한 화면에 들어오는 범위(남서쪽 · 북동쪽). 가파도 · 성산까지 들어옵니다. */
@@ -21,6 +38,11 @@ export const JEJU_BOUNDS: [[number, number], [number, number]] = [
   [33.15, 126.15],
   [33.57, 126.97],
 ];
+
+/** 분야별 전체 보기 주소(축제 · 팝업 · 전시 · 공연 목록 화면) */
+export function kindHref(kind: FestivalKind): string {
+  return `/festivals?kind=${kind}`;
+}
 
 export function pinStatus(festival: Pick<Festival, "months">, currentMonth: number): PinStatus {
   const left = monthsUntil(festival, currentMonth);
@@ -31,26 +53,66 @@ export function pinStatus(festival: Pick<Festival, "months">, currentMonth: numb
 
 // 지도에서 겹칠 때 이번 달 핀이 맨 위에 오도록 later → soon → now 순으로 그립니다.
 const DRAW_ORDER: Record<PinStatus, number> = { later: 0, soon: 1, now: 2 };
+const BEST: PinStatus[] = ["now", "soon", "later"];
+
+// 전시 · 공연은 한 건물(제주문예회관 등)에서 수십 건이 열려 핀이 한 점에 겹칩니다.
+// 그래서 같은 좌표의 전시 · 공연을 "공연장 핀" 하나로 묶고, 말풍선에 분야별 개수를 보여 줍니다.
+const VENUE_KINDS: FestivalKind[] = ["exhibition", "performance"];
+
+function singlePin(f: Festival, status: PinStatus): FestivalPin {
+  return {
+    id: f.id,
+    name: f.name,
+    place: f.place,
+    lat: f.lat,
+    lng: f.lng,
+    period: periodLabel(f),
+    label: f.kind === "popup" ? "기간 한정 팝업" : null,
+    shape: isDated(f) ? "square" : "round",
+    icon: f.icon,
+    status,
+    links: [{ label: `${kindLabel(f.kind)} 목록에서 보기`, href: kindHref(f.kind) }],
+  };
+}
+
+function venuePin(items: { f: Festival; status: PinStatus }[]): FestivalPin {
+  const first = items[0].f;
+  const count = (kind: FestivalKind) => items.filter(({ f }) => f.kind === kind).length;
+  const kinds = VENUE_KINDS.filter((k) => count(k) > 0);
+  return {
+    id: `venue-${first.lat}-${first.lng}`,
+    name: first.place.split(" ")[0], // "제주문예회관 대극장" → "제주문예회관"
+    place: first.region,
+    lat: first.lat,
+    lng: first.lng,
+    period: kinds.map((k) => `${kindLabel(k)} ${count(k)}`).join(" · "),
+    label: "전시 · 공연장",
+    shape: "square",
+    icon: count("performance") > 0 ? "theater" : "palette",
+    status: BEST.find((s) => items.some((i) => i.status === s)) ?? "later",
+    links: kinds.map((k) => ({ label: `${kindLabel(k)} ${count(k)}곳 보기`, href: kindHref(k) })),
+  };
+}
 
 /**
- * 축제 · 팝업 목록 → 지도 핀 목록(시기 표시 포함). 끝난 팝업은 뺍니다.
- * today 가 null 이면(아직 모름) 모두 "later" 로 그리고 끝난 팝업도 가리지 않습니다.
+ * 문화생활 목록 → 지도 핀 목록(시기 표시 포함). 끝난 팝업 · 전시 · 공연은 뺍니다.
+ * today 가 null 이면(아직 모름) 모두 "later" 로 그리고 끝난 것도 가리지 않습니다.
  */
 export function festivalPins(festivals: Festival[], today: string | null): FestivalPin[] {
-  return festivals
-    .filter((f) => today === null || !isEnded(f, today))
-    .map((f) => ({
-      id: f.id,
-      name: f.name,
-      place: f.place,
-      lat: f.lat,
-      lng: f.lng,
-      period: periodLabel(f),
-      popup: isPopup(f),
-      icon: f.icon,
-      status: today === null ? ("later" as const) : pinStatus(f, monthOf(today)),
-    }))
-    .sort((a, b) => DRAW_ORDER[a.status] - DRAW_ORDER[b.status]);
+  const pins: FestivalPin[] = [];
+  const venues = new Map<string, { f: Festival; status: PinStatus }[]>();
+  for (const f of festivals) {
+    if (today !== null && isEnded(f, today)) continue;
+    const status = today === null ? ("later" as const) : pinStatus(f, monthOf(today));
+    if (VENUE_KINDS.includes(f.kind)) {
+      const key = `${f.lat},${f.lng}`;
+      venues.set(key, [...(venues.get(key) ?? []), { f, status }]);
+    } else {
+      pins.push(singlePin(f, status));
+    }
+  }
+  for (const items of venues.values()) pins.push(venuePin(items));
+  return pins.sort((a, b) => DRAW_ORDER[a.status] - DRAW_ORDER[b.status]);
 }
 
 /** 시기별 개수(범례에 씀) */

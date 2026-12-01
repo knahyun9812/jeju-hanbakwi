@@ -1,5 +1,5 @@
-// 홈 지도 아래 "지금 열린 · 곧 열릴 팝업" 안내에 쓰는 계산.
-import { isOpenToday, isPopup, type Festival } from "./festivals";
+// 날짜가 정해진 행사(팝업 · 전시 · 공연)의 "지금 열림 · 곧 열림" 계산. lib/culture.ts 가 분야별로 나눠 씁니다.
+import { isOpenToday, isDated, type Festival } from "./festivals";
 
 /** "2026-11-30" → "2026-12-01" 까지 며칠(1). 두 날짜 모두 "연-월-일" 글자입니다. */
 export function daysBetween(from: string, to: string): number {
@@ -8,12 +8,12 @@ export function daysBetween(from: string, to: string): number {
 }
 
 /**
- * 지금 열려 있거나 withinDays 일 안에 시작하는 팝업만 고릅니다.
+ * 지금 열려 있거나 withinDays 일 안에 시작하는 것(팝업 · 전시 · 공연)만 고릅니다.
  * 순서: 열려 있는 것(곧 끝나는 것부터) → 곧 열릴 것(먼저 시작하는 것부터).
  */
 export function upcomingPopups(festivals: Festival[], today: string, withinDays = 31): Festival[] {
   const open = festivals
-    .filter((f) => isPopup(f) && isOpenToday(f, today))
+    .filter((f) => isDated(f) && isOpenToday(f, today))
     .sort((a, b) => a.dates!.end.localeCompare(b.dates!.end));
   const soon = festivals
     .filter((f) => {

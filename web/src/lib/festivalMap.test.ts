@@ -4,6 +4,7 @@ import { countByStatus, festivalPins, pinStatus } from "./festivalMap";
 
 const make = (id: string, months: number[], extra: Partial<Festival> = {}): Festival => ({
   id,
+  kind: extra.dates ? "popup" : "festival",
   icon: "fish",
   name: id,
   region: "제주시",
@@ -40,12 +41,28 @@ describe("festivalPins", () => {
     const pop = make("p", [12], { dates: { start: "2026-12-05", end: "2026-12-25" } });
     const [pin] = festivalPins([pop], "2026-11-30");
     expect(pin.period).toBe("12.5 ~ 12.25");
-    expect(pin.popup).toBe(true);
+    expect(pin.shape).toBe("square");
+    expect(pin.label).toBe("기간 한정 팝업");
+    expect(pin.links[0].href).toBe("/festivals?kind=popup");
     expect(pin.status).toBe("soon");
   });
   it("끝난 팝업은 지도에서 뺀다", () => {
     const ended = make("e", [10], { dates: { start: "2026-10-01", end: "2026-10-31" } });
     expect(festivalPins([ended, ...sample], "2026-11-30").map((p) => p.id)).not.toContain("e");
+  });
+  it("같은 공연장의 전시 · 공연은 핀 하나로 묶는다", () => {
+    const at = { lat: 33.5, lng: 126.53, place: "제주문예회관 대극장" };
+    const show = make("e1", [12], { ...at, kind: "exhibition", icon: "palette", dates: { start: "2026-12-05", end: "2026-12-10" } });
+    const concert1 = make("p1", [12], { ...at, kind: "performance", icon: "theater", dates: { start: "2026-12-08", end: "2026-12-08" } });
+    const concert2 = make("p2", [1], { ...at, kind: "performance", icon: "theater", dates: { start: "2027-01-09", end: "2027-01-09" } });
+    const pins = festivalPins([show, concert1, concert2, ...sample], "2026-12-01");
+    const venue = pins.find((p) => p.id.startsWith("venue-"))!;
+    expect(pins).toHaveLength(4); // 축제 3 + 공연장 1
+    expect(venue.name).toBe("제주문예회관");
+    expect(venue.period).toBe("전시 1 · 공연 2");
+    expect(venue.icon).toBe("theater");
+    expect(venue.status).toBe("now"); // 이번 달에 열리는 것이 하나라도 있으면
+    expect(venue.links.map((l) => l.href)).toEqual(["/festivals?kind=exhibition", "/festivals?kind=performance"]);
   });
   it("시기별 개수", () => {
     expect(countByStatus(festivalPins(sample, "2026-11-30"))).toEqual({ now: 1, soon: 1, later: 1 });

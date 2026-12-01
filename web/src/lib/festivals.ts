@@ -1,20 +1,25 @@
-// 제주 지역축제 · 팝업 화면에 쓰는 자료 모양과 계산 함수(화면 없이 테스트하는 순수 함수).
+// 제주 문화생활(축제 · 팝업 · 전시 · 공연) 화면에 쓰는 자료 모양과 계산 함수(화면 없이 테스트하는 순수 함수).
 //
 // 자료는 서버(api)의 GET /festivals 에서 받습니다(lib/api.ts → hooks/useFestivals.ts).
 // 서버는 로컬 도커 DB 의 festivals 테이블을 읽고, 그 테이블에는 supabase/seed_festivals.sql 로
 // 공공데이터포털 "전국문화축제표준데이터"의 제주 축제 16곳을 넣었습니다. 사진은 CC0 · 퍼블릭 도메인만 씁니다.
 //
-// 축제와 팝업의 차이: 축제는 해마다 비슷한 때 다시 열리므로 "달(months)"로 셉니다(올해 날짜는 lastHeld 에 남김).
-// 팝업은 한 번만 정해진 날짜에 열리므로 "기간(dates)"으로 세고, 끝나면 목록·지도에서 숨깁니다.
+// 전시 · 공연은 제주특별자치도 OpenAPI(제주문예회관 · 제주돌문화공원)에서 만든 supabase/seed_culture.sql 입니다.
+//
+// 축제와 나머지의 차이: 축제는 해마다 비슷한 때 다시 열리므로 "달(months)"로 셉니다(올해 날짜는 lastHeld 에 남김).
+// 팝업 · 전시 · 공연은 한 번 정해진 날짜에 열리므로 "기간(dates)"으로 세고, 끝나면 목록·지도에서 숨깁니다.
 
-export type FestivalTag = "팝업" | "꽃" | "바다" | "먹거리" | "전통문화" | "특산품" | "공연";
+/** 분야. 서버의 kind 와 같습니다(docs/api.md). */
+export type FestivalKind = "festival" | "popup" | "exhibition" | "performance";
+
+export type FestivalTag = "팝업" | "전시" | "공연" | "꽃" | "바다" | "먹거리" | "전통문화" | "특산품";
 
 /** 기간. 날짜는 "2026-12-05" 처럼 적습니다(글자 그대로 크기 비교가 됩니다). */
 export type PopupDates = { start: string; end: string };
 
 /**
  * 지도 핀 · 카드에 그릴 픽토그램 이름. 축제는 그 축제를 대표하는 것(자리돔 → 물고기, 감귤꽃 → 귤),
- * 팝업은 모두 "store"(가게). 이름 → 실제 아이콘 연결은 components/festivalIcons.ts 한 곳에서 합니다.
+ * 팝업은 모두 "store"(가게), 전시는 "palette", 공연은 "theater". 이름 → 실제 아이콘 연결은 components/festivalIcons.ts 한 곳에서 합니다.
  */
 export type FestivalIcon =
   | "blossom"
@@ -28,13 +33,16 @@ export type FestivalIcon =
   | "sparkles"
   | "fish"
   | "citrus"
-  | "store";
+  | "store"
+  | "palette"
+  | "theater";
 
 /** 카드 사진. 서버가 CC0 · 퍼블릭 도메인 사진만 줍니다. 출처(page)와 라이선스를 카드에 보여 줍니다. */
 export type FestivalImage = { src: string; alt: string; license: string; page?: string };
 
 export type Festival = {
   id: string;
+  kind: FestivalKind;
   icon: FestivalIcon;
   name: string;
   region: "제주시" | "서귀포시";
@@ -44,7 +52,7 @@ export type Festival = {
   lng: number;
   /** 열리는 달(1~12). 해를 넘기면 [12, 1]. 서버가 기간에서 계산해 줍니다. */
   months: number[];
-  /** 팝업만 있음. 없으면 해마다 열리는 축제입니다. */
+  /** 팝업 · 전시 · 공연만 있음. 없으면 해마다 열리는 축제입니다. */
   dates?: PopupDates;
   /** 축제만 있음. 공공데이터에 적힌 올해 개최 기간(내년 날짜는 공식 안내로 다시 확인해야 합니다). */
   lastHeld?: PopupDates;
@@ -60,17 +68,38 @@ export type Festival = {
 /** 특산품 줄. festivalId 로 서버에서 받은 축제와 이어 붙입니다(그 축제가 없으면 이름만 보임). */
 export type Specialty = { name: string; season: string; festivalId: string };
 
-/** 위쪽 분류 줄. tag 가 null 이면 "전체". */
-export const FESTIVAL_CATEGORIES: { label: string; tag: FestivalTag | null }[] = [
-  { label: "전체", tag: null },
-  { label: "팝업", tag: "팝업" },
-  { label: "꽃 축제", tag: "꽃" },
-  { label: "바다", tag: "바다" },
-  { label: "먹거리", tag: "먹거리" },
-  { label: "전통문화", tag: "전통문화" },
-  { label: "특산품", tag: "특산품" },
-  { label: "공연 · 야경", tag: "공연" },
+/** 분야 이름(화면 글). 홈의 네 버튼 · 분류 줄 · 카드 표시가 함께 씁니다. 순서 = 버튼 순서. */
+export const KIND_LABELS: { kind: FestivalKind; label: string }[] = [
+  { kind: "exhibition", label: "전시" },
+  { kind: "popup", label: "팝업" },
+  { kind: "festival", label: "축제" },
+  { kind: "performance", label: "공연" },
 ];
+
+export function kindLabel(kind: FestivalKind): string {
+  return KIND_LABELS.find((k) => k.kind === kind)?.label ?? "";
+}
+
+/**
+ * 위쪽 분류 줄. 앞쪽은 분야(kind), 뒤쪽은 축제의 성격(tag)으로 거릅니다. 둘 다 null 이면 "전체".
+ * label 이 곧 고른 칸을 알아보는 이름입니다.
+ */
+export type FestivalCategory = { label: string; kind: FestivalKind | null; tag: FestivalTag | null };
+
+export const FESTIVAL_CATEGORIES: FestivalCategory[] = [
+  { label: "전체", kind: null, tag: null },
+  ...KIND_LABELS.map(({ kind, label }) => ({ label, kind, tag: null })),
+  { label: "꽃 축제", kind: null, tag: "꽃" },
+  { label: "바다", kind: null, tag: "바다" },
+  { label: "먹거리", kind: null, tag: "먹거리" },
+  { label: "전통문화", kind: null, tag: "전통문화" },
+  { label: "특산품", kind: null, tag: "특산품" },
+];
+
+/** 주소의 ?kind=exhibition 같은 글 → 분야(모르는 값이면 null) */
+export function parseKind(value: string | null | undefined): FestivalKind | null {
+  return KIND_LABELS.some((k) => k.kind === value) ? (value as FestivalKind) : null;
+}
 
 export const FESTIVAL_REGIONS = ["전체", "제주시", "서귀포시"] as const;
 export type FestivalRegion = (typeof FESTIVAL_REGIONS)[number];
@@ -100,7 +129,8 @@ export function monthOf(date: string): number {
   return Number(date.slice(5, 7));
 }
 
-export function isPopup(festival: Pick<Festival, "dates">): boolean {
+/** 날짜가 정해진 것(팝업 · 전시 · 공연)인지. 축제는 달로만 셉니다. */
+export function isDated(festival: Pick<Festival, "dates">): boolean {
   return festival.dates !== undefined;
 }
 
@@ -121,7 +151,11 @@ function shortDate(date: string): string {
 
 /** 카드 · 지도에 쓰는 기간 글: 팝업 "12.5 ~ 12.25", 축제 "3 ~ 4월" */
 export function periodLabel(festival: Pick<Festival, "months" | "dates">): string {
-  if (festival.dates) return `${shortDate(festival.dates.start)} ~ ${shortDate(festival.dates.end)}`;
+  if (festival.dates) {
+    const { start, end } = festival.dates;
+    // 하루만 하는 공연은 "12.5" 처럼 날짜 하나로
+    return start === end ? shortDate(start) : `${shortDate(start)} ~ ${shortDate(end)}`;
+  }
   return monthsLabel(festival);
 }
 
@@ -164,6 +198,7 @@ export function monthsLabel(festival: Pick<Festival, "months">): string {
 }
 
 export type FestivalFilter = {
+  kind: FestivalKind | null; // null = 모든 분야
   tag: FestivalTag | null;
   region: FestivalRegion;
   keyword: string;
@@ -181,6 +216,7 @@ export function filterFestivals(festivals: Festival[], filter: FestivalFilter, t
   return festivals
     .filter((f) => {
       if (today !== null && isEnded(f, today)) return false;
+      if (filter.kind && f.kind !== filter.kind) return false;
       if (filter.tag && !f.tags.includes(filter.tag)) return false;
       if (filter.region !== "전체" && f.region !== filter.region) return false;
       if (filter.month !== null && !isHeldIn(f, filter.month)) return false;

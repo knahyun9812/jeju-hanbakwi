@@ -88,7 +88,9 @@ def to_rows(items: list[dict], venue_key: str, today: str, until: str) -> list[d
         kind = kind_of(item)
         hour, pay, owner = item.get("hour", ""), item.get("pay", ""), item.get("owner", "")
         highlights = [x for x in (f"시간 {hour}" if hour and hour != "미정" else "", pay) if x]
-        summary_parts = [f"{venue['name']} {hall}".strip(), f"주최 {owner}" if owner else "", f"문의 {item['tel']}" if item.get("tel") else ""]
+        # 장소는 place 칸에 따로 보여 주므로 소개에는 주최 · 문의만 적습니다.
+        kind_word = "공연" if kind == "performance" else "전시"
+        summary_parts = [f"{owner} 주최 {kind_word}" if owner else f"{venue['name']} {kind_word}", f"문의 {item['tel']}" if item.get("tel") else ""]
         rows[key] = {
             "id": f"{venue_key}-{item['seq']}",
             "kind": kind,

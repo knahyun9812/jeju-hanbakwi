@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   cardBadge,
+  FESTIVAL_CATEGORIES,
   filterFestivals,
   isEnded,
   isHeldIn,
   isOpenToday,
   jejuMonth,
   jejuToday,
+  kindLabel,
   monthsLabel,
   monthsUntil,
+  parseKind,
   periodLabel,
   type Festival,
   type FestivalFilter,
@@ -16,6 +19,7 @@ import {
 
 const make = (id: string, months: number[], extra: Partial<Festival> = {}): Festival => ({
   id,
+  kind: extra.dates ? "popup" : "festival",
   icon: "fish",
   name: `${id} 축제`,
   region: "제주시",
@@ -33,7 +37,7 @@ const sample = [
   make("winter", [12, 1], { region: "서귀포시", tags: ["공연"] }),
   make("autumn", [10], { highlights: ["방어회"], tags: ["먹거리"] }),
 ];
-const all: FestivalFilter = { tag: null, region: "전체", keyword: "", month: null };
+const all: FestivalFilter = { kind: null, tag: null, region: "전체", keyword: "", month: null };
 
 // 팝업 예시: 11월 20일 ~ 1월 4일
 const popupSample = make("pop", [11, 12, 1], {
@@ -41,6 +45,19 @@ const popupSample = make("pop", [11, 12, 1], {
   tags: ["팝업"],
 });
 const endedPopup = make("ended", [10], { dates: { start: "2026-10-01", end: "2026-10-31" }, tags: ["팝업"] });
+
+describe("분야 이름 · 주소의 ?kind", () => {
+  it("kindLabel · parseKind", () => {
+    expect(kindLabel("exhibition")).toBe("전시");
+    expect(kindLabel("performance")).toBe("공연");
+    expect(parseKind("popup")).toBe("popup");
+    expect(parseKind("nope")).toBeNull();
+    expect(parseKind(null)).toBeNull();
+  });
+  it("분류 줄 앞 네 칸은 전시 · 팝업 · 축제 · 공연", () => {
+    expect(FESTIVAL_CATEGORIES.slice(1, 5).map((c) => c.label)).toEqual(["전시", "팝업", "축제", "공연"]);
+  });
+});
 
 describe("jejuMonth · jejuToday", () => {
   it("UTC 로는 11월 말이어도 한국 시간이 12월이면 12", () => {
@@ -71,6 +88,7 @@ describe("monthsLabel · periodLabel", () => {
   it("팝업은 날짜로, 축제는 달로", () => {
     expect(periodLabel(popupSample)).toBe("11.20 ~ 1.4");
     expect(periodLabel({ months: [3, 4] })).toBe("3 ~ 4월");
+    expect(periodLabel({ months: [12], dates: { start: "2026-12-05", end: "2026-12-05" } })).toBe("12.5"); // 하루 공연
   });
 });
 
@@ -125,6 +143,11 @@ describe("filterFestivals", () => {
   });
   it("날짜를 모르면(서버에서 그리는 중) 끝난 팝업도 가리지 않는다", () => {
     expect(filterFestivals([endedPopup], all, null).map((f) => f.id)).toEqual(["ended"]);
+  });
+  it("분야(kind)로 거른다", () => {
+    const show = make("show", [12], { kind: "exhibition", dates: { start: "2026-12-05", end: "2026-12-10" } });
+    expect(filterFestivals([...sample, show, popupSample], { ...all, kind: "exhibition" }, "2026-11-30").map((f) => f.id)).toEqual(["show"]);
+    expect(filterFestivals([...sample, show], { ...all, kind: "festival" }, "2026-11-30")).toHaveLength(3);
   });
   it("맞는 곳이 없으면 빈 목록", () => {
     expect(filterFestivals(sample, { ...all, month: 7 }, "2026-01-01")).toEqual([]);
