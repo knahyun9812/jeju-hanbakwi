@@ -53,12 +53,4 @@ export const FESTIVAL_IMAGES = {
   dance: commons("9/9c/Korean_Traditional_Dance.jpg", "한국 전통 춤 공연", "CC0"),
   lighthouse: commons("3/37/Lighthouse_in_Jeju_Island.jpg", "제주 포구의 빨간 등대", "CC0"),
   seongsan: commons("f/f8/Seongsan%2C_Jeju_Island.jpg", "성산 마을과 바다", "CC0"),
-  toys: commons("5/5c/Two_tin_toy_movable_figures%2C_pic4.JPG", "양철 장난감 인형 둘", "CC0"),
-  christmasMarket: commons("6/68/Anderlecht_Christmas_Market_%281%29.jpg", "불 밝힌 크리스마스 마켓", "CC0"),
-  mandarin: commons("2/2f/Citrus_reticulata_fruit_2009_G1.jpg", "그릇에 담긴 귤", "퍼블릭 도메인"),
-  displayWindow: commons(
-    "8/8b/Model_railway_in_%22Wishing_Well%22_display_window.jpg",
-    "작은 모형이 놓인 가게 진열창",
-    "CC0",
-  ),
 } satisfies Record<string, FestivalImage>;

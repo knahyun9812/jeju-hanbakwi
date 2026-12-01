@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  FESTIVALS,
   cardBadge,
   filterFestivals,
   isEnded,
@@ -87,12 +86,6 @@ describe("팝업 기간", () => {
     expect(isOpenToday(popupSample, "2026-11-19")).toBe(false);
     expect(isEnded(popupSample, "2027-01-05")).toBe(true);
     expect(isEnded(make("x", [4]), "2099-12-31")).toBe(false); // 축제는 끝나지 않음
-  });
-  it("예시 팝업 자료의 달이 기간과 맞는다", () => {
-    for (const f of FESTIVALS.filter((x) => x.dates)) {
-      expect(f.months, f.name).toEqual(monthsBetween(f.dates!.start, f.dates!.end));
-      expect(f.tags, f.name).toContain("팝업");
-    }
   });
 });
 

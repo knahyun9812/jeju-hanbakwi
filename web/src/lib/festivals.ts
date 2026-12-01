@@ -4,7 +4,7 @@
 // - 축제: 공공데이터포털 "전국문화축제표준데이터"(문화체육관광부 · 지자체 제공, 데이터기준일 2026-07 ~ 10)에서
 //   소재지 주소가 "제주특별자치도" 인 42건 가운데 축제다운 16건을 골라 옮겼습니다.
 //   https://www.data.go.kr/data/15013104/standard.do (스포츠 대회 · 같은 행사의 회차 반복 · 좌표 없는 것은 뺐습니다)
-// - 팝업: 공공데이터에 없어서 화면 구성을 위해 지어낸 예시입니다. 이름 끝에 "(예시)" 를 붙였습니다.
+// - 팝업: 공공데이터에 없어서 지금은 0곳입니다. 실제 팝업 정보를 알게 되면 popup({...}) 으로 FESTIVALS 에 더합니다.
 // - 사진: Wikimedia Commons 에서 CC0 또는 퍼블릭 도메인으로 표시된 것만 씁니다(lib/festivalImages.ts).
 //
 // 지금은 서버(api)에 축제 주소가 없어서 아래 FESTIVALS 를 "임시 데이터"로 씁니다.
@@ -14,7 +14,7 @@
 // 팝업은 한 번만 정해진 날짜에 열리므로 "기간(dates)"으로 세고, 끝나면 목록·지도에서 숨깁니다.
 import { FESTIVAL_IMAGES, type FestivalImage } from "./festivalImages";
 
-export type FestivalTag = "팝업" | "크리스마스" | "꽃" | "바다" | "먹거리" | "전통문화" | "특산품" | "공연";
+export type FestivalTag = "팝업" | "꽃" | "바다" | "먹거리" | "전통문화" | "특산품" | "공연";
 
 /** 기간. 날짜는 "2026-12-05" 처럼 적습니다(글자 그대로 크기 비교가 됩니다). */
 export type PopupDates = { start: string; end: string };
@@ -84,8 +84,8 @@ function festival(item: Omit<Festival, "months" | "dates" | "lastHeld"> & { last
   return { ...item, months: monthsBetween(item.lastHeld.start, item.lastHeld.end) };
 }
 
-/** 팝업 하나를 만듭니다. 달(months)은 기간에서 자동으로 채우고, "팝업" 분류와 가게 아이콘을 붙입니다. */
-function popup(
+/** 팝업 하나를 만듭니다(지금은 데이터가 없어 테스트에서만 씀). 달(months)은 기간에서 자동으로 채우고, "팝업" 분류와 가게 아이콘을 붙입니다. */
+export function popup(
   item: Omit<Festival, "icon" | "months" | "dates" | "tags" | "lastHeld"> & { dates: PopupDates; tags: FestivalTag[] },
 ): Festival {
   return { ...item, icon: "store", months: monthsBetween(item.dates.start, item.dates.end), tags: ["팝업", ...item.tags] };
@@ -97,7 +97,6 @@ export type Specialty = { name: string; season: string; festivalId: string };
 export const FESTIVAL_CATEGORIES: { label: string; tag: FestivalTag | null }[] = [
   { label: "전체", tag: null },
   { label: "팝업", tag: "팝업" },
-  { label: "크리스마스", tag: "크리스마스" },
   { label: "꽃 축제", tag: "꽃" },
   { label: "바다", tag: "바다" },
   { label: "먹거리", tag: "먹거리" },
@@ -343,59 +342,6 @@ export const FESTIVALS: Festival[] = [
     image: FESTIVAL_IMAGES.seongsan,
   }),
 
-  // ── 기간 한정 팝업 (공공데이터에 없어서 이름 · 기간 · 장소 모두 화면 구성을 위해 지어낸 예시입니다) ──
-  popup({
-    id: "character-popup",
-    name: "애니메이션 캐릭터 팝업스토어 (예시)",
-    region: "제주시",
-    place: "제주시 노형동 쇼핑몰 일대",
-    lat: 33.485,
-    lng: 126.48,
-    dates: { start: "2026-11-20", end: "2027-01-04" },
-    summary: "인기 애니메이션 캐릭터 굿즈와 포토존이 기간 한정으로 열리는 팝업이에요.",
-    highlights: ["한정 굿즈", "캐릭터 포토존", "스탬프 투어"],
-    tags: [],
-    image: FESTIVAL_IMAGES.toys,
-  }),
-  popup({
-    id: "christmas-market",
-    name: "제주 크리스마스 마켓 (예시)",
-    region: "제주시",
-    place: "제주시 원도심 일대",
-    lat: 33.511,
-    lng: 126.53,
-    dates: { start: "2026-12-05", end: "2026-12-25" },
-    summary: "트리 조명 아래 손뜨개 · 감귤 소품 가게와 따뜻한 먹거리가 모이는 연말 장터.",
-    highlights: ["트리 점등", "핸드메이드 소품", "따뜻한 음료"],
-    tags: ["크리스마스", "먹거리"],
-    image: FESTIVAL_IMAGES.christmasMarket,
-  }),
-  popup({
-    id: "citrus-santa",
-    name: "감귤 산타 포토존 팝업 (예시)",
-    region: "서귀포시",
-    place: "서귀포시 원도심 일대",
-    lat: 33.247,
-    lng: 126.563,
-    dates: { start: "2026-12-01", end: "2026-12-31" },
-    summary: "산타 모자를 쓴 감귤 캐릭터와 사진을 찍고 귤 간식을 맛보는 연말 팝업.",
-    highlights: ["포토존", "귤 간식", "엽서 만들기"],
-    tags: ["크리스마스", "특산품"],
-    image: FESTIVAL_IMAGES.mandarin,
-  }),
-  popup({
-    id: "winter-sea-goods",
-    name: "겨울 바다 캐릭터 굿즈 팝업 (예시)",
-    region: "제주시",
-    place: "애월읍 해안 카페거리",
-    lat: 33.463,
-    lng: 126.31,
-    dates: { start: "2026-12-10", end: "2027-01-15" },
-    summary: "바다 동물 캐릭터 굿즈를 파는 바닷가 카페 속 작은 팝업.",
-    highlights: ["캐릭터 굿즈", "오션뷰 카페", "겨울 한정 음료"],
-    tags: ["바다"],
-    image: FESTIVAL_IMAGES.displayWindow,
-  }),
 ];
 
 export const SPECIALTIES: Specialty[] = [

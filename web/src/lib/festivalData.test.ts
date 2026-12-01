@@ -1,15 +1,15 @@
 // 임시 데이터(FESTIVALS)가 화면 규칙을 지키는지 확인합니다: 개수 · 좌표 · 사진 라이선스 · 출처 표시.
 import { describe, expect, it } from "vitest";
-import { FESTIVALS, SPECIALTIES, lastHeldLabel, monthsBetween } from "./festivals";
+import { FESTIVALS, SPECIALTIES, lastHeldLabel, monthsBetween, popup } from "./festivals";
 import { FESTIVAL_IMAGES } from "./festivalImages";
 
 const festivals = FESTIVALS.filter((f) => !f.dates);
-const popups = FESTIVALS.filter((f) => f.dates);
 
 describe("축제 · 팝업 임시 데이터", () => {
-  it("약 20개: 공공데이터 축제 16 + 예시 팝업 4", () => {
+  it("공공데이터 축제 16곳만 있고, 지어낸 예시 팝업은 없다", () => {
     expect(festivals).toHaveLength(16);
-    expect(popups).toHaveLength(4);
+    expect(FESTIVALS).toHaveLength(16);
+    expect(FESTIVALS.some((f) => f.name.includes("예시"))).toBe(false);
     expect(new Set(FESTIVALS.map((f) => f.id)).size).toBe(FESTIVALS.length);
   });
 
@@ -29,8 +29,22 @@ describe("축제 · 팝업 임시 데이터", () => {
     }
   });
 
-  it("지어낸 팝업은 이름에 (예시) 가 붙어 있다", () => {
-    for (const f of popups) expect(f.name, f.id).toContain("(예시)");
+  it("popup() 은 기간에서 달을 채우고 팝업 분류 · 가게 그림을 붙인다(나중에 실제 팝업을 넣을 때 씀)", () => {
+    const p = popup({
+      id: "p",
+      name: "팝업",
+      region: "제주시",
+      place: "",
+      lat: 33.5,
+      lng: 126.5,
+      dates: { start: "2026-12-20", end: "2027-01-10" },
+      summary: "",
+      highlights: [],
+      tags: ["먹거리"],
+    });
+    expect(p.months).toEqual([12, 1]);
+    expect(p.tags).toEqual(["팝업", "먹거리"]);
+    expect(p.icon).toBe("store");
   });
 
   it("모든 카드에 사진이 있고, 사진은 CC0 · 퍼블릭 도메인뿐이다", () => {

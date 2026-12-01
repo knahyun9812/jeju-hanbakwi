@@ -6,7 +6,6 @@ import {
   LayoutGrid,
   Music,
   Sparkles,
-  TreePine,
   UtensilsCrossed,
   WavesHorizontal,
   type LucideIcon,
@@ -18,7 +17,6 @@ import { FESTIVAL_CATEGORIES, type FestivalTag } from "@/lib/festivals";
 const ICONS: Record<string, LucideIcon> = {
   전체: LayoutGrid,
   팝업: Sparkles,
-  크리스마스: TreePine,
   "꽃 축제": Flower2,
   바다: WavesHorizontal,
   먹거리: UtensilsCrossed,
