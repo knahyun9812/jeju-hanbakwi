@@ -162,11 +162,11 @@ def test_culture_seed_is_public_data_exhibitions_and_performances():
         assert "'공공데이터'" in line, line[:40]
         assert "<대관>" not in line and "'예정'" not in line, line[:40]
         # 포스터는 https 작은 판만(원본은 수 MB), 없으면 null
-        assert "'http://" not in line, line[:40]
+        assert not re.search(r"'http://[^']+\.(jpg|jpeg|png|gif)'", line), line[:40]   # 그림만 https 필수(링크는 http 도 됨)
         assert "'공공데이터'" in line or line.rstrip(",").endswith("null, null, null, null)"), line[:40]
         start, end = re.findall(r"'(\d{4}-\d{2}-\d{2})'", line)
         assert start <= end, line[:40]
-        lat, lng = map(float, re.search(r"'제주시', '[^']*', ([\d.]+), ([\d.]+)", line).groups())
+        lat, lng = map(float, re.search(r"'(?:제주시|서귀포시)', '[^']*', ([\d.]+), ([\d.]+)", line).groups())
         assert 33.1 < lat < 33.6 and 126.1 < lng < 127.0, line[:40]
 
 
@@ -184,3 +184,44 @@ def test_no_broken_hangul_on_screen_data():
             if line.startswith("  ("):
                 assert not re.search(r"[ㄱ-ㆎ]", line), f"{name}: {line[:60]}"
                 assert " □ " not in line, f"{name}: {line[:60]}"
+
+
+# ---------------------------------------------------------------- 두 번째 출처: 제주놀다(전시문화행사정보)
+
+from tools import nolda_source  # noqa: E402
+
+
+def nolda_item(seq, category="전시회", name="개인전", start="2026-12-01", end="2026-12-06", **extra):
+    day_ms = lambda d: int(__import__("datetime").datetime.fromisoformat(d + "T00:00:00+09:00").timestamp() * 1000)
+    item = {"seq": seq, "categoryName": category, "name": name, "start": day_ms(start), "end": day_ms(end),
+            "addr1": "제주특별자치도 제주시 중앙로3길 36", "instituteName": "산지천갤러리", "x": "126.528", "y": "33.515",
+            "payTag": "FREE", "ticketPrice": "", "time": "10:00-18:00"}
+    item.update(extra)
+    return item
+
+
+def test_nolda_rows_kinds_skip_and_coords():
+    items = [
+        nolda_item("1"),                                                     # 전시 (x · y 가 뒤바뀐 좌표)
+        nolda_item("2", "콘서트", "송년음악회", "2026-12-17", "2026-12-17", x="33.24633", y="126.550"),
+        nolda_item("3", "기타", "참가업체 모집 공고"),                          # 행사가 아님
+        nolda_item("4", "교육/체험", "체험 교실"),                              # 전시 · 공연이 아님
+        nolda_item("5", instituteName="제주도문예회관"),                        # 첫 번째 출처와 겹침
+        nolda_item("6", addr1="서울 성북구 동소문로", instituteName="TINC"),      # 제주가 아님
+        nolda_item("7", instituteName="None", location="None", x="0", y="0"), # 좌표 없음 · 표에도 없음
+        nolda_item("8", "전시회", "지난 전시", "2026-10-01", "2026-11-01"),      # 끝남
+        nolda_item("9", instituteName=None, location=None),                  # 장소 이름 없음 → 같은 좌표에서 빌림
+    ]
+    rows = nolda_source.to_rows(items, today="2026-12-01", until="2027-03-01")
+    assert [r["id"] for r in rows] == ["nolda-1", "nolda-2", "nolda-9"]
+    show, concert, nameless = rows
+    assert show["kind"] == "exhibition" and show["lat"] == 33.515 and show["lng"] == 126.528
+    assert show["highlights"] == ["시간 10:00-18:00", "무료"] and show["region"] == "제주시"
+    assert concert["kind"] == "performance" and concert["icon"] == "theater"
+    assert nameless["place"] == "산지천갤러리"
+
+
+def test_nolda_missing_coords_use_table():
+    item = nolda_item("1", instituteName="제주아트플랫폼", x="0.0", y="0.0")
+    assert nolda_source.lat_lng(item) == nolda_source.NO_COORDS["제주아트플랫폼"]
+    assert nolda_source.kst_day(1796050800000) == "2026-12-01"

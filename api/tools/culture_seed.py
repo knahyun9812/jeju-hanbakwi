@@ -20,6 +20,8 @@ import xml.etree.ElementTree as ET
 from datetime import date, timedelta
 from pathlib import Path
 
+from tools import nolda_source
+
 API = "http://www.jeju.go.kr/rest/JejuExhibitionService"
 
 # 장소 좌표는 OpenStreetMap 에서 찾은 건물 위치입니다.
@@ -60,6 +62,8 @@ CORRECTIONS = {
     "어린이짖ㅂ": "어린이집",                      # 낱자모가 섞인 오타
     "한국전통예약총연합회": "한국전통예악총연합회",  # 예악(禮樂)
     " □ ": " · ",                                # 깨진 구분 기호
+    "Tea Houses)'": "Tea Houses)",               # 짝 없는 따옴표
+    "ㆍ": "·",                                   # 가운뎃점 자리에 쓴 옛 한글 모음(아래아)
 }
 
 
@@ -131,6 +135,7 @@ def to_rows(items: list[dict], venue_key: str, today: str, until: str) -> list[d
             "homepage": venue["homepage"],
             "summary": " · ".join(p for p in summary_parts if p),
             "highlights": highlights,
+            "region": "제주시",
             "image_url": poster_url(item),
         }
     return sorted(rows.values(), key=lambda r: (r["start_date"], r["id"]))
@@ -148,7 +153,8 @@ def to_sql(rows: list[dict], made_on: str) -> str:
     head = (
         f"-- seed_culture.sql — 제주 전시 · 공연 (공공데이터, {made_on} 에 api/tools/culture_seed.py 로 만듦)\n"
         "-- 004_culture_kinds.sql 다음에 실행합니다. 같은 id 는 덮어쓰므로 여러 번 실행해도 안전합니다.\n"
-        "-- 출처: 제주특별자치도 OpenAPI — 제주문화예술진흥원 공연/전시 정보, 제주돌문화공원 전시 정보 (이용허락범위 제한 없음)\n"
+        "-- 출처: 제주특별자치도 OpenAPI — 제주문화예술진흥원 공연/전시 정보, 제주돌문화공원 전시 정보,\n"
+        "--       제주특별자치도 전시문화행사정보(제주놀다, 문예회관 밖 도내 공연장 · 미술관) (모두 이용허락범위 제한 없음)\n"
         "-- 포스터: 같은 API 의 커버 이미지 작은 판(https). 없는 행사는 image_url 이 null(화면은 픽토그램)\n"
         "-- 지난 행사 한꺼번에 지우기: delete from public.festivals where kind in ('exhibition', 'performance') and end_date < current_date;\n\n"
     )
@@ -156,7 +162,7 @@ def to_sql(rows: list[dict], made_on: str) -> str:
         "  ("
         + ", ".join([
             _sql_text(r["id"]), _sql_text(r["kind"]), "'공공데이터'", _sql_text(r["icon"]), _sql_text(r["name"]),
-            "'제주시'", _sql_text(r["place"]), str(r["lat"]), str(r["lng"]),
+            _sql_text(r["region"]), _sql_text(r["place"]), str(r["lat"]), str(r["lng"]),
             _sql_text(r["start_date"]), _sql_text(r["end_date"]), _sql_text(r["homepage"]),
             _sql_text(r["summary"]), _sql_array(r["highlights"]), "'{}'::text[]",
             *(
@@ -191,6 +197,10 @@ def main(today: date | None = None, months: int = 3) -> None:
     for key, venue in VENUES.items():
         with urllib.request.urlopen(venue["url"], timeout=60) as response:
             rows += to_rows(parse_items(response.read()), key, today.isoformat(), until)
+    # 두 번째 출처: 문예회관 밖 도내 공연장 · 미술관 (tools/nolda_source.py)
+    with urllib.request.urlopen(nolda_source.URL, timeout=60) as response:
+        rows += nolda_source.to_rows(nolda_source.parse(response.read()), today.isoformat(), until, fix_text=fix_text)
+    rows.sort(key=lambda r: (r["start_date"], r["id"]))
     out = Path(__file__).parents[2] / "supabase" / "seed_culture.sql"
     out.write_text(to_sql(rows, today.isoformat()), encoding="utf-8")
     counts = {k: sum(r["kind"] == k for r in rows) for k in ("exhibition", "performance")}
