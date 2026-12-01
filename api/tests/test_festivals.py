@@ -69,10 +69,11 @@ def test_exhibition_and_performance_are_dated_with_kind_tag():
 
 # ---------------------------------------------------------------- 전시 · 공연 공공데이터 → seed
 
-from tools.culture_seed import clean_title, parse_items, to_rows  # noqa: E402
+from tools.culture_seed import clean_title, parse_items, poster_url, to_rows  # noqa: E402
 
 SAMPLE_XML = """<?xml version="1.0" encoding="UTF-8"?><jejunetApi><items>
 <item><seq>1</seq><title>&lt;대관&gt; 「제주피아노앙상블 정기연주회」 19:30</title><categoryName>공연</categoryName>
+  <cover>http://www.jeju.go.kr/files/exhibition/a.jpg</cover><coverThumb>http://www.jeju.go.kr/files/exhibition/a_t.jpg</coverThumb>
   <start>2026-12-09</start><end>2026-12-09</end><hour>19:30</hour><pay>무료</pay><locNames>대극장</locNames><owner>앙상블</owner></item>
 <item><seq>2</seq><title>청년작가전</title><categoryName>전시</categoryName>
   <start>2026-12-21</start><end>2026-12-30</end><locNames>제1전시실</locNames></item>
@@ -99,6 +100,14 @@ def test_culture_rows_skip_past_and_placeholders_and_merge_halls():
     assert concert["highlights"] == ["시간 19:30", "무료"]
     assert show["kind"] == "exhibition"
     assert show["place"] == "제주문예회관 제1전시실 · 제2전시실"   # 전시실 둘을 하나로
+    assert concert["image_url"] == "https://www.jeju.go.kr/files/exhibition/a_t.jpg"   # 작은 판 · https
+    assert show["image_url"] is None   # 포스터 없는 전시
+
+
+def test_poster_url_prefers_small_https():
+    assert poster_url({"cover": "http://x/a.jpg", "coverThumb": "http://x/a_t.jpg"}) == "https://x/a_t.jpg"
+    assert poster_url({"cover": "http://x/a.jpg"}) == "https://x/a.jpg"
+    assert poster_url({}) is None
 
 
 # ---------------------------------------------------------------- 넣을 데이터 점검
@@ -148,6 +157,9 @@ def test_culture_seed_is_public_data_exhibitions_and_performances():
     for line in rows:
         assert "'공공데이터'" in line, line[:40]
         assert "<대관>" not in line and "'예정'" not in line, line[:40]
+        # 포스터는 https 작은 판만(원본은 수 MB), 없으면 null
+        assert "'http://" not in line, line[:40]
+        assert "'공공데이터'" in line or line.rstrip(",").endswith("null, null, null, null)"), line[:40]
         start, end = re.findall(r"'(\d{4}-\d{2}-\d{2})'", line)
         assert start <= end, line[:40]
         lat, lng = map(float, re.search(r"'제주시', '[^']*', ([\d.]+), ([\d.]+)", line).groups())
