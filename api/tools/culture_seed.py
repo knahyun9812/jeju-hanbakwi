@@ -10,7 +10,8 @@
 왜 서버가 실시간으로 부르지 않고 seed 로 넣나: 축제 · 팝업과 같은 테이블 · 같은 주소(GET /festivals)로 보여 주기 위해서입니다.
 일정이 바뀌면 이 명령을 다시 실행해 seed 를 새로 만들고 다시 넣습니다(같은 id 는 덮어씀).
 포스터: API 가 함께 주는 커버 이미지(공공데이터 설명에 "홍보물과 안내 화면 제작에도 활용할 수 있다")의
-  작은 판(_t, 수십 KB)을 https 주소로 씁니다. 원본은 1~15MB 라 화면이 느려집니다. 포스터가 없는 행사는 픽토그램.
+  작은 판(_t, 수십 KB)을 https 주소로 씁니다. 원본은 1~15MB 라 화면이 느려집니다.
+  포스터가 없는 행사는 tools/culture_photos.py 의 CC0 · 퍼블릭 도메인 분위기 사진(Wikimedia Commons)을 붙입니다.
 """
 
 import re
@@ -19,6 +20,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import date, timedelta
 from pathlib import Path
+
+from tools.culture_photos import stock_photo
 
 API = "http://www.jeju.go.kr/rest/JejuExhibitionService"
 
@@ -69,6 +72,14 @@ def poster_url(item: dict) -> str | None:
     return url.replace("http://", "https://", 1) if url else None
 
 
+def _image(item: dict, name: str, kind: str, venue_key: str, homepage: str) -> dict:
+    """포스터가 있으면 포스터, 없으면 저작권 걱정 없는 분위기 사진"""
+    url = poster_url(item)
+    if url:
+        return {"url": url, "alt": f"{name} 포스터", "license": "공공데이터", "page": homepage}
+    return stock_photo(name, kind, venue_key)
+
+
 def kind_of(item: dict) -> str:
     """공연 → performance, 그 밖(전시 · 돌문화공원 기획전) → exhibition"""
     return "performance" if item.get("categoryName") == "공연" else "exhibition"
@@ -111,7 +122,7 @@ def to_rows(items: list[dict], venue_key: str, today: str, until: str) -> list[d
             "homepage": venue["homepage"],
             "summary": " · ".join(p for p in summary_parts if p),
             "highlights": highlights,
-            "image_url": poster_url(item),
+            "image": _image(item, name, kind, venue_key, venue["homepage"]),
         }
     return sorted(rows.values(), key=lambda r: (r["start_date"], r["id"]))
 
@@ -129,7 +140,8 @@ def to_sql(rows: list[dict], made_on: str) -> str:
         f"-- seed_culture.sql — 제주 전시 · 공연 (공공데이터, {made_on} 에 api/tools/culture_seed.py 로 만듦)\n"
         "-- 004_culture_kinds.sql 다음에 실행합니다. 같은 id 는 덮어쓰므로 여러 번 실행해도 안전합니다.\n"
         "-- 출처: 제주특별자치도 OpenAPI — 제주문화예술진흥원 공연/전시 정보, 제주돌문화공원 전시 정보 (이용허락범위 제한 없음)\n"
-        "-- 포스터: 같은 API 의 커버 이미지 작은 판(https). 없는 행사는 image_url 이 null(화면은 픽토그램)\n"
+        "-- 그림: 포스터는 같은 API 의 커버 이미지 작은 판(https, 라이선스 '공공데이터'),\n"
+        "--       포스터가 없으면 Wikimedia Commons 의 CC0 · 퍼블릭 도메인 분위기 사진(api/tools/culture_photos.py)\n"
         "-- 지난 행사 한꺼번에 지우기: delete from public.festivals where kind in ('exhibition', 'performance') and end_date < current_date;\n\n"
     )
     values = ",\n".join(
@@ -139,11 +151,8 @@ def to_sql(rows: list[dict], made_on: str) -> str:
             "'제주시'", _sql_text(r["place"]), str(r["lat"]), str(r["lng"]),
             _sql_text(r["start_date"]), _sql_text(r["end_date"]), _sql_text(r["homepage"]),
             _sql_text(r["summary"]), _sql_array(r["highlights"]), "'{}'::text[]",
-            *(
-                [_sql_text(r["image_url"]), _sql_text(f"{r['name']} 포스터"), "'공공데이터'", _sql_text(r["homepage"])]
-                if r["image_url"]
-                else ["null", "null", "null", "null"]
-            ),
+            _sql_text(r["image"]["url"]), _sql_text(r["image"]["alt"]),
+            _sql_text(r["image"]["license"]), _sql_text(r["image"]["page"]),
         ])
         + ")"
         for r in rows
