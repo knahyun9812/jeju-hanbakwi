@@ -76,9 +76,19 @@ class FakeRepo:
     def __init__(self):
         self.spots = [dict(spot) for spot in SPOTS]
         self.festivals = [dict(row) for row in FESTIVAL_ROWS]
+        self.ai_tips = {}
 
     def list_festivals(self):
         return self.festivals
+
+    def get_festival(self, festival_id):
+        return next((f for f in self.festivals if f["id"] == festival_id), None)
+
+    def get_ai_tips(self, festival_id):
+        return self.ai_tips.get(festival_id)
+
+    def save_ai_tips(self, festival_id, tips, model):
+        self.ai_tips[festival_id] = {"festival_id": festival_id, "tips": tips, "model": model}
 
     def list_spots(self, page=1, size=20):
         start = (page - 1) * size

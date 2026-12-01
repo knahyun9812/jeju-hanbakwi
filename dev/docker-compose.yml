@@ -22,6 +22,7 @@ services:
       - ../supabase/migrations/002_image_credit.sql:/docker-entrypoint-initdb.d/02_image_credit.sql:ro
       - ../supabase/migrations/003_festivals.sql:/docker-entrypoint-initdb.d/03_festivals.sql:ro
       - ../supabase/migrations/004_culture_kinds.sql:/docker-entrypoint-initdb.d/04_culture_kinds.sql:ro
+      - ../supabase/migrations/005_festival_ai_tips.sql:/docker-entrypoint-initdb.d/05_festival_ai_tips.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s

@@ -22,6 +22,10 @@ class Settings:
     supabase_url = _env("SUPABASE_URL").rstrip("/")
     supabase_service_role_key = _env("SUPABASE_SERVICE_ROLE_KEY")
 
+    # AI 꿀팁(Gemini). 키가 비어 있으면 AI 꿀팁만 "준비 중"으로 나오고 나머지는 그대로 동작합니다.
+    gemini_api_key = _env("GEMINI_API_KEY")
+    gemini_model = _env("GEMINI_MODEL", "gemini-2.5-flash")
+
     # 이 서버를 불러도 되는 화면 주소들(쉼표로 구분). 배포한 웹·앱 주소를 여기에 추가합니다.
     allowed_origins = [o.strip() for o in _env("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
 

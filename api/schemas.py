@@ -67,6 +67,30 @@ class Festival(BaseModel):
     image: FestivalImage | None = None
 
 
+class InfoItem(BaseModel):
+    label: str   # "기간", "장소", "시간" …
+    value: str
+
+
+class VenueGuide(BaseModel):
+    name: str          # 제주문예회관
+    address: str
+    notes: list[str]   # 교통 · 관람 시간 · 휴관일 (공식 누리집에서 확인한 것만)
+    page: str          # 공식 안내 쪽
+
+
+class FestivalDetail(Festival):
+    info: list[InfoItem]          # 공식 정보 표
+    tips: list[str]               # 공식 데이터로 계산한 꿀팁 (지어내지 않음)
+    venue: VenueGuide | None = None
+
+
+class AiTips(BaseModel):
+    tips: list[str]   # AI 가 공식 정보만 바탕으로 만든 참고용 팁 (방문 후기가 아님)
+    status: str       # ok(새로 만듦) · cached(저장해 둔 것) · unavailable(키 없음 · 실패)
+    model: str = ""
+
+
 class FestivalList(BaseModel):
     items: list[Festival]
     total: int

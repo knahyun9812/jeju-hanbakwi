@@ -6,7 +6,10 @@
 다른 파일이 기대하는 함수는 아래가 전부입니다. 가짜 DB 도 이 이름과 모양만 맞추면 됩니다.
   list_spots(page, size) → (목록, 전체 개수)
   get_spot(spot_id) → 한 곳 또는 None
-  list_festivals() → 축제 · 팝업 행 목록 (시작 날짜 순)
+  list_festivals() → 축제 · 팝업 · 전시 · 공연 행 목록 (시작 날짜 순)
+  get_festival(festival_id) → 한 행 또는 None
+  get_ai_tips(festival_id) → 저장해 둔 AI 꿀팁 행 또는 None
+  save_ai_tips(festival_id, tips, model) → 저장
 """
 
 from functools import lru_cache
@@ -45,6 +48,18 @@ class SupabaseRepo:
         """축제 · 팝업 테이블의 행을 시작 날짜 순서로 모두 돌려줍니다. (모양 바꾸기는 services/festivals.py)"""
         result = self.db.table("festivals").select("*").order("start_date").order("id").execute()
         return result.data
+
+    def get_festival(self, festival_id: str):
+        result = self.db.table("festivals").select("*").eq("id", festival_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    # ---------- AI 꿀팁 저장 (005_festival_ai_tips.sql) ----------
+    def get_ai_tips(self, festival_id: str):
+        result = self.db.table("festival_ai_tips").select("*").eq("festival_id", festival_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    def save_ai_tips(self, festival_id: str, tips: list[str], model: str):
+        self.db.table("festival_ai_tips").upsert({"festival_id": festival_id, "tips": tips, "model": model}).execute()
 
 
 def get_repo() -> SupabaseRepo:

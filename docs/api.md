@@ -101,6 +101,8 @@
 | GET | `/spots` | - | 관광지 목록 |
 | GET | `/spots/{id}` | - | 관광지 한 곳 (없으면 404) |
 | GET | `/festivals` | - | 제주 문화생활(축제 · 팝업 · 전시 · 공연) 전체 (내 주제) |
+| GET | `/festivals/{id}` | - | 문화생활 상세: 공식 정보 표 · 데이터 꿀팁 · 장소 안내 (없으면 404) |
+| GET | `/festivals/{id}/ai-tips` | - | AI 꿀팁(Gemini, 공식 정보만 근거, 행사마다 한 번 만들어 저장) |
 | GET | `/weather` | - | 제주시·서귀포시 오늘부터 4일 날씨 |
 | POST | `/agent/plan` | - | AI 일정 짜기 |
 | GET | `/me` | 필요 | 로그인한 사용자 |
@@ -163,6 +165,34 @@
 ```json
 { "items": [ Festival, ... ], "total": 96 }
 ```
+
+### GET /festivals/{id}
+
+`Festival` 의 모든 칸에 세 칸을 더한 `FestivalDetail` 입니다. 없는 id 면 404 `{"detail": "그런 행사가 없어요"}`.
+
+```json
+{
+  "...Festival 의 칸": "...",
+  "info": [ { "label": "기간", "value": "2026년 12.8" }, { "label": "시간", "value": "19:30" }, { "label": "요금", "value": "무료" } ],
+  "tips": [ "7일 뒤(12.8)에 시작해요.", "무료로 볼 수 있어요." ],
+  "venue": { "name": "제주문예회관", "address": "제주특별자치도 제주시 동광로 69 (일도이동)", "notes": ["버스: ..."], "page": "https://..." }
+}
+```
+
+- `info`: 공식 정보 표. 축제는 `올해 개최`, 나머지는 `기간`. 전시 · 공연은 `시간` · `요금` 이 붙습니다.
+- `tips`: DB 의 사실(기간 · 요금 · 같은 장소에서 기간이 겹치는 행사)로 계산한 꿀팁. 지어낸 문장이나 후기는 없습니다.
+- `venue`: 공식 누리집에서 확인한 장소 안내(제주문예회관 · 제주돌문화공원). 없으면 `null`.
+- 날짜 계산은 한국 날짜 기준입니다(배포 서버는 세계 표준시).
+
+### GET /festivals/{id}/ai-tips
+
+```json
+{ "tips": ["...", "...", "..."], "status": "ok", "model": "gemini-..." }
+```
+
+- 공식 정보(`info` · `venue`)만 Gemini 에 주고 "방문 전에 알면 좋은 팁" 최대 3개를 받습니다. **방문 후기가 아닙니다** — 화면은 "AI 참고용"으로 표시합니다.
+- `status`: `ok`(새로 만들어 저장) · `cached`(저장해 둔 것, `festival_ai_tips` 표) · `unavailable`(`GEMINI_API_KEY` 가 없거나 AI 가 실패 → `tips` 는 빈 목록).
+- AI 는 몇 초 걸려서 상세(`/festivals/{id}`)와 주소를 나눴습니다. 화면은 상세를 먼저 그리고 꿀팁을 뒤이어 채웁니다.
 
 ### GET /weather
 
