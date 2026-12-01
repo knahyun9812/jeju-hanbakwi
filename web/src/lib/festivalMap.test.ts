@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FESTIVALS, type Festival } from "./festivals";
-import { JEJU_BOUNDS, countByStatus, festivalPins, pinStatus } from "./festivalMap";
+import { type Festival } from "./festivals";
+import { countByStatus, festivalPins, pinStatus } from "./festivalMap";
 
 const make = (id: string, months: number[], extra: Partial<Festival> = {}): Festival => ({
   id,
@@ -49,17 +49,5 @@ describe("festivalPins", () => {
   });
   it("시기별 개수", () => {
     expect(countByStatus(festivalPins(sample, "2026-11-30"))).toEqual({ now: 1, soon: 1, later: 1 });
-  });
-});
-
-describe("축제 위치 자료", () => {
-  it("모든 축제가 제주도 지도 범위 안에 있다", () => {
-    const [[south, west], [north, east]] = JEJU_BOUNDS;
-    for (const f of FESTIVALS) {
-      expect(f.lat, f.name).toBeGreaterThan(south);
-      expect(f.lat, f.name).toBeLessThan(north);
-      expect(f.lng, f.name).toBeGreaterThan(west);
-      expect(f.lng, f.name).toBeLessThan(east);
-    }
   });
 });

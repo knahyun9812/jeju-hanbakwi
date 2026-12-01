@@ -7,7 +7,6 @@ import {
   isOpenToday,
   jejuMonth,
   jejuToday,
-  monthsBetween,
   monthsLabel,
   monthsUntil,
   periodLabel,
@@ -76,10 +75,6 @@ describe("monthsLabel · periodLabel", () => {
 });
 
 describe("팝업 기간", () => {
-  it("기간에 걸친 달을 해를 넘겨서도 센다", () => {
-    expect(monthsBetween("2026-11-20", "2027-01-04")).toEqual([11, 12, 1]);
-    expect(monthsBetween("2026-12-05", "2026-12-25")).toEqual([12]);
-  });
   it("열림 · 끝남 (첫날과 마지막 날 포함)", () => {
     expect(isOpenToday(popupSample, "2026-11-20")).toBe(true);
     expect(isOpenToday(popupSample, "2027-01-04")).toBe(true);

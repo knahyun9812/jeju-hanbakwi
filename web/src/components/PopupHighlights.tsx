@@ -1,13 +1,13 @@
 // 홈 지도 바로 아래 "지금 열린 · 곧 열릴 팝업" 안내. 지금 열린 것과 한 달 안에 시작하는 팝업만 보여 줍니다.
 import Link from "next/link";
 import { Store } from "lucide-react";
-import { FESTIVALS, isOpenToday } from "@/lib/festivals";
+import { isOpenToday, type Festival } from "@/lib/festivals";
 import { popupStatusText, upcomingPopups } from "@/lib/popups";
 import { FESTIVAL_TEXT } from "@/lib/brand";
 
-export function PopupHighlights({ today }: { today: string | null }) {
+export function PopupHighlights({ festivals, today }: { festivals: Festival[]; today: string | null }) {
   // 날짜를 아직 모르면(서버에서 그리는 중) 목록 대신 자리만 잡아 둡니다.
-  const popups = today === null ? [] : upcomingPopups(FESTIVALS, today);
+  const popups = today === null ? [] : upcomingPopups(festivals, today);
 
   return (
     <div className="space-y-3 pt-2">

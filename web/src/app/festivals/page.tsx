@@ -6,6 +6,7 @@ import { FestivalCard } from "@/components/FestivalCard";
 import { FestivalCategoryBar } from "@/components/FestivalCategoryBar";
 import { FestivalSearchPanel } from "@/components/FestivalSearchPanel";
 import { InfoSiteLinks } from "@/components/InfoSiteLinks";
+import { LoadState } from "@/components/LoadState";
 import { SpecialtyRow } from "@/components/SpecialtyRow";
 import { useFestivalExplorer } from "@/hooks/useFestivalExplorer";
 import { SPECIALTIES } from "@/lib/festivals";
@@ -13,7 +14,7 @@ import { FESTIVAL_TEXT } from "@/lib/brand";
 
 export default function FestivalsPage() {
   const explorer = useFestivalExplorer();
-  const { filter, festivals, currentMonth } = explorer;
+  const { filter, festivals, currentMonth, status } = explorer;
 
   return (
     <div className="space-y-8">
@@ -37,10 +38,12 @@ export default function FestivalsPage() {
       <section aria-label="축제 목록" className="space-y-4">
         <h2 className="text-lg font-bold">
           {filter.month ? `${filter.month}월에 열리는 축제 · 팝업` : FESTIVAL_TEXT.listHeading}{" "}
-          <span className="text-muted">{festivals.length}곳</span>
+          {status === "ready" && <span className="text-muted">{festivals.length}곳</span>}
         </h2>
 
-        {festivals.length === 0 ? (
+        {status !== "ready" ? (
+          <LoadState status={status} onRetry={explorer.retry} />
+        ) : festivals.length === 0 ? (
           <div className="space-y-3 rounded-card border border-dashed border-line bg-surface p-8 text-center">
             <p className="font-semibold">{FESTIVAL_TEXT.empty}</p>
             <button
@@ -62,7 +65,7 @@ export default function FestivalsPage() {
 
       <section aria-label="특산품" className="space-y-3">
         <h2 className="text-lg font-bold">{FESTIVAL_TEXT.specialtyHeading}</h2>
-        <SpecialtyRow items={SPECIALTIES} />
+        <SpecialtyRow items={SPECIALTIES} festivals={explorer.allFestivals} />
       </section>
 
       <InfoSiteLinks />
