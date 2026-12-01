@@ -6,6 +6,7 @@
 다른 파일이 기대하는 함수는 아래가 전부입니다. 가짜 DB 도 이 이름과 모양만 맞추면 됩니다.
   list_spots(page, size) → (목록, 전체 개수)
   get_spot(spot_id) → 한 곳 또는 None
+  list_festivals() → 축제 · 팝업 행 목록 (시작 날짜 순)
 """
 
 from functools import lru_cache
@@ -38,6 +39,12 @@ class SupabaseRepo:
     def get_spot(self, spot_id: int):
         result = self.db.table("spots").select("*").eq("id", spot_id).limit(1).execute()
         return result.data[0] if result.data else None
+
+    # ---------- 지역축제 · 팝업 ----------
+    def list_festivals(self):
+        """축제 · 팝업 테이블의 행을 시작 날짜 순서로 모두 돌려줍니다. (모양 바꾸기는 services/festivals.py)"""
+        result = self.db.table("festivals").select("*").order("start_date").order("id").execute()
+        return result.data
 
 
 def get_repo() -> SupabaseRepo:

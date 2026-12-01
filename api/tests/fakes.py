@@ -38,9 +38,47 @@ SPOTS = [
 ]
 
 
+def make_festival_row(festival_id: str, kind: str, start: str, end: str, tags: list[str], image: bool = True) -> dict:
+    """필드는 supabase/migrations/003_festivals.sql 의 한 행과 같습니다."""
+    return {
+        "id": festival_id,
+        "kind": kind,
+        "source": "공공데이터" if kind == "festival" else "직접 입력",
+        "icon": "store" if kind == "popup" else "flower",
+        "name": f"{festival_id} 이름",
+        "region": "서귀포시",
+        "place": "어딘가",
+        "lat": 33.3,
+        "lng": 126.6,
+        "start_date": start,
+        "end_date": end,
+        "homepage": None,
+        "summary": "소개",
+        "highlights": ["즐길 거리"],
+        "tags": tags,
+        "image_url": "https://upload.wikimedia.org/x.jpg" if image else None,
+        "image_alt": "사진 설명" if image else None,
+        "image_license": "CC0" if image else None,
+        "image_page": "https://commons.wikimedia.org/wiki/File:x.jpg" if image else None,
+        "updated_at": "2026-12-01T00:00:00+00:00",
+    }
+
+
+# 시작 날짜 순서 (진짜 repo 도 이 순서로 돌려줍니다)
+FESTIVAL_ROWS = [
+    make_festival_row("canola", "festival", "2026-04-04", "2026-04-05", ["꽃"]),
+    make_festival_row("street-art", "festival", "2026-09-04", "2026-11-13", ["공연"], image=False),
+    make_festival_row("winter-popup", "popup", "2026-12-20", "2027-01-10", ["먹거리"]),
+]
+
+
 class FakeRepo:
     def __init__(self):
         self.spots = [dict(spot) for spot in SPOTS]
+        self.festivals = [dict(row) for row in FESTIVAL_ROWS]
+
+    def list_festivals(self):
+        return self.festivals
 
     def list_spots(self, page=1, size=20):
         start = (page - 1) * size

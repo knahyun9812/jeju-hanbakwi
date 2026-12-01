@@ -31,3 +31,42 @@ class Meta(BaseModel):
     themes: list[str]
     areas: list[str]
     categories: list[str]
+
+
+# ---------------------------------------------------------------- 지역축제 · 팝업 (내 주제)
+
+class Period(BaseModel):
+    start: str   # "2026-04-04"
+    end: str
+
+
+class FestivalImage(BaseModel):
+    src: str
+    alt: str = ""
+    license: str = ""
+    page: str | None = None   # 사진 원본 설명 쪽
+
+
+class Festival(BaseModel):
+    id: str
+    kind: str                       # festival · popup
+    icon: str
+    name: str
+    region: str
+    place: str = ""
+    lat: float
+    lng: float
+    months: list[int]               # 열리는 달 (기간에서 계산)
+    dates: Period | None = None     # 팝업만: 열리는 기간
+    last_held: Period | None = None # 축제만: 공공데이터의 올해 개최 기간
+    homepage: str | None = None
+    summary: str = ""
+    highlights: list[str] = []
+    tags: list[str] = []
+    source: str = ""
+    image: FestivalImage | None = None
+
+
+class FestivalList(BaseModel):
+    items: list[Festival]
+    total: int
