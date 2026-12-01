@@ -69,6 +69,7 @@
 - 축제는 `dates` 가 `null`, `last_held` 에 공공데이터에 적힌 올해 개최 기간이 있습니다.
 - 팝업 · 전시 · 공연은 `dates` 가 열리는 기간, `last_held` 는 `null` 이고, `tags` 맨 앞에 분야 이름(`"팝업"` · `"전시"` · `"공연"`)이 붙습니다. 끝난 것을 숨기는 것은 화면이 오늘 날짜로 합니다.
 - 전시 · 공연은 제주특별자치도 OpenAPI(제주문예회관 · 제주돌문화공원 · 전시문화행사정보 「제주놀다」)에서 `api/tools/culture_seed.py`(+ `nolda_source.py`) 로 만든 `supabase/seed_culture.sql` 입니다. `region` 은 서귀포시도 있습니다. `image` 는 같은 API 가 주는 포스터의 작은 판(https, `license` = `공공데이터`, `page` = 공연장 공식 누리집)이고, 포스터가 없는 행사는 `null` 입니다.
+- `indoor`: `true`(실내) · `false`(야외) · `null`(모름). 비 오는 날 실내 추천에 씁니다(006_festival_indoor.sql). 축제는 `false`, 전시 · 공연은 원본의 실내/야외 표시.
 - `homepage`, `image` 는 `null` 일 수 있습니다(화면은 사진 대신 픽토그램을 그립니다). `image` 가 있으면 카드에 출처(`page`)와 라이선스를 보여 줍니다.
 - `region`: 제주시 · 서귀포시 / `tags`: 팝업 · 전시 · 공연 · 꽃 · 바다 · 먹거리 · 전통문화 · 특산품
 - `icon`: 지도 핀 · 카드 그림 이름 (blossom, flower, wheat, sprout, waves, drama, music, landmark, sparkles, fish, citrus, store, palette(전시), theater(공연))
@@ -213,7 +214,8 @@
 ```
 
 - `icon`: `sun` · `cloud` · `rain` · `snow` · `fog`
-- `days` 는 오늘부터 4일. 날씨 서비스가 응답하지 않으면 `503`.
+- `days` 는 오늘부터 4일. 날씨 서비스(Open-Meteo, 키 없음)가 응답하지 않으면 `503`.
+- `rainy_today`: 두 지역 중 한 곳이라도 오늘 비 · 눈이거나 강수 확률 60% 이상. 서버는 같은 답을 30분 동안 기억합니다.
 
 ### POST /agent/plan
 

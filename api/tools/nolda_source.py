@@ -19,6 +19,7 @@ KINDS = {
     "콘서트": "performance", "연주회": "performance", "무용": "performance", "연극": "performance",
     "버스킹": "performance", "전통공연": "performance", "아동극": "performance", "뮤지컬": "performance",
 }
+INDOOR = {"IN": True, "OUT": False}  # 원본 locTag: IN(실내) · OUT(야외) · 그 밖(실내ㆍ외)은 모름(None)
 SKIP_WORDS = ("모집", "공고", "점검", "보수관리")  # 행사가 아닌 안내 글
 DUPLICATE_INSTITUTES = ("제주도문예회관",)       # 첫 번째 출처에 있음
 
@@ -98,6 +99,7 @@ def to_rows(items: list[dict], today: str, until: str, fix_text=lambda s: s) -> 
             "icon": "theater" if kind == "performance" else "palette",
             "name": name,
             "region": "서귀포시" if "서귀포" in address else "제주시",
+            "indoor": INDOOR.get(item.get("locTag")),
             "place": place,
             "lat": coords[0],
             "lng": coords[1],

@@ -136,6 +136,7 @@ def to_rows(items: list[dict], venue_key: str, today: str, until: str) -> list[d
             "summary": " · ".join(p for p in summary_parts if p),
             "highlights": highlights,
             "region": "제주시",
+            "indoor": True,  # 문예회관 극장 · 전시실, 돌문화공원 전시관
             "image_url": poster_url(item),
         }
     return sorted(rows.values(), key=lambda r: (r["start_date"], r["id"]))
@@ -152,7 +153,7 @@ def _sql_array(values: list[str]) -> str:
 def to_sql(rows: list[dict], made_on: str) -> str:
     head = (
         f"-- seed_culture.sql — 제주 전시 · 공연 (공공데이터, {made_on} 에 api/tools/culture_seed.py 로 만듦)\n"
-        "-- 004_culture_kinds.sql 다음에 실행합니다. 같은 id 는 덮어쓰므로 여러 번 실행해도 안전합니다.\n"
+        "-- 004_culture_kinds.sql · 006_festival_indoor.sql 다음에 실행합니다. 같은 id 는 덮어쓰므로 여러 번 실행해도 안전합니다.\n"
         "-- 출처: 제주특별자치도 OpenAPI — 제주문화예술진흥원 공연/전시 정보, 제주돌문화공원 전시 정보,\n"
         "--       제주특별자치도 전시문화행사정보(제주놀다, 문예회관 밖 도내 공연장 · 미술관) (모두 이용허락범위 제한 없음)\n"
         "-- 포스터: 같은 API 의 커버 이미지 작은 판(https). 없는 행사는 image_url 이 null(화면은 픽토그램)\n"
@@ -165,6 +166,7 @@ def to_sql(rows: list[dict], made_on: str) -> str:
             _sql_text(r["region"]), _sql_text(r["place"]), str(r["lat"]), str(r["lng"]),
             _sql_text(r["start_date"]), _sql_text(r["end_date"]), _sql_text(r["homepage"]),
             _sql_text(r["summary"]), _sql_array(r["highlights"]), "'{}'::text[]",
+            {True: "true", False: "false"}.get(r.get("indoor"), "null"),
             *(
                 [_sql_text(r["image_url"]), _sql_text(f"{r['name']} 포스터"), "'공공데이터'", _sql_text(r["homepage"])]
                 if r["image_url"]
@@ -178,13 +180,13 @@ def to_sql(rows: list[dict], made_on: str) -> str:
         head
         + "insert into public.festivals\n"
         + "  (id, kind, source, icon, name, region, place, lat, lng, start_date, end_date, homepage, summary, highlights, tags,\n"
-        + "   image_url, image_alt, image_license, image_page)\n"
+        + "   indoor, image_url, image_alt, image_license, image_page)\n"
         + "values\n"
         + values
         + "\non conflict (id) do update set\n"
         + "  kind = excluded.kind, icon = excluded.icon, name = excluded.name, place = excluded.place,\n"
         + "  start_date = excluded.start_date, end_date = excluded.end_date, homepage = excluded.homepage,\n"
-        + "  summary = excluded.summary, highlights = excluded.highlights, image_url = excluded.image_url,\n"
+        + "  summary = excluded.summary, highlights = excluded.highlights, indoor = excluded.indoor, image_url = excluded.image_url,\n"
         + "  image_alt = excluded.image_alt, image_license = excluded.image_license, image_page = excluded.image_page,\n"
         + "  updated_at = now();\n"
     )

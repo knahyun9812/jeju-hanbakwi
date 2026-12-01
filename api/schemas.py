@@ -64,6 +64,7 @@ class Festival(BaseModel):
     highlights: list[str] = []
     tags: list[str] = []
     source: str = ""
+    indoor: bool | None = None      # 실내 true · 야외 false · 모름 null (006_festival_indoor.sql)
     image: FestivalImage | None = None
 
 
@@ -94,3 +95,25 @@ class AiTips(BaseModel):
 class FestivalList(BaseModel):
     items: list[Festival]
     total: int
+
+
+# ---------------------------------------------------------------- 날씨 (GET /weather)
+
+class WeatherDay(BaseModel):
+    date: str          # "2026-12-01"
+    label: str         # 맑음 · 흐림 · 비 · 눈 · 안개
+    icon: str          # sun · cloud · rain · snow · fog
+    temp_min: float
+    temp_max: float
+    rain_prob: int     # 강수 확률(%)
+
+
+class WeatherArea(BaseModel):
+    area: str          # 제주시 · 서귀포시
+    days: list[WeatherDay]
+
+
+class Weather(BaseModel):
+    rainy_today: bool
+    message: str
+    areas: list[WeatherArea]

@@ -8,7 +8,7 @@ from tests.fakes import make_festival_row
 
 FESTIVAL_KEYS = {
     "id", "kind", "icon", "name", "region", "place", "lat", "lng", "months", "dates", "last_held",
-    "homepage", "summary", "highlights", "tags", "source", "image",
+    "homepage", "summary", "highlights", "tags", "source", "indoor", "image",
 }
 
 
@@ -216,6 +216,7 @@ def test_nolda_rows_kinds_skip_and_coords():
     assert [r["id"] for r in rows] == ["nolda-1", "nolda-2", "nolda-9"]
     show, concert, nameless = rows
     assert show["kind"] == "exhibition" and show["lat"] == 33.515 and show["lng"] == 126.528
+    assert show["indoor"] is None   # 시험용 원본에 locTag 가 없으면 모름
     assert show["highlights"] == ["시간 10:00-18:00", "무료"] and show["region"] == "제주시"
     assert concert["kind"] == "performance" and concert["icon"] == "theater"
     assert nameless["place"] == "산지천갤러리"

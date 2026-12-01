@@ -56,6 +56,7 @@ def to_festival(row: dict) -> dict:
         "highlights": list(row.get("highlights") or []),
         "tags": tags,
         "source": row.get("source") or "",
+        "indoor": row.get("indoor"),  # true 실내 · false 야외 · null 모름 (비 오는 날 실내 추천)
         "image": image,
     }
 
