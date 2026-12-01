@@ -49,7 +49,7 @@ class FestivalImage(BaseModel):
 
 class Festival(BaseModel):
     id: str
-    kind: str                       # festival · popup
+    kind: str                       # festival · popup · exhibition(전시) · performance(공연)
     icon: str
     name: str
     region: str
@@ -57,7 +57,7 @@ class Festival(BaseModel):
     lat: float
     lng: float
     months: list[int]               # 열리는 달 (기간에서 계산)
-    dates: Period | None = None     # 팝업만: 열리는 기간
+    dates: Period | None = None     # 팝업 · 전시 · 공연: 열리는 기간
     last_held: Period | None = None # 축제만: 공공데이터의 올해 개최 기간
     homepage: str | None = None
     summary: str = ""

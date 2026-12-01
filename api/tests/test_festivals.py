@@ -56,6 +56,51 @@ def test_popup_tag_not_doubled():
     assert to_festival(row)["tags"] == ["팝업", "먹거리"]
 
 
+def test_exhibition_and_performance_are_dated_with_kind_tag():
+    exhibition = to_festival(make_festival_row("e", "exhibition", "2026-12-05", "2026-12-10", []))
+    assert exhibition["dates"] == {"start": "2026-12-05", "end": "2026-12-10"}
+    assert exhibition["last_held"] is None
+    assert exhibition["tags"] == ["전시"]
+    performance = to_festival(make_festival_row("p", "performance", "2026-12-08", "2026-12-08", []))
+    assert performance["dates"] == {"start": "2026-12-08", "end": "2026-12-08"}
+    assert performance["months"] == [12]
+    assert performance["tags"] == ["공연"]
+
+
+# ---------------------------------------------------------------- 전시 · 공연 공공데이터 → seed
+
+from tools.culture_seed import clean_title, parse_items, to_rows  # noqa: E402
+
+SAMPLE_XML = """<?xml version="1.0" encoding="UTF-8"?><jejunetApi><items>
+<item><seq>1</seq><title>&lt;대관&gt; 「제주피아노앙상블 정기연주회」 19:30</title><categoryName>공연</categoryName>
+  <start>2026-12-09</start><end>2026-12-09</end><hour>19:30</hour><pay>무료</pay><locNames>대극장</locNames><owner>앙상블</owner></item>
+<item><seq>2</seq><title>청년작가전</title><categoryName>전시</categoryName>
+  <start>2026-12-21</start><end>2026-12-30</end><locNames>제1전시실</locNames></item>
+<item><seq>3</seq><title>청년작가전</title><categoryName>전시</categoryName>
+  <start>2026-12-21</start><end>2026-12-30</end><locNames>제2전시실</locNames></item>
+<item><seq>4</seq><title>지난 공연</title><categoryName>공연</categoryName><start>2026-11-01</start><end>2026-11-01</end></item>
+<item><seq>5</seq><title>예정</title><categoryName>공연</categoryName><start>2026-12-20</start><end>2026-12-20</end></item>
+</items></jejunetApi>""".encode()
+
+
+def test_clean_title():
+    assert clean_title("<대관> 「제주피아노앙상블 제15회 정기연주회」 19:30") == "제주피아노앙상블 제15회 정기연주회"
+    assert clean_title("<자체> 「고트 GOTT」 17:00") == "고트 GOTT"
+    # 앞머리가 없는 전시 제목은 「」 밖도 이름이라 그대로
+    assert clean_title("작품 전시회 「치유를 나누다」") == "작품 전시회 「치유를 나누다」"
+
+
+def test_culture_rows_skip_past_and_placeholders_and_merge_halls():
+    rows = to_rows(parse_items(SAMPLE_XML), "jac", today="2026-12-01", until="2027-03-01")
+    assert [r["id"] for r in rows] == ["jac-1", "jac-2"]   # 지난 공연 · '예정' 칸은 뺌
+    concert, show = rows
+    assert concert["kind"] == "performance" and concert["icon"] == "theater"
+    assert concert["name"] == "제주피아노앙상블 정기연주회"
+    assert concert["highlights"] == ["시간 19:30", "무료"]
+    assert show["kind"] == "exhibition"
+    assert show["place"] == "제주문예회관 제1전시실 · 제2전시실"   # 전시실 둘을 하나로
+
+
 # ---------------------------------------------------------------- 넣을 데이터 점검
 
 SEED = Path(__file__).parents[2] / "supabase" / "seed_festivals.sql"
@@ -88,4 +133,22 @@ def test_popup_seed_has_20_marked_samples():
         start, end = re.findall(r"'(\d{4}-\d{2}-\d{2})'", line)
         assert start <= end, line[:40]
         lat, lng = map(float, re.search(r"'(?:제주시|서귀포시)', '[^']*', ([\d.]+), ([\d.]+)", line).groups())
+        assert 33.1 < lat < 33.6 and 126.1 < lng < 127.0, line[:40]
+
+
+CULTURE_SEED = Path(__file__).parents[2] / "supabase" / "seed_culture.sql"
+
+
+def test_culture_seed_is_public_data_exhibitions_and_performances():
+    sql = CULTURE_SEED.read_text(encoding="utf-8")
+    rows = [line for line in sql.splitlines() if line.startswith("  ('")]
+    assert len(rows) >= 20
+    kinds = {re.match(r"  \('[^']+', '(\w+)'", line).group(1) for line in rows}
+    assert kinds == {"exhibition", "performance"}
+    for line in rows:
+        assert "'공공데이터'" in line, line[:40]
+        assert "<대관>" not in line and "'예정'" not in line, line[:40]
+        start, end = re.findall(r"'(\d{4}-\d{2}-\d{2})'", line)
+        assert start <= end, line[:40]
+        lat, lng = map(float, re.search(r"'제주시', '[^']*', ([\d.]+), ([\d.]+)", line).groups())
         assert 33.1 < lat < 33.6 and 126.1 < lng < 127.0, line[:40]

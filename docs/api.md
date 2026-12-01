@@ -35,7 +35,7 @@
 - `category`: 관광지 · 문화시설 · 축제 · 레포츠 · 쇼핑 · 음식점
 - `area`: 제주시 · 서귀포시 · 동부 · 서부
 
-### Festival (제주 지역축제 · 팝업 — 내 주제)
+### Festival (제주 문화생활: 축제 · 팝업 · 전시 · 공연 — 내 주제)
 
 ```json
 {
@@ -64,13 +64,14 @@
 }
 ```
 
-- `kind`: `festival`(해마다 열리는 축제) · `popup`(한 번만 열리는 팝업)
+- `kind`: `festival`(해마다 열리는 축제) · `popup`(한 번만 열리는 팝업) · `exhibition`(전시) · `performance`(공연)
 - `months`: 열리는 달(1~12). 서버가 기간에서 계산합니다. 해를 넘기면 `[12, 1]`.
 - 축제는 `dates` 가 `null`, `last_held` 에 공공데이터에 적힌 올해 개최 기간이 있습니다.
-- 팝업은 `dates` 가 열리는 기간, `last_held` 는 `null` 이고, `tags` 맨 앞에 `"팝업"` 이 붙습니다. 끝난 팝업을 숨기는 것은 화면이 오늘 날짜로 합니다.
+- 팝업 · 전시 · 공연은 `dates` 가 열리는 기간, `last_held` 는 `null` 이고, `tags` 맨 앞에 분야 이름(`"팝업"` · `"전시"` · `"공연"`)이 붙습니다. 끝난 것을 숨기는 것은 화면이 오늘 날짜로 합니다.
+- 전시 · 공연은 제주특별자치도 OpenAPI(제주문예회관 · 제주돌문화공원)에서 `api/tools/culture_seed.py` 로 만든 `supabase/seed_culture.sql` 입니다. 포스터 저작권 때문에 `image` 는 `null` 입니다.
 - `homepage`, `image` 는 `null` 일 수 있습니다(화면은 사진 대신 픽토그램을 그립니다). `image` 가 있으면 카드에 출처(`page`)와 라이선스를 보여 줍니다.
-- `region`: 제주시 · 서귀포시 / `tags`: 팝업 · 꽃 · 바다 · 먹거리 · 전통문화 · 특산품 · 공연
-- `icon`: 지도 핀 · 카드 그림 이름 (blossom, flower, wheat, sprout, waves, drama, music, landmark, sparkles, fish, citrus, store)
+- `region`: 제주시 · 서귀포시 / `tags`: 팝업 · 전시 · 공연 · 꽃 · 바다 · 먹거리 · 전통문화 · 특산품
+- `icon`: 지도 핀 · 카드 그림 이름 (blossom, flower, wheat, sprout, waves, drama, music, landmark, sparkles, fish, citrus, store, palette(전시), theater(공연))
 
 ### Itinerary (일정)
 
@@ -99,7 +100,7 @@
 | GET | `/meta` | - | 화면에서 쓰는 선택지 |
 | GET | `/spots` | - | 관광지 목록 |
 | GET | `/spots/{id}` | - | 관광지 한 곳 (없으면 404) |
-| GET | `/festivals` | - | 제주 지역축제 · 팝업 전체 (내 주제) |
+| GET | `/festivals` | - | 제주 문화생활(축제 · 팝업 · 전시 · 공연) 전체 (내 주제) |
 | GET | `/weather` | - | 제주시·서귀포시 오늘부터 4일 날씨 |
 | POST | `/agent/plan` | - | AI 일정 짜기 |
 | GET | `/me` | 필요 | 로그인한 사용자 |
@@ -156,11 +157,11 @@
 
 ### GET /festivals
 
-쿼리 없음. 시작 날짜 순서로 전부 돌려줍니다(지금 16곳이라 쪽을 나누지 않습니다).
+쿼리 없음. 시작 날짜 순서로 전부 돌려줍니다(축제 16 · 팝업 샘플 20 · 전시 · 공연 수십 곳이라 쪽을 나누지 않습니다).
 분류 · 지역 · 검색어 · 달로 거르는 것과 "곧 열리는 순" 정렬은 화면이 오늘 날짜로 합니다.
 
 ```json
-{ "items": [ Festival, ... ], "total": 16 }
+{ "items": [ Festival, ... ], "total": 96 }
 ```
 
 ### GET /weather
