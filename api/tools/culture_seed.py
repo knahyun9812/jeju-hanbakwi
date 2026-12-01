@@ -55,12 +55,26 @@ def clean_title(title: str) -> str:
     return " ".join(name.split())
 
 
+# 원본 데이터의 오탈자 고침표. 규칙을 복잡하게 만들지 않고, 찾을 때마다 한 줄 더합니다. (틀린 글 → 바른 글)
+CORRECTIONS = {
+    "어린이짖ㅂ": "어린이집",                      # 낱자모가 섞인 오타
+    "한국전통예약총연합회": "한국전통예악총연합회",  # 예악(禮樂)
+    " □ ": " · ",                                # 깨진 구분 기호
+}
+
+
+def fix_text(text: str) -> str:
+    for wrong, right in CORRECTIONS.items():
+        text = text.replace(wrong, right)
+    return text
+
+
 def parse_items(xml_bytes: bytes) -> list[dict]:
-    """XML 응답 → 항목 목록(글자만). 빈 칸은 '' 로."""
+    """XML 응답 → 항목 목록(글자만, 오탈자 고침표 적용). 빈 칸은 '' 로."""
     items = ET.fromstring(xml_bytes).find("items")
     if items is None:
         return []
-    return [{child.tag: (child.text or "").strip() for child in item} for item in items]
+    return [{child.tag: fix_text((child.text or "").strip()) for child in item} for item in items]
 
 
 def _blank(value: str) -> str:

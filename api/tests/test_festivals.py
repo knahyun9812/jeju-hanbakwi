@@ -69,7 +69,7 @@ def test_exhibition_and_performance_are_dated_with_kind_tag():
 
 # ---------------------------------------------------------------- 전시 · 공연 공공데이터 → seed
 
-from tools.culture_seed import clean_title, parse_items, poster_url, to_rows  # noqa: E402
+from tools.culture_seed import clean_title, fix_text, parse_items, poster_url, to_rows  # noqa: E402
 
 SAMPLE_XML = """<?xml version="1.0" encoding="UTF-8"?><jejunetApi><items>
 <item><seq>1</seq><title>&lt;대관&gt; 「제주피아노앙상블 정기연주회」 19:30</title><categoryName>공연</categoryName>
@@ -168,3 +168,19 @@ def test_culture_seed_is_public_data_exhibitions_and_performances():
         assert start <= end, line[:40]
         lat, lng = map(float, re.search(r"'제주시', '[^']*', ([\d.]+), ([\d.]+)", line).groups())
         assert 33.1 < lat < 33.6 and 126.1 < lng < 127.0, line[:40]
+
+
+def test_fix_text_corrects_source_typos():
+    assert fix_text("천사랑 어린이짖ㅂ") == "천사랑 어린이집"
+    assert fix_text("(사)한국전통예약총연합회 제주도지부") == "(사)한국전통예악총연합회 제주도지부"
+    assert fix_text("여성묵화작가회 □ 묵향, 탐라를 품다") == "여성묵화작가회 · 묵향, 탐라를 품다"
+
+
+def test_no_broken_hangul_on_screen_data():
+    """화면에 나가는 seed 글에 낱자모(ㄱ ㅂ ㅏ …)가 섞이면 거의 오타입니다."""
+    root = Path(__file__).parents[2] / "supabase"
+    for name in ("seed_festivals.sql", "seed_popups.sql", "seed_culture.sql", "seed_ai_tips.sql"):
+        for line in (root / name).read_text(encoding="utf-8").splitlines():
+            if line.startswith("  ("):
+                assert not re.search(r"[ㄱ-ㆎ]", line), f"{name}: {line[:60]}"
+                assert " □ " not in line, f"{name}: {line[:60]}"
