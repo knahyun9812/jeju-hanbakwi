@@ -106,3 +106,8 @@ def test_prompt_and_parse():
     assert parse_tips('["a", " b  c ", 3, ""]') == ["a", "b c"]
     assert parse_tips("not json") == [] and parse_tips('{"a": 1}') == []
     assert len(parse_tips(json.dumps(["x" * 200] * 5))[0]) == 90
+
+
+def test_one_day_festival_tip_has_one_date():
+    swim = to_festival(make_festival_row("swim", "festival", "2026-01-01", "2026-01-01", []))
+    assert data_tips(swim, [swim], "2026-12-01")[0].startswith("2026년엔 1.1에 열렸어요.")

@@ -79,8 +79,9 @@ def data_tips(festival: dict, others: list[dict], today: str) -> list[str]:
     kind = festival["kind"]
     if kind == "festival":
         held = festival["last_held"]
+        when = _short(held["start"]) if held["start"] == held["end"] else f"{_short(held['start'])} ~ {_short(held['end'])}"
         tips.append(
-            f"{held['start'][:4]}년엔 {_short(held['start'])} ~ {_short(held['end'])}에 열렸어요. "
+            f"{held['start'][:4]}년엔 {when}에 열렸어요. "
             "해마다 비슷한 때 열리니 가기 전에 공식 안내로 올해 날짜를 확인하세요."
         )
         if int(today[5:7]) in festival["months"]:
