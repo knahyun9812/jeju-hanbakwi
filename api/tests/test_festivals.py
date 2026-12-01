@@ -226,3 +226,10 @@ def test_nolda_missing_coords_use_table():
     item = nolda_item("1", instituteName="제주아트플랫폼", x="0.0", y="0.0")
     assert nolda_source.lat_lng(item) == nolda_source.NO_COORDS["제주아트플랫폼"]
     assert nolda_source.kst_day(1796050800000) == "2026-12-01"
+
+
+def test_nolda_intro_html_is_removed_but_title_brackets_stay():
+    assert nolda_source.plain("<p>2026 산지천갤러리&nbsp;상설전</p><br/>") == "2026 산지천갤러리 상설전"
+    item = nolda_item("1", name="김다슬 개인전 <GLOW 빛나고있다>", intro="<p>빛을 그린 <b>그림</b></p>")
+    row = nolda_source.to_rows([item], today="2026-12-01", until="2027-03-01")[0]
+    assert row["name"] == "김다슬 개인전 <GLOW 빛나고있다>" and row["summary"] == "빛을 그린 그림"

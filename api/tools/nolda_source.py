@@ -8,6 +8,7 @@
 
 import html
 import json
+import re
 from datetime import datetime, timedelta, timezone
 
 URL = "https://www.jejunolda.com/api/event/?pageSize=500"
@@ -42,6 +43,14 @@ def kst_day(ms) -> str:
 
 def _text(value) -> str:
     return " ".join(html.unescape(str(value or "")).split())
+
+
+_TAG = re.compile(r"</?[a-zA-Z][^>]*>")  # <p> · <br/> · <span …> (영문으로 시작하는 HTML 태그만. <GLOW 빛나고있다> 같은 제목은 그대로)
+
+
+def plain(value) -> str:
+    """소개 글의 HTML 태그를 지우고 한 줄로"""
+    return _text(_TAG.sub(" ", html.unescape(str(value or ""))))
 
 
 def lat_lng(item: dict) -> tuple[float, float] | None:
@@ -86,7 +95,7 @@ def to_rows(items: list[dict], today: str, until: str, fix_text=lambda s: s) -> 
         price = "무료" if price in ("", "0") and item.get("payTag") == "FREE" else price
         time = _text(item.get("time"))
         highlights = [x for x in (f"시간 {time}" if time and len(time) <= 40 else "", price if len(price) <= 40 else "") if x]
-        intro = fix_text(_text(item.get("intro")))
+        intro = fix_text(plain(item.get("intro")))
         host = fix_text(_text(item.get("host") or item.get("oversee") or item.get("ownerName")))
         word = "공연" if kind == "performance" else "전시"
         summary = intro[:120] + ("…" if len(intro) > 120 else "") if intro else (f"{host} 주최 {word}" if host else f"{place} {word}")
