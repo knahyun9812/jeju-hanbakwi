@@ -63,6 +63,11 @@ def parse_items(xml_bytes: bytes) -> list[dict]:
     return [{child.tag: (child.text or "").strip() for child in item} for item in items]
 
 
+def _blank(value: str) -> str:
+    """'-' · '미정' 처럼 값이 없다는 표시는 빈 칸으로"""
+    return "" if value.strip() in ("-", "미정") else value.strip()
+
+
 def poster_url(item: dict) -> str | None:
     """작은 포스터(coverThumb, 없으면 cover)를 https 로. 화면(https)에서 http 그림은 막히기 때문입니다."""
     url = item.get("coverThumb") or item.get("cover")
@@ -93,11 +98,12 @@ def to_rows(items: list[dict], venue_key: str, today: str, until: str) -> list[d
                 row["place"] += f" · {hall}"
             continue
         kind = kind_of(item)
-        hour, pay, owner = item.get("hour", ""), item.get("pay", ""), item.get("owner", "")
-        highlights = [x for x in (f"시간 {hour}" if hour and hour != "미정" else "", pay) if x]
+        # 원본은 모르는 칸을 "-" 로 적기도 해서 빈 칸으로 봅니다.
+        hour, pay, owner, tel = (_blank(item.get(k, "")) for k in ("hour", "pay", "owner", "tel"))
+        highlights = [x for x in (f"시간 {hour}" if hour else "", pay) if x]
         # 장소는 place 칸에 따로 보여 주므로 소개에는 주최 · 문의만 적습니다.
         kind_word = "공연" if kind == "performance" else "전시"
-        summary_parts = [f"{owner} 주최 {kind_word}" if owner else f"{venue['name']} {kind_word}", f"문의 {item['tel']}" if item.get("tel") else ""]
+        summary_parts = [f"{owner} 주최 {kind_word}" if owner else f"{venue['name']} {kind_word}", f"문의 {tel}" if tel else ""]
         rows[key] = {
             "id": f"{venue_key}-{item['seq']}",
             "kind": kind,

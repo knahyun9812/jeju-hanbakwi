@@ -111,3 +111,22 @@ def test_prompt_and_parse():
 def test_one_day_festival_tip_has_one_date():
     swim = to_festival(make_festival_row("swim", "festival", "2026-01-01", "2026-01-01", []))
     assert data_tips(swim, [swim], "2026-12-01")[0].startswith("2026년엔 1.1에 열렸어요.")
+
+
+# ---------------------------------------------------------------- 넣을 데이터: AI 꿀팁 seed
+
+def test_ai_tips_seed_matches_all_events():
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).parents[2] / "supabase"
+    event_ids = set()
+    for name in ("seed_festivals.sql", "seed_popups.sql", "seed_culture.sql"):
+        event_ids |= set(re.findall(r"^  \('([^']+)'", (root / name).read_text(encoding="utf-8"), re.M))
+    rows = re.findall(r"^  \('([^']+)', array\[(.*)\]::text\[\]", (root / "seed_ai_tips.sql").read_text(encoding="utf-8"), re.M)
+    assert {fid for fid, _ in rows} == event_ids          # 모든 행사에 꿀팁, 없는 행사는 없음
+    for fid, array in rows:
+        tips = re.findall(r"'((?:[^']|'')*)'", array)
+        assert len(tips) == 3, fid
+        assert all(0 < len(t) <= 90 for t in tips), fid   # 화면에서 잘리지 않을 길이
+        assert not any("후기" in t for t in tips), fid      # 방문 후기처럼 쓰지 않음

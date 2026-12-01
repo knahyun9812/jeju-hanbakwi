@@ -80,6 +80,8 @@ SAMPLE_XML = """<?xml version="1.0" encoding="UTF-8"?><jejunetApi><items>
 <item><seq>3</seq><title>청년작가전</title><categoryName>전시</categoryName>
   <start>2026-12-21</start><end>2026-12-30</end><locNames>제2전시실</locNames></item>
 <item><seq>4</seq><title>지난 공연</title><categoryName>공연</categoryName><start>2026-11-01</start><end>2026-11-01</end></item>
+<item><seq>6</seq><title>&lt;대관&gt; 「겨울 음악회」 미정</title><categoryName>공연</categoryName>
+  <start>2027-01-09</start><end>2027-01-09</end><hour>미정</hour><owner>-</owner><tel>-</tel></item>
 <item><seq>5</seq><title>예정</title><categoryName>공연</categoryName><start>2026-12-20</start><end>2026-12-20</end></item>
 </items></jejunetApi>""".encode()
 
@@ -93,8 +95,10 @@ def test_clean_title():
 
 def test_culture_rows_skip_past_and_placeholders_and_merge_halls():
     rows = to_rows(parse_items(SAMPLE_XML), "jac", today="2026-12-01", until="2027-03-01")
-    assert [r["id"] for r in rows] == ["jac-1", "jac-2"]   # 지난 공연 · '예정' 칸은 뺌
-    concert, show = rows
+    assert [r["id"] for r in rows] == ["jac-1", "jac-2", "jac-6"]   # 지난 공연 · '예정' 칸은 뺌
+    concert, show, winter = rows
+    # 원본의 "-" · "미정" 은 빈 칸으로: "- 주최 공연 · 문의 -" 가 되지 않게
+    assert winter["summary"] == "제주문예회관 공연" and winter["highlights"] == []
     assert concert["kind"] == "performance" and concert["icon"] == "theater"
     assert concert["name"] == "제주피아노앙상블 정기연주회"
     assert concert["highlights"] == ["시간 19:30", "무료"]
