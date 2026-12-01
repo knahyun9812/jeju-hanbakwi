@@ -17,8 +17,9 @@ export const FESTIVAL_TEXT = {
   description:
     "미술관 전시와 무대 공연, 마을마다 이어 온 축제, 기간 한정 팝업까지. 제철 먹거리와 제주의 이야기를 만나 보세요.",
   /** 목록 제목: 분류("전시" 등)와 달을 고르면 그에 맞게 */
-  listTitle: (category: string | null, month: number | null) => {
+  listTitle: (category: string | null, month: number | null, when: string | null = null) => {
     const what = category ?? "전시 · 팝업 · 축제 · 공연";
+    if (when) return `${when}에 열리는 ${what}`;
     return month ? `${month}월에 열리는 ${what}` : `곧 열리는 ${what}부터`;
   },
   empty: "조건에 맞는 행사가 없어요. 조건을 줄여 보세요.",
@@ -56,4 +57,20 @@ export const DETAIL_TEXT = {
   mapLink: "지도에서 보기",
   notFound: "찾는 행사가 없어요. 이미 끝나서 지워졌을 수 있어요.",
   loading: "행사 정보를 불러오는 중이에요...",
+};
+
+// 언제 갈까 · 날씨 문구
+export const WHEN_TEXT = {
+  label: "언제 갈까요",
+  any: "언제든",
+  today: "오늘",
+  weekend: "이번 주말",
+  pickDate: "날짜 고르기",
+  indoorOnly: "실내만 보기",
+  festivalNote: "축제는 공공데이터의 올해 개최 기간으로 예상한 날짜예요.",
+  rain: (day: string, area: string, prob: number) => `${day} ${area}에 비 소식이 있어요(강수 확률 ${prob}%). 실내 전시 · 공연은 어때요?`,
+  rainButton: "실내만 보기",
+  homeRain: "오늘 제주에 비 소식이 있어요. 실내 전시 · 공연을 골라 봤어요.",
+  homeRainLink: "오늘 열린 실내 행사 보기",
+  homeWeekendLink: "이번 주말 문화생활 보기",
 };

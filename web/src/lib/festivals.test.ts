@@ -151,6 +151,15 @@ describe("filterFestivals", () => {
     expect(filterFestivals([...sample, show, popupSample], { ...all, kind: "exhibition" }, "2026-11-30").map((f) => f.id)).toEqual(["show"]);
     expect(filterFestivals([...sample, show], { ...all, kind: "festival" }, "2026-11-30")).toHaveLength(3);
   });
+  it("언제(오늘 · 이번 주말 · 날짜) · 실내만", () => {
+    const concert = make("concert", [12], { kind: "performance", indoor: true, dates: { start: "2026-12-05", end: "2026-12-05" } });
+    const busking = make("busking", [12], { kind: "performance", indoor: false, dates: { start: "2026-12-01", end: "2026-12-09" } });
+    const list = [concert, busking, ...sample];
+    expect(filterFestivals(list, { ...all, when: "weekend" }, "2026-12-01").map((f) => f.id)).toEqual(["busking", "concert"]); // 먼저 시작한 것부터
+    expect(filterFestivals(list, { ...all, when: "today" }, "2026-12-01").map((f) => f.id)).toEqual(["busking"]);
+    expect(filterFestivals(list, { ...all, when: "2026-12-05", indoorOnly: true }, "2026-12-01").map((f) => f.id)).toEqual(["concert"]);
+    expect(filterFestivals(list, { ...all, indoorOnly: true }, "2026-12-01").map((f) => f.id)).toEqual(["concert"]); // 모름 · 야외는 뺌
+  });
   it("맞는 곳이 없으면 빈 목록", () => {
     expect(filterFestivals(sample, { ...all, month: 7 }, "2026-01-01")).toEqual([]);
   });

@@ -1,5 +1,6 @@
-// 첫 화면: 인사 + 한 줄 소개 + 검색바 → 제주 축제 · 팝업 지도(+ 팝업 안내) → 공식 정보 사이트 → 테마 칩 → 안내 카드
+// 첫 화면: 인사 + 한 줄 소개 + 검색바 + 날씨 띠(이번 주말 · 비 오면 실내) → 제주 축제 · 팝업 지도(+ 팝업 안내) → 공식 정보 사이트 → 테마 칩 → 안내 카드
 import { SearchBar } from "@/components/SearchBar";
+import { WeatherStrip } from "@/components/WeatherStrip";
 import { ThemeChips } from "@/components/ThemeChips";
 import { FestivalMapSection } from "@/components/FestivalMapSection";
 import { InfoSiteLinks } from "@/components/InfoSiteLinks";
@@ -16,6 +17,7 @@ export default function HomePage() {
         <h1 className="text-3xl font-extrabold md:text-4xl">{BRAND.greeting}</h1>
         <p className="text-muted">{BRAND.description}</p>
         <SearchBar />
+        <WeatherStrip />
       </section>
 
       <FestivalMapSection />

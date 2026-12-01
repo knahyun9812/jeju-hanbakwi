@@ -10,10 +10,14 @@ import { FestivalCategoryBar } from "@/components/FestivalCategoryBar";
 import { FestivalSearchPanel } from "@/components/FestivalSearchPanel";
 import { InfoSiteLinks } from "@/components/InfoSiteLinks";
 import { LoadState } from "@/components/LoadState";
+import { RainNotice } from "@/components/RainNotice";
+import { WhenBar } from "@/components/WhenBar";
+import { useWeather } from "@/hooks/useWeather";
+import { parseWhen, type When } from "@/lib/when";
 import { SpecialtyRow } from "@/components/SpecialtyRow";
 import { useFestivalExplorer } from "@/hooks/useFestivalExplorer";
 import { parseKind, SPECIALTIES } from "@/lib/festivals";
-import { FESTIVAL_TEXT } from "@/lib/brand";
+import { FESTIVAL_TEXT, WHEN_TEXT } from "@/lib/brand";
 
 // useSearchParams 는 주소를 읽을 때까지 기다려야 해서 Suspense 안에서 씁니다(Next.js 규칙).
 export default function FestivalsPage() {
@@ -25,13 +29,26 @@ export default function FestivalsPage() {
 }
 
 function FestivalsFromUrl() {
-  const kind = parseKind(useSearchParams().get("kind"));
-  // 분야가 바뀐 주소로 다시 오면(key 가 바뀜) 거르는 조건을 그 분야로 새로 시작합니다.
-  return <FestivalsView key={kind ?? "all"} initialKind={kind} />;
+  const params = useSearchParams();
+  const kind = parseKind(params.get("kind"));
+  const when = parseWhen(params.get("when"));
+  const indoorOnly = params.get("indoor") === "1";
+  // 주소가 바뀌어 다시 오면(key 가 바뀜) 거르는 조건을 주소대로 새로 시작합니다.
+  return (
+    <FestivalsView
+      key={`${kind}-${when}-${indoorOnly}`}
+      initialKind={kind}
+      initialWhen={when}
+      initialIndoorOnly={indoorOnly}
+    />
+  );
 }
 
-function FestivalsView({ initialKind }: { initialKind: ReturnType<typeof parseKind> }) {
-  const explorer = useFestivalExplorer(initialKind);
+type ViewProps = { initialKind: ReturnType<typeof parseKind>; initialWhen: When; initialIndoorOnly: boolean };
+
+function FestivalsView({ initialKind, initialWhen, initialIndoorOnly }: ViewProps) {
+  const explorer = useFestivalExplorer({ kind: initialKind, when: initialWhen, indoorOnly: initialIndoorOnly });
+  const weather = useWeather();
   const { filter, festivals, currentMonth, status } = explorer;
 
   return (
@@ -51,14 +68,30 @@ function FestivalsView({ initialKind }: { initialKind: ReturnType<typeof parseKi
         />
       </section>
 
+      <WhenBar
+        when={filter.when ?? null}
+        indoorOnly={filter.indoorOnly ?? false}
+        today={explorer.today}
+        onWhen={explorer.setWhen}
+        onIndoorOnly={explorer.setIndoorOnly}
+      />
+      {/* 고른 날(언제든이면 오늘)에 비 소식이 있으면 실내만 보기를 권합니다 */}
+      <RainNotice
+        weather={weather}
+        days={explorer.days ?? (explorer.today ? [explorer.today] : null)}
+        indoorOnly={filter.indoorOnly ?? false}
+        onIndoorOnly={explorer.setIndoorOnly}
+      />
+
       <FestivalCategoryBar selected={explorer.category} onSelect={explorer.setCategory} />
 
       <section aria-label="문화생활 목록" className="space-y-4">
         <h2 className="text-lg font-bold">
-          {FESTIVAL_TEXT.listTitle(explorer.category === "전체" ? null : explorer.category, filter.month)}{" "}
+          {FESTIVAL_TEXT.listTitle(explorer.category === "전체" ? null : explorer.category, filter.month, explorer.whenText)}{" "}
           {status === "ready" && <span className="text-muted">{festivals.length}곳</span>}
         </h2>
 
+        {explorer.days && <p className="text-xs text-muted">{WHEN_TEXT.festivalNote}</p>}
         {status !== "ready" ? (
           <LoadState status={status} onRetry={explorer.retry} />
         ) : festivals.length === 0 ? (

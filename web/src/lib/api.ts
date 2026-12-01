@@ -1,6 +1,7 @@
 // 서버(api)를 부르는 곳은 이 파일 하나입니다. 화면 · 훅은 fetch 를 직접 부르지 않고 여기 함수만 씁니다.
 // 서버 주소와 응답 모양은 docs/api.md 를 따릅니다.
 import type { Festival, FestivalIcon, FestivalKind, FestivalTag, PopupDates } from "./festivals";
+import type { Weather } from "./weather";
 
 /** 서버 주소. web/.env.local 의 NEXT_PUBLIC_API_URL (로컬은 http://localhost:8000) */
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
@@ -23,6 +24,7 @@ export type ApiFestival = {
   highlights: string[];
   tags: FestivalTag[];
   source: string;
+  indoor?: boolean | null;
   image: { src: string; alt: string; license: string; page: string | null } | null;
 };
 
@@ -44,6 +46,7 @@ export function toFestival(api: ApiFestival): Festival {
     summary: api.summary,
     highlights: api.highlights,
     tags: api.tags,
+    indoor: api.indoor ?? null,
     ...(api.image && {
       image: { src: api.image.src, alt: api.image.alt, license: api.image.license, ...(api.image.page && { page: api.image.page }) },
     }),
@@ -82,6 +85,13 @@ export async function fetchFestivalDetail(id: string, signal?: AbortSignal): Pro
 
 export async function fetchAiTips(id: string, signal?: AbortSignal): Promise<AiTips> {
   const response = await fetch(`${API_URL}/festivals/${encodeURIComponent(id)}/ai-tips`, { signal });
+  if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
+  return response.json();
+}
+
+/** GET /weather — 제주시 · 서귀포시 오늘부터 4일 날씨. 날씨 서비스가 멈추면 Error(화면은 날씨 안내만 빼고 그대로). */
+export async function fetchWeather(signal?: AbortSignal): Promise<Weather> {
+  const response = await fetch(`${API_URL}/weather`, { signal });
   if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
   return response.json();
 }

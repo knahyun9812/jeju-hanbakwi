@@ -9,6 +9,8 @@
 // 축제와 나머지의 차이: 축제는 해마다 비슷한 때 다시 열리므로 "달(months)"로 셉니다(올해 날짜는 lastHeld 에 남김).
 // 팝업 · 전시 · 공연은 한 번 정해진 날짜에 열리므로 "기간(dates)"으로 세고, 끝나면 목록·지도에서 숨깁니다.
 
+import { daysFor, isOnDay, type When } from "./when";
+
 /** 분야. 서버의 kind 와 같습니다(docs/api.md). */
 export type FestivalKind = "festival" | "popup" | "exhibition" | "performance";
 
@@ -79,6 +81,8 @@ export type Festival = {
   tags: FestivalTag[];
   /** 카드 사진. 없으면 분류 색 + 픽토그램 "대체 그림"을 그립니다. */
   image?: FestivalImage;
+  /** 실내 true · 야외 false · 모름 null(없으면 모름). 비 오는 날 실내 추천에 씁니다. */
+  indoor?: boolean | null;
 };
 
 /** 특산품 줄. festivalId 로 서버에서 받은 축제와 이어 붙입니다(그 축제가 없으면 이름만 보임). */
@@ -219,6 +223,10 @@ export type FestivalFilter = {
   region: FestivalRegion;
   keyword: string;
   month: number | null; // null = 모든 달
+  /** 언제: "today" · "weekend" · "2026-12-05". null = 언제든 (lib/when.ts) */
+  when?: When;
+  /** true 면 실내 행사만 (비 오는 날) */
+  indoorOnly?: boolean;
 };
 
 /**
@@ -229,6 +237,7 @@ export type FestivalFilter = {
 export function filterFestivals(festivals: Festival[], filter: FestivalFilter, today: string | null): Festival[] {
   const keyword = filter.keyword.trim();
   const currentMonth = today === null ? 1 : monthOf(today);
+  const days = daysFor(filter.when ?? null, today); // 오늘 · 이번 주말 · 고른 날 (null = 언제든)
   return festivals
     .filter((f) => {
       if (today !== null && isEnded(f, today)) return false;
@@ -236,6 +245,8 @@ export function filterFestivals(festivals: Festival[], filter: FestivalFilter, t
       if (filter.tag && !f.tags.includes(filter.tag)) return false;
       if (filter.region !== "전체" && f.region !== filter.region) return false;
       if (filter.month !== null && !isHeldIn(f, filter.month)) return false;
+      if (days && !days.some((day) => isOnDay(f, day))) return false;
+      if (filter.indoorOnly && f.indoor !== true) return false;
       if (keyword && ![f.name, f.place, ...f.highlights].join(" ").includes(keyword)) return false;
       return true;
     })
