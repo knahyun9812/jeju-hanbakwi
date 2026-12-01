@@ -162,6 +162,8 @@ describe("포스터 · 사진 출처", () => {
     expect(isPoster({ kind: "performance", image: img })).toBe(true);
     expect(isPoster({ kind: "festival", image: img })).toBe(false);
     expect(isPoster({ kind: "exhibition", image: undefined })).toBe(false);
+    // 포스터가 없어 붙인 Wikimedia 분위기 사진은 포스터가 아님(사진처럼 꽉 채움)
+    expect(isPoster({ kind: "exhibition", image: { ...img, license: "CC0", page: "https://commons.wikimedia.org/wiki/File:x.jpg" } })).toBe(false);
   });
   it("출처 이름", () => {
     expect(photoSource(img)).toBe("제주특별자치도");

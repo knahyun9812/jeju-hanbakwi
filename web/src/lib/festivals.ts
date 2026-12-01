@@ -43,9 +43,12 @@ export type FestivalIcon =
  */
 export type FestivalImage = { src: string; alt: string; license: string; page?: string };
 
-/** 전시 · 공연의 그림은 세로 포스터라 자르지 않고 통째로 보여 줍니다. */
+/**
+ * 공공데이터가 준 행사 포스터인지(세로 포스터라 자르지 않고 통째로 보여 줌).
+ * 포스터가 없는 전시 · 공연에 붙인 Wikimedia 분위기 사진은 포스터가 아닙니다.
+ */
 export function isPoster(festival: Pick<Festival, "kind" | "image">): boolean {
-  return festival.image !== undefined && (festival.kind === "exhibition" || festival.kind === "performance");
+  return (festival.kind === "exhibition" || festival.kind === "performance") && festival.image?.license === "공공데이터";
 }
 
 /** 사진 출처 이름: Wikimedia 사진이면 "Wikimedia Commons", 그 밖(공공데이터 포스터)은 "제주특별자치도" */
