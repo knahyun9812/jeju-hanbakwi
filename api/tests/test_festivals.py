@@ -69,7 +69,6 @@ def test_exhibition_and_performance_are_dated_with_kind_tag():
 
 # ---------------------------------------------------------------- 전시 · 공연 공공데이터 → seed
 
-from tools.culture_photos import PHOTOS, stock_photo  # noqa: E402
 from tools.culture_seed import clean_title, parse_items, poster_url, to_rows  # noqa: E402
 
 SAMPLE_XML = """<?xml version="1.0" encoding="UTF-8"?><jejunetApi><items>
@@ -101,26 +100,8 @@ def test_culture_rows_skip_past_and_placeholders_and_merge_halls():
     assert concert["highlights"] == ["시간 19:30", "무료"]
     assert show["kind"] == "exhibition"
     assert show["place"] == "제주문예회관 제1전시실 · 제2전시실"   # 전시실 둘을 하나로
-    assert concert["image"]["url"] == "https://www.jeju.go.kr/files/exhibition/a_t.jpg"   # 작은 판 · https
-    assert concert["image"]["license"] == "공공데이터"
-    # 포스터 없는 전시 → 저작권 걱정 없는 분위기 사진
-    assert show["image"]["license"] in ("CC0", "퍼블릭 도메인")
-    assert show["image"]["page"].startswith("https://commons.wikimedia.org/wiki/File:")
-
-
-def test_stock_photo_by_name_kind_and_venue():
-    assert "합창단" in stock_photo("제주가톨릭합창단 정기연주회", "performance", "jac")["alt"]
-    assert "피아노" in stock_photo("한국리스트협회 정기연주회", "performance", "jac")["alt"]
-    assert "붓" in stock_photo("제22회 한글서예묵연회전", "exhibition", "jac")["alt"]
-    assert "오케스트라" in stock_photo("겨울이야기", "performance", "jac")["alt"]   # 이름으로 못 고르면 기본
-    assert "전시장" in stock_photo("바람을 가르는 눈빛", "exhibition", "jac")["alt"]
-    assert "돌하르방" in stock_photo("기획전", "exhibition", "stone")["alt"]   # 돌문화공원은 돌하르방
-
-
-def test_stock_photos_are_free_licenses_on_wikimedia():
-    for thumb, file_name, license_name, alt in PHOTOS.values():
-        assert license_name in ("CC0", "퍼블릭 도메인"), file_name
-        assert "960px-" in thumb and alt, file_name
+    assert concert["image_url"] == "https://www.jeju.go.kr/files/exhibition/a_t.jpg"   # 작은 판 · https
+    assert show["image_url"] is None   # 포스터 없는 전시
 
 
 def test_poster_url_prefers_small_https():
@@ -178,8 +159,7 @@ def test_culture_seed_is_public_data_exhibitions_and_performances():
         assert "<대관>" not in line and "'예정'" not in line, line[:40]
         # 포스터는 https 작은 판만(원본은 수 MB), 없으면 null
         assert "'http://" not in line, line[:40]
-        # 그림은 모두 있음: 공공데이터 포스터 또는 Wikimedia 의 CC0 · 퍼블릭 도메인 사진
-        assert re.search(r"'(공공데이터|CC0|퍼블릭 도메인)', 'https://", line), line[:40]
+        assert "'공공데이터'" in line or line.rstrip(",").endswith("null, null, null, null)"), line[:40]
         start, end = re.findall(r"'(\d{4}-\d{2}-\d{2})'", line)
         assert start <= end, line[:40]
         lat, lng = map(float, re.search(r"'제주시', '[^']*', ([\d.]+), ([\d.]+)", line).groups())
