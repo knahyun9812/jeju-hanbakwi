@@ -18,7 +18,9 @@
 ## 1. DB — Supabase
 
 1. 새 프로젝트를 만듭니다. **지역은 Northeast Asia (Seoul)** 을 고릅니다.
-2. SQL Editor 에서 [`supabase/migrations/`](../supabase/migrations) 의 파일을 **번호 순서대로** 붙여 넣고 실행합니다 (001 → 002).
+2. SQL Editor 에서 [`supabase/migrations/`](../supabase/migrations) 의 파일을 **번호 순서대로** 붙여 넣고 실행합니다 (001 → 002 → 003).
+   축제 주제 데이터는 이어서 [`seed_festivals.sql`](../supabase/seed_festivals.sql)(축제 16곳) → [`seed_popups.sql`](../supabase/seed_popups.sql)(팝업 샘플 20곳)을 실행합니다.
+   파일이 길어 한 번에 붙여 넣기 어려우면 `insert` 문 몇 개씩 나눠 실행해도 됩니다. (같은 id 는 덮어쓰므로 여러 번 실행해도 안전)
 3. Project Settings 의 API 화면에서 세 값을 적어 둡니다.
 
 | 값 | 어디에 쓰나 | 공개해도 되나 |
@@ -145,6 +147,12 @@ python -m tools.check_live --api https://<서버 주소>
 | AI 일정이 "간단 추천"으로만 나옴 | AI 키가 없거나 한도 초과, 또는 모델 이름이 바뀜 | `/status` 의 `ai`, Vercel 의 서버 로그, `GEMINI_MODEL` |
 | 며칠 뒤 DB 가 응답하지 않음 | 무료 Supabase 프로젝트는 오래 쓰지 않으면 일시 정지됨 | Supabase 대시보드에서 다시 켜기 |
 | 사진이 안 나옴 | 사진 주소가 `http://` 로 나옴 | `PUBLIC_API_URL` 설정 |
+
+## 브랜치 `my-jeju` 로 운영 배포하기
+
+Vercel 은 처음에 `main` 브랜치만 운영(Production) 배포하고, 다른 브랜치는 '미리 보기'로 만들어 로그인한 사람만 열 수 있게 막습니다.
+`my-jeju` 를 바로 공개하려면 서버 · 웹 프로젝트 모두 **Settings → Environments → Production → Branch Tracking** 을 `my-jeju` 로 바꾸고 저장합니다.
+그 뒤로는 `my-jeju` 에 푸시할 때마다 공개 주소가 새로 배포됩니다.
 
 ## 다시 배포하기
 
