@@ -64,7 +64,7 @@
 }
 ```
 
-- `kind`: `festival`(해마다 열리는 축제) · `popup`(한 번만 열리는 팝업) · `exhibition`(전시) · `performance`(공연)
+- `kind`: `festival`(해마다 열리는 축제) · `popup`(한 번만 열리는 팝업) · `exhibition`(전시) · `performance`(공연) · `sport`(스포츠, 축제처럼 해마다 열려 `last_held` 를 씀. 007_sport_kind.sql · seed_sports.sql)
 - `months`: 열리는 달(1~12). 서버가 기간에서 계산합니다. 해를 넘기면 `[12, 1]`.
 - 축제는 `dates` 가 `null`, `last_held` 에 공공데이터에 적힌 올해 개최 기간이 있습니다.
 - 팝업 · 전시 · 공연은 `dates` 가 열리는 기간, `last_held` 는 `null` 이고, `tags` 맨 앞에 분야 이름(`"팝업"` · `"전시"` · `"공연"`)이 붙습니다. 끝난 것을 숨기는 것은 화면이 오늘 날짜로 합니다.

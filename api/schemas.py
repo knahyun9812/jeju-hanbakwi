@@ -49,7 +49,7 @@ class FestivalImage(BaseModel):
 
 class Festival(BaseModel):
     id: str
-    kind: str                       # festival · popup · exhibition(전시) · performance(공연)
+    kind: str                       # festival · popup · exhibition(전시) · performance(공연) · sport(스포츠)
     icon: str
     name: str
     region: str

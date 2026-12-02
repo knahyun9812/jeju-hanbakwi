@@ -121,7 +121,7 @@ def test_ai_tips_seed_matches_all_events():
 
     root = Path(__file__).parents[2] / "supabase"
     event_ids = set()
-    for name in ("seed_festivals.sql", "seed_popups.sql", "seed_culture.sql"):
+    for name in ("seed_festivals.sql", "seed_popups.sql", "seed_culture.sql", "seed_sports.sql"):
         event_ids |= set(re.findall(r"^  \('([^']+)'", (root / name).read_text(encoding="utf-8"), re.M))
     rows = re.findall(r"^  \('([^']+)', array\[(.*)\]::text\[\]", (root / "seed_ai_tips.sql").read_text(encoding="utf-8"), re.M)
     assert {fid for fid, _ in rows} == event_ids          # 모든 행사에 꿀팁, 없는 행사는 없음
@@ -130,3 +130,25 @@ def test_ai_tips_seed_matches_all_events():
         assert len(tips) == 3, fid
         assert all(0 < len(t) <= 90 for t in tips), fid   # 화면에서 잘리지 않을 길이
         assert not any("후기" in t for t in tips), fid      # 방문 후기처럼 쓰지 않음
+
+
+def test_sport_is_annual_like_festival():
+    walk = to_festival(make_festival_row("walk", "sport", "2026-03-28", "2026-03-29", []))
+    assert walk["dates"] is None and walk["last_held"] == {"start": "2026-03-28", "end": "2026-03-29"}
+    assert info_items(walk)[0]["label"] == "올해 개최"
+    tips = data_tips(walk, [walk], "2026-03-02")
+    assert tips[0].startswith("2026년엔 3.28 ~ 3.29에 열렸어요.") and "이번 달에 열리는 스포츠예요." in tips
+
+
+def test_sports_seed_rows():
+    import re
+    from pathlib import Path
+
+    sql = (Path(__file__).parents[2] / "supabase" / "seed_sports.sql").read_text(encoding="utf-8")
+    rows = [line for line in sql.splitlines() if line.startswith("  ('")]
+    assert len(rows) == 2
+    for line in rows:
+        assert "'sport', '공공데이터'" in line and line.rstrip(",").endswith("false)"), line[:40]   # 스포츠 · 야외
+        lat, lng = map(float, re.search(r"'서귀포시', '[^']*', ([\d.]+), ([\d.]+)", line).groups())
+        assert 33.1 < lat < 33.6 and 126.1 < lng < 127.0
+    assert "update public.festivals set kind = 'sport' where id = 'penguin-swim'" in sql

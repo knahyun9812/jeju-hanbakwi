@@ -2,7 +2,7 @@
 
 DB 에는 시작일 · 종료일만 저장하고, "몇 월에 열리는지"는 여기서 계산합니다(같은 정보를 두 번 적지 않기).
 네 분야는 kind 한 칸으로 나뉩니다.
-  festival                       → 기간을 last_held(공공데이터의 올해 개최 기간)로. 해마다 다시 열림
+  festival · sport               → 기간을 last_held(공공데이터의 올해 개최 기간)로. 해마다 다시 열림
   popup · exhibition · performance → 기간을 dates(열리는 기간)로, tags 맨 앞에 분야 이름("팝업" · "전시" · "공연")
 """
 
