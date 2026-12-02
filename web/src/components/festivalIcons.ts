@@ -13,6 +13,7 @@ import {
   Sprout,
   Store,
   Theater,
+  Trophy,
   Waves,
   Wheat,
   type LucideIcon,
@@ -34,4 +35,5 @@ export const FESTIVAL_ICONS: Record<FestivalIcon, LucideIcon> = {
   store: Store, // 팝업(기간 한정 가게)
   palette: Palette, // 전시
   theater: Theater, // 공연
+  trophy: Trophy, // 스포츠 대회
 };

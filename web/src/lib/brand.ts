@@ -18,7 +18,7 @@ export const FESTIVAL_TEXT = {
     "미술관 전시와 무대 공연, 마을마다 이어 온 축제, 기간 한정 팝업까지. 제철 먹거리와 제주의 이야기를 만나 보세요.",
   /** 목록 제목: 분류("전시" 등)와 달을 고르면 그에 맞게 */
   listTitle: (category: string | null, month: number | null, when: string | null = null) => {
-    const what = category ?? "전시 · 팝업 · 축제 · 공연";
+    const what = category ?? "문화생활";
     if (when) return `${when}에 열리는 ${what}`;
     return month ? `${month}월에 열리는 ${what}` : `곧 열리는 ${what}부터`;
   },

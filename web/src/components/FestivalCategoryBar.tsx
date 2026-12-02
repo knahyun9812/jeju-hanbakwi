@@ -1,4 +1,4 @@
-// 문화생활 분류 줄: 앞쪽 네 칸은 분야(전시 · 팝업 · 축제 · 공연), 뒤쪽은 축제의 성격(꽃 · 바다 …).
+// 문화생활 분류 줄: 앞쪽 다섯 칸은 분야(전시 · 팝업 · 축제 · 공연 · 스포츠), 뒤쪽은 축제의 성격(꽃 · 바다 …).
 // 분류마다 아이콘을 붙여 공통 부품(IconCategoryBar)에 넘깁니다. 고른 칸은 label 로 알아봅니다.
 import {
   Flower2,
@@ -8,6 +8,7 @@ import {
   PartyPopper,
   Store,
   Theater,
+  Trophy,
   UtensilsCrossed,
   Drama,
   WavesHorizontal,
@@ -23,6 +24,7 @@ const ICONS: Record<string, LucideIcon> = {
   팝업: Store,
   축제: PartyPopper,
   공연: Theater,
+  스포츠: Trophy,
   "꽃 축제": Flower2,
   바다: WavesHorizontal,
   먹거리: UtensilsCrossed,

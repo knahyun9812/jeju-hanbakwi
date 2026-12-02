@@ -47,7 +47,7 @@ describe("upcomingByKind", () => {
 
 describe("countByKind", () => {
   it("끝난 것은 세지 않는다", () => {
-    expect(countByKind(sample, TODAY)).toEqual({ festival: 3, popup: 0, exhibition: 3, performance: 1 });
+    expect(countByKind(sample, TODAY)).toEqual({ festival: 3, popup: 0, exhibition: 3, performance: 1, sport: 0 });
   });
 });
 

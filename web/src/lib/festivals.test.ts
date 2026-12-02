@@ -7,6 +7,7 @@ import {
   isHeldIn,
   isOpenToday,
   isPoster,
+  isShownNow,
   jejuMonth,
   jejuToday,
   kindLabel,
@@ -57,7 +58,7 @@ describe("분야 이름 · 주소의 ?kind", () => {
     expect(parseKind(null)).toBeNull();
   });
   it("분류 줄 앞 네 칸은 전시 · 팝업 · 축제 · 공연", () => {
-    expect(FESTIVAL_CATEGORIES.slice(1, 5).map((c) => c.label)).toEqual(["전시", "팝업", "축제", "공연"]);
+    expect(FESTIVAL_CATEGORIES.slice(1, 6).map((c) => c.label)).toEqual(["전시", "팝업", "축제", "공연", "스포츠"]);
   });
 });
 
@@ -159,6 +160,13 @@ describe("filterFestivals", () => {
     expect(filterFestivals(list, { ...all, when: "today" }, "2026-12-01").map((f) => f.id)).toEqual(["busking"]);
     expect(filterFestivals(list, { ...all, when: "2026-12-05", indoorOnly: true }, "2026-12-01").map((f) => f.id)).toEqual(["concert"]);
     expect(filterFestivals(list, { ...all, indoorOnly: true }, "2026-12-01").map((f) => f.id)).toEqual(["concert"]); // 모름 · 야외는 뺌
+  });
+  it("스포츠는 2달 안에 열리는 것만 (먼 일정은 숨김)", () => {
+    const swim = make("swim", [1], { kind: "sport", lastHeld: { start: "2026-01-01", end: "2026-01-01" } });
+    const walk = make("walk", [3], { kind: "sport", lastHeld: { start: "2026-03-28", end: "2026-03-29" } });
+    expect(filterFestivals([swim, walk], all, "2026-12-02").map((f) => f.id)).toEqual(["swim"]); // 1월은 1달 뒤, 3월은 3달 뒤
+    expect(filterFestivals([swim, walk], all, "2027-02-01").map((f) => f.id)).toEqual(["walk"]); // 2월이 되면 걷기대회가 보임
+    expect(isShownNow(walk, null)).toBe(true); // 오늘을 모르면 숨기지 않음
   });
   it("맞는 곳이 없으면 빈 목록", () => {
     expect(filterFestivals(sample, { ...all, month: 7 }, "2026-01-01")).toEqual([]);

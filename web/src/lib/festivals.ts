@@ -12,7 +12,7 @@
 import { daysFor, isOnDay, type When } from "./when";
 
 /** 분야. 서버의 kind 와 같습니다(docs/api.md). */
-export type FestivalKind = "festival" | "popup" | "exhibition" | "performance";
+export type FestivalKind = "festival" | "popup" | "exhibition" | "performance" | "sport";
 
 export type FestivalTag = "팝업" | "전시" | "공연" | "꽃" | "바다" | "먹거리" | "전통문화" | "특산품";
 
@@ -37,7 +37,8 @@ export type FestivalIcon =
   | "citrus"
   | "store"
   | "palette"
-  | "theater";
+  | "theater"
+  | "trophy";
 
 /**
  * 카드 사진. 축제 · 팝업은 CC0 · 퍼블릭 도메인 사진(Wikimedia Commons),
@@ -94,7 +95,17 @@ export const KIND_LABELS: { kind: FestivalKind; label: string }[] = [
   { kind: "popup", label: "팝업" },
   { kind: "festival", label: "축제" },
   { kind: "performance", label: "공연" },
+  { kind: "sport", label: "스포츠" },
 ];
+
+/** 스포츠는 가까운 것만 보여 줍니다: 이번 달부터 이 달 수 안에 열리는 것 (너무 먼 일정은 숨김) */
+export const SPORT_WINDOW_MONTHS = 2;
+
+/** 지금 보여 줄 스포츠인지(스포츠가 아니면 늘 true). 오늘을 모르면(서버에서 그리는 중) 숨기지 않습니다. */
+export function isShownNow(festival: Pick<Festival, "kind" | "months">, today: string | null): boolean {
+  if (festival.kind !== "sport" || today === null) return true;
+  return monthsUntil(festival, monthOf(today)) <= SPORT_WINDOW_MONTHS;
+}
 
 export function kindLabel(kind: FestivalKind): string {
   return KIND_LABELS.find((k) => k.kind === kind)?.label ?? "";
@@ -241,6 +252,7 @@ export function filterFestivals(festivals: Festival[], filter: FestivalFilter, t
   return festivals
     .filter((f) => {
       if (today !== null && isEnded(f, today)) return false;
+      if (!isShownNow(f, today)) return false; // 먼 스포츠 일정은 숨김
       if (filter.kind && f.kind !== filter.kind) return false;
       if (filter.tag && !f.tags.includes(filter.tag)) return false;
       if (filter.region !== "전체" && f.region !== filter.region) return false;

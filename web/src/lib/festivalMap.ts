@@ -2,6 +2,7 @@
 import {
   isEnded,
   isDated,
+  isShownNow,
   kindLabel,
   monthOf,
   monthsUntil,
@@ -127,6 +128,7 @@ export function festivalPins(festivals: Festival[], today: string | null): Festi
   const venues = new Map<string, { f: Festival; status: PinStatus }[]>();
   for (const f of festivals) {
     if (today !== null && isEnded(f, today)) continue;
+    if (!isShownNow(f, today)) continue; // 먼 스포츠 일정은 지도에도 안 올림
     const status = today === null ? ("later" as const) : pinStatus(f, monthOf(today));
     if (VENUE_KINDS.includes(f.kind)) {
       const key = `${f.lat},${f.lng}`;
