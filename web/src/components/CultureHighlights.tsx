@@ -1,16 +1,16 @@
 "use client";
 
-// 홈 지도 바로 아래 "분야별로 보기": 전시·예술 ~ 팝업 아홉 버튼(3 × 3) → 고른 분야에서 지금 열린 · 곧 열릴 것
+// 홈 지도 바로 아래 "분야별로 보기": 전시·예술 ~ 팝업 아홉 버튼(3 × 3, components/GenreGrid) → 고른 분야에서 지금 열린 · 곧 열릴 것
 // → "전시·예술 23곳 전체 보기"(목록 화면을 그 분야로 걸러서 엶). 행사가 없는 칸도 버튼은 두고 안내 문구를 보여 줍니다.
 // 고른 버튼은 이 상자 안에서만 쓰는 화면 상태라 여기서 들고 있습니다. 계산은 lib/culture.ts 에 있습니다.
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { FESTIVAL_ICONS } from "./festivalIcons";
-import { GENRE_ICONS } from "./genreIcons";
+import { GenreGrid } from "./GenreGrid";
 import { countByGenre, cultureStatusText, upcomingByGenre } from "@/lib/culture";
 import { detailHref, genreHref } from "@/lib/festivalMap";
-import { genreLabel, GENRES, isOpenToday, type Festival, type FestivalGenre } from "@/lib/festivals";
+import { genreLabel, isOpenToday, type Festival, type FestivalGenre } from "@/lib/festivals";
 import { FESTIVAL_TEXT } from "@/lib/brand";
 
 const SHOW_COUNT = 6;
@@ -26,28 +26,8 @@ export function CultureHighlights({ festivals, today }: { festivals: Festival[];
     <div className="space-y-3 pt-2">
       <h3 className="font-bold">{FESTIVAL_TEXT.kindHeading}</h3>
 
-      {/* 아홉 버튼(휴대폰 3 × 3, 넓은 화면 한 줄). 누르면 아래 목록이 그 분야로 바뀝니다. */}
-      <div className="grid grid-cols-3 gap-1.5 sm:gap-2 lg:grid-cols-9" role="group" aria-label="분야 고르기">
-        {GENRES.map(({ genre: g, label: text }) => {
-          const Icon = GENRE_ICONS[g];
-          const active = g === genre;
-          return (
-            <button
-              key={g}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setGenre(g)}
-              className={`flex flex-col items-center gap-1 rounded-card border px-1 py-3 text-sm font-bold transition-colors ${
-                active ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink hover:border-primary"
-              }`}
-            >
-              <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
-              {text}
-              {counts && <span className={`text-xs font-semibold ${active ? "text-white/80" : "text-muted"}`}>{counts[g]}</span>}
-            </button>
-          );
-        })}
-      </div>
+      {/* 아홉 버튼(3 × 3). 누르면 아래 목록이 그 분야로 바뀝니다. */}
+      <GenreGrid counts={counts} selected={genre} onSelect={setGenre} />
 
       {today === null ? (
         <p role="status" className="text-sm text-muted">

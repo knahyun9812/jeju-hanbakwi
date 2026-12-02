@@ -16,7 +16,6 @@ export const FESTIVAL_TEXT = {
   coverTitle: "JEJU MOMENT",
   coverSubtitle: "제주에서 보내는 특별한 순간",
   description: "전시와 공연, 영화와 축제, 체험과 숲, 제주의 옛이야기까지. 지금 제주에서 열리는 문화생활을 아홉 갈래로 모았어요.",
-  indexHeading: "목차",
   /** 목록 제목: 분류("전시" 등)와 달을 고르면 그에 맞게 */
   listTitle: (category: string | null, month: number | null, when: string | null = null) => {
     const what = category ?? "문화생활";

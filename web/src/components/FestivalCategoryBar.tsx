@@ -1,5 +1,5 @@
 // 문화생활 분류 줄: 「전체」와 축제의 성격(꽃 · 바다 · 먹거리 · 특산품).
-// 분야 아홉 칸(전시·예술 …)은 표지 아래 목차(GenreIndex)가 맡아서 여기서는 뺍니다. 고른 칸은 label 로 알아봅니다.
+// 분야 아홉 칸(전시·예술 …)은 분야 아홉 칸 버튼(GenreGrid)이 맡아서 여기서는 뺍니다. 고른 칸은 label 로 알아봅니다.
 import { Flower2, Gift, LayoutGrid, UtensilsCrossed, WavesHorizontal, type LucideIcon } from "lucide-react";
 import { IconCategoryBar } from "./IconCategoryBar";
 import { FESTIVAL_CATEGORIES } from "@/lib/festivals";
