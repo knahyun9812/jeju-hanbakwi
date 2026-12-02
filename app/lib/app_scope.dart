@@ -2,39 +2,50 @@ import 'package:flutter/material.dart';
 
 import 'api/api_client.dart';
 import 'controllers/culture_store.dart';
-import 'logic/when.dart';
+import 'controllers/favorites_controller.dart';
 import 'models/festival.dart';
 
-/// 상세 화면에서 첫 화면으로 "이 조건으로 보여 줘" 하고 전달하는 요청(웹의 /?genre=…).
-/// 같은 조건을 두 번 보내도 새 요청으로 보이도록 객체 자체를 비교합니다.
-class FestivalsRequest {
-  final FestivalGenre? genre;
-  final When when;
-  final bool indoorOnly;
-  final String keyword;
-  const FestivalsRequest({this.genre, this.when, this.indoorOnly = false, this.keyword = ''});
-}
-
-/// 화면 사이 전달을 맡는 작은 컨트롤러. 탭은 없고(첫 화면 하나), 상세의 「← 전시·예술 목록」처럼
-/// 다른 화면이 첫 화면의 조건을 바꾸고 싶을 때만 씁니다.
+/// 탭 이동을 맡는 작은 컨트롤러: 홈 · 문화생활 · 나만의 리스트(웹의 머리줄 메뉴 /, /culture, /my).
+/// 홈 3 × 3 아래 버튼 · 지도 핀 · 상세의 「← 공연·음악 카드」가 [goCulture] 로 문화생활 탭을 그 분야로 엽니다.
 class ShellController extends ChangeNotifier {
-  FestivalsRequest? festivalsRequest;
+  static const homeTab = 0;
+  static const cultureTab = 1;
+  static const myTab = 2;
 
-  /// 첫 화면을 주어진 조건으로 다시 거릅니다.
-  void goFestivals({FestivalGenre? genre, When when, bool indoorOnly = false, String keyword = ''}) {
-    festivalsRequest = FestivalsRequest(genre: genre, when: when, indoorOnly: indoorOnly, keyword: keyword);
+  int tab = homeTab;
+
+  /// 문화생활 탭에서 보여 줄 분야(웹의 /culture?genre=…). 처음엔 전시·예술.
+  FestivalGenre cultureGenre = FestivalGenre.art;
+
+  void goTab(int index) {
+    tab = index;
+    notifyListeners();
+  }
+
+  /// 문화생활 탭을 그 분야로 엽니다(분야를 주지 않으면 지금 분야 그대로).
+  void goCulture([FestivalGenre? genre]) {
+    if (genre != null) cultureGenre = genre;
+    tab = cultureTab;
     notifyListeners();
   }
 }
 
-/// 화면 어디서든 api · 문화생활 자료 · 탭 컨트롤러를 꺼내 쓰게 해 주는 통로.
+/// 화면 어디서든 api · 문화생활 자료 · 즐겨찾기 · 탭 컨트롤러를 꺼내 쓰게 해 주는 통로.
 /// (provider 같은 패키지 없이 Flutter 기본 InheritedWidget 만 씁니다.)
 class AppScope extends InheritedWidget {
-  const AppScope({super.key, required this.api, required this.store, required this.shell, required super.child});
+  const AppScope({
+    super.key,
+    required this.api,
+    required this.store,
+    required this.shell,
+    required this.favorites,
+    required super.child,
+  });
 
   final ApiClient api;
   final CultureStore store;
   final ShellController shell;
+  final FavoritesController favorites;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();

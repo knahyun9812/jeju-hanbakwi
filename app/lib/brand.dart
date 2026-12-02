@@ -8,25 +8,43 @@ class Brand {
   static const description = '전시 · 공연 · 축제 · 팝업 · 문화공간을 지도에서 한눈에 찾아보세요.';
 }
 
+/// 아래 탭(앱) · 위쪽 메뉴(웹) 세 곳(웹 brand.ts 의 NAV_ITEMS 와 같은 이름)
+class NavText {
+  static const home = '홈';
+  static const culture = '문화생활';
+  static const myList = '나만의 리스트';
+}
+
+/// 문화생활 탭(분야별 카드 넘겨보기) 문구(웹 CULTURE_TEXT)
+class CultureText {
+  static const title = '문화생활';
+  static const hint = '분야를 고르고 카드를 옆으로 넘겨 보세요. 카드를 누르면 자세히 볼 수 있어요.';
+  static String deckTitle(String label) => label == '문화공간' ? '언제든 들를 수 있는 문화공간' : '곧 열리는 $label';
+  static const detail = '자세히 보기';
+}
+
+/// 나만의 리스트 탭 · 하트 버튼 문구(웹 MY_LIST_TEXT. 저장 위치만 "휴대폰"으로)
+class MyListText {
+  static const title = '나만의 리스트';
+  static const hint = '하트를 누른 문화생활이 여기에 담겨요. 이 휴대폰에만 저장돼요.';
+  static const count = '담은 곳';
+  static const empty = '아직 담은 곳이 없어요. 카드의 하트를 눌러 담아 보세요.';
+  static const browse = '문화생활 둘러보기';
+  static const add = '나만의 리스트에 담기';
+  static const remove = '나만의 리스트에서 빼기';
+  static const saved = '담았어요';
+  static String gone(int n) => '끝나서 목록에서 빠진 $n곳은 보이지 않아요.';
+}
+
 /// 제주 문화생활(전시 · 팝업 · 축제 · 공연) 화면 문구
 class FestivalText {
   // 표지: 큰 한글 제목(줄마다 끊어 둠) + 한 줄 소개. 잡지 표지처럼 짧게 둡니다(웹 brand.ts 와 같음).
   static const coverLines = ['제주에서 보내는', '특별한 순간'];
   static const description = '전시와 공연, 영화와 축제, 체험과 숲, 제주의 옛이야기까지. 지금 제주에서 열리는 문화생활을 아홉 갈래로 모았어요.';
 
-  /// 목록 제목: 분류("전시" 등)와 달 · 날짜를 고르면 그에 맞게
-  static String listTitle(String? category, int? month, String? when) {
-    final what = category ?? '문화생활';
-    if (when != null) return '$when에 열리는 $what';
-    if (month != null) return '$month월에 열리는 $what';
-    // 문화공간(서점 · 도서관)은 "곧 열리는" 것이 아니라 늘 운영하는 곳이라 따로 씁니다
-    return what == '문화공간' ? '언제든 들를 수 있는 문화공간' : '곧 열리는 $what부터';
-  }
-
-  static const empty = '조건에 맞는 행사가 없어요. 조건을 줄여 보세요.';
-  static const specialtyHeading = '축제에서 만나는 특산품';
   static const mapHeading = '제주 문화생활 지도';
   static const mapHint = '핀을 누르면 이름과 기간이 보여요';
+
   /// 핀 크기 · 흐림 설명(색은 분야라서 시기는 크기로 알려 줌)
   static const mapSizeHint = '큰 핀 = 이번 달 · 흐린 핀 = 두 달 뒤부터';
   static const mapNotice =
@@ -35,18 +53,24 @@ class FestivalText {
   static const mapSource = '읍면동 경계: 통계청 SGIS(공공누리 제1유형) · 가공 vuski/admdongkor(CC BY 4.0)';
   static const mapSourceUrl = 'https://github.com/vuski/admdongkor';
   static const kindHeading = '분야별로 보기';
+
   /// 그 분야에 모은 행사가 아직 하나도 없을 때(문화공간 등)
   static String genreNone(String label) => '아직 모아 둔 「$label」 소식이 없어요. 새 소식이 생기면 여기에 채워 둘게요.';
   static const loading = '문화생활 정보를 불러오는 중이에요...';
   static const loadError = '문화생활 정보를 불러오지 못했어요.\n서버(api)가 켜져 있는지 확인한 뒤 다시 불러와 주세요.';
-  static const infoHeading = '더 많은 축제 · 행사 · 전시 정보';
-  static const infoHint = '날짜가 자주 바뀌니 최신 정보는 공식 사이트에서 확인하세요.';
+
+  /// 홈 3 × 3 아래 버튼: 고른 분야가 있으면 그 분야 카드로
+  static String deckLink(String? label) => label != null ? '「$label」 카드 넘겨보기' : '문화생활 카드 넘겨보기';
   static const notice =
       '축제는 공공데이터포털 전국문화축제표준데이터(2026년 개최 기록), 전시 · 공연은 제주특별자치도 OpenAPI(제주문화예술진흥원 · 제주돌문화공원 · 전시문화행사정보)에서 가져왔습니다. 팝업은 공공데이터에 없어 이름에 「(샘플)」이 붙은 지어낸 자료입니다. 일정은 바뀔 수 있으니 가기 전에 공식 안내를 확인하세요.';
 }
 
 /// 문화생활 상세 화면 문구
 class DetailText {
+  static const back = '← 처음 화면으로';
+
+  /// "← 전시·예술 카드": 문화생활 탭의 그 분야 카드 묶음으로
+  static const backToDeck = '카드';
   static const infoHeading = '공식 정보';
   static const officialLink = '공식 안내 보기';
   static const tipsHeading = '알아 두면 좋은 꿀팁';

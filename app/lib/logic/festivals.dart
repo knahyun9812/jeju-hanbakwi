@@ -65,23 +65,6 @@ final festivalCategories = <FestivalCategory>[
 
 const festivalRegions = ['전체', '제주시', '서귀포시'];
 
-/// 특산품 줄. festivalId 로 서버에서 받은 축제와 이어 붙입니다(그 축제가 없으면 이름만 보임).
-class Specialty {
-  final String name;
-  final String season;
-  final String festivalId;
-  const Specialty(this.name, this.season, this.festivalId);
-}
-
-const specialties = [
-  Specialty('부시리', '1 ~ 2월', 'busiri'),
-  Specialty('고사리', '4 ~ 5월', 'gosari'),
-  Specialty('청보리', '4 ~ 5월', 'gapado'),
-  Specialty('자리돔', '5 ~ 6월', 'bomok-jaridom'),
-  Specialty('메밀', '6월 · 10월', 'memil'),
-  Specialty('감귤', '11 ~ 2월', 'hyodon-citrus-blossom'),
-];
-
 /// "2026-11-30" → 11
 int monthOf(String date) => int.parse(date.substring(5, 7));
 
@@ -178,16 +161,15 @@ class FestivalFilter {
     int? Function()? month,
     When Function()? when,
     bool? indoorOnly,
-  }) =>
-      FestivalFilter(
-        genre: genre == null ? this.genre : genre(),
-        tag: tag == null ? this.tag : tag(),
-        region: region ?? this.region,
-        keyword: keyword ?? this.keyword,
-        month: month == null ? this.month : month(),
-        when: when == null ? this.when : when(),
-        indoorOnly: indoorOnly ?? this.indoorOnly,
-      );
+  }) => FestivalFilter(
+    genre: genre == null ? this.genre : genre(),
+    tag: tag == null ? this.tag : tag(),
+    region: region ?? this.region,
+    keyword: keyword ?? this.keyword,
+    month: month == null ? this.month : month(),
+    when: when == null ? this.when : when(),
+    indoorOnly: indoorOnly ?? this.indoorOnly,
+  );
 }
 
 /// 끝난 것을 빼고, 분류 · 지역 · 검색어(이름, 장소, 즐길 거리) · 달 · 날짜 · 실내로 거른 뒤

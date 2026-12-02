@@ -1,0 +1,114 @@
+import 'package:flutter/material.dart';
+
+import '../app_scope.dart';
+import '../brand.dart';
+import '../controllers/culture_store.dart';
+import '../logic/favorites.dart';
+import '../theme.dart';
+import '../widgets/deck_card.dart';
+import '../widgets/state_views.dart';
+import 'festival_detail_screen.dart';
+
+/// 나만의 리스트 탭: 하트를 누른 문화생활을 담은 순서대로(최근 것이 위) 큰 카드로 보여 줍니다(웹 app/my/page.tsx).
+/// 저장은 이 휴대폰에만 합니다. 끝나서 서버 목록에서 빠진 것은 몇 곳인지만 알려 줍니다.
+class MyListScreen extends StatelessWidget {
+  const MyListScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final store = scope.store;
+    final favorites = scope.favorites;
+    return Scaffold(
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: Listenable.merge([store, favorites]),
+          builder: (context, _) {
+            final picked = pickFavorites(store.festivals, favorites.ids);
+            final gone = favorites.ids.length - picked.length;
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              children: [
+                CenteredBody(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(MyListText.title, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 4),
+                      const Text(MyListText.hint, style: TextStyle(fontSize: 14, color: AppColors.muted)),
+                      const SizedBox(height: 16),
+                      switch (store.status) {
+                        LoadStatus.loading => const Padding(
+                          padding: EdgeInsets.all(32),
+                          child: LoadingView(message: FestivalText.loading),
+                        ),
+                        LoadStatus.error => ErrorView(message: FestivalText.loadError, onRetry: store.load),
+                        LoadStatus.ready when picked.isEmpty => Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Column(
+                              children: [
+                                const Icon(Icons.favorite_border, size: 40, color: AppColors.muted),
+                                const SizedBox(height: 12),
+                                const Text(
+                                  MyListText.empty,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                                const SizedBox(height: 16),
+                                FilledButton(
+                                  onPressed: () => scope.shell.goTab(ShellController.cultureTab),
+                                  child: const Text(MyListText.browse),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        LoadStatus.ready => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              '${MyListText.count} ${picked.length}곳',
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 12),
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                // 폭에 맞춰 1 · 2 · 3줄
+                                const gap = 16.0;
+                                final columns = (constraints.maxWidth / 340).floor().clamp(1, 3);
+                                final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+                                return Wrap(
+                                  spacing: gap,
+                                  runSpacing: gap,
+                                  children: [
+                                    for (final f in picked)
+                                      SizedBox(
+                                        width: width,
+                                        child: DeckCard(
+                                          festival: f,
+                                          onOpen: () => FestivalDetailScreen.open(context, f.id),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      },
+                      if (store.status == LoadStatus.ready && gone > 0) ...[
+                        const SizedBox(height: 12),
+                        Text(MyListText.gone(gone), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

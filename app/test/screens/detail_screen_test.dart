@@ -1,18 +1,27 @@
-// 카드 → 상세 화면: 공식 정보 · 데이터 꿀팁 · AI 꿀팁(참고용) · 장소 안내 · 목록으로 돌아가기
+// 문화생활 카드 → 상세 화면: 분야 띠 · 하트 · 공식 정보 · 데이터 꿀팁 · AI 꿀팁(참고용) · 장소 안내 · 카드로 돌아가기
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_hanbakwi/brand.dart';
 import 'package:jeju_hanbakwi/models/festival.dart';
+import 'package:jeju_hanbakwi/screens/culture_screen.dart';
 import 'package:jeju_hanbakwi/screens/festival_detail_screen.dart';
 
 import '../support.dart';
-import 'festivals_screen_test.dart' show openHome;
+import 'festivals_screen_test.dart' show openHome, openTab, tapChip;
 
 void main() {
-  final show = make('show', [12],
-      kind: FestivalKind.exhibition, name: '겨울 전시', place: '제주문예회관 제1전시실', dates: const DateRange('2026-12-01', '2026-12-20'));
+  final show = make(
+    'show',
+    [12],
+    kind: FestivalKind.exhibition,
+    name: '겨울 전시',
+    place: '제주문예회관 제1전시실',
+    dates: const DateRange('2026-12-01', '2026-12-20'),
+  );
   final canola = make('canola', [4], name: '유채꽃축제');
 
   testWidgets('카드를 누르면 상세: 공식 정보 · 꿀팁 · AI 참고용 · 장소 안내', (tester) async {
     await openHome(tester, FakeApi(festivals: [show, canola]));
+    await openTab(tester, NavText.culture);
     await tester.tap(find.text('겨울 전시'));
     await tester.pumpAndSettle();
 
@@ -26,20 +35,28 @@ void main() {
     expect(find.text('제주문예회관 · 제주시 동광로 69'), findsOneWidget);
   });
 
-  testWidgets('「← 전시·예술 목록」은 상세를 닫고 첫 화면을 그 분야로 거른다', (tester) async {
+  testWidgets('하트를 누르면 「담았어요」, 「← 축제·행사 카드」는 문화생활 탭을 그 분야로', (tester) async {
     await openHome(tester, FakeApi(festivals: [show, canola]));
-    await tester.tap(find.text('겨울 전시'));
+    await openTab(tester, NavText.culture);
+    await tapChip(tester, '축제·행사');
+    await tester.tap(find.text('유채꽃축제'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('← 전시·예술 목록'));
+
+    await tester.tap(find.text(MyListText.add));
+    await tester.pumpAndSettle();
+    expect(find.text(MyListText.saved), findsOneWidget);
+
+    await tester.tap(find.text('← 축제·행사 ${DetailText.backToDeck}'));
     await tester.pumpAndSettle();
     expect(find.byType(FestivalDetailScreen), findsNothing);
-    expect(find.text('유채꽃축제'), findsNothing); // 전시만
-    expect(find.textContaining('곧 열리는 전시·예술부터'), findsOneWidget);
+    expect(find.byType(CultureScreen), findsOneWidget);
+    expect(find.textContaining(CultureText.deckTitle('축제·행사')), findsOneWidget);
   });
 
   testWidgets('AI 꿀팁이 없으면 준비하지 못했다는 안내', (tester) async {
     final api = FakeApi(festivals: [show])..aiTips = const AiTips(tips: [], status: 'unavailable');
     await openHome(tester, api);
+    await openTab(tester, NavText.culture);
     await tester.tap(find.text('겨울 전시'));
     await tester.pumpAndSettle();
     expect(find.textContaining('AI 꿀팁을 아직 준비하지 못했어요'), findsOneWidget);

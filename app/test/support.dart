@@ -1,5 +1,6 @@
 // 테스트가 함께 쓰는 가짜 자료와 가짜 서버.
 import 'package:jeju_hanbakwi/api/api_client.dart';
+import 'package:jeju_hanbakwi/controllers/favorites_controller.dart';
 import 'package:jeju_hanbakwi/models/festival.dart';
 import 'package:jeju_hanbakwi/models/weather.dart';
 
@@ -21,25 +22,24 @@ Festival make(
   FestivalImage? image,
   bool? indoor,
   String? name,
-}) =>
-    Festival(
-      id: id,
-      kind: kind ?? (dates != null ? FestivalKind.popup : FestivalKind.festival),
-      genre: genre,
-      icon: icon,
-      name: name ?? '$id 축제',
-      region: region,
-      place: place,
-      lat: lat,
-      lng: lng,
-      months: months,
-      dates: dates,
-      lastHeld: lastHeld,
-      highlights: highlights,
-      tags: tags,
-      image: image,
-      indoor: indoor,
-    );
+}) => Festival(
+  id: id,
+  kind: kind ?? (dates != null ? FestivalKind.popup : FestivalKind.festival),
+  genre: genre,
+  icon: icon,
+  name: name ?? '$id 축제',
+  region: region,
+  place: place,
+  lat: lat,
+  lng: lng,
+  months: months,
+  dates: dates,
+  lastHeld: lastHeld,
+  highlights: highlights,
+  tags: tags,
+  image: image,
+  indoor: indoor,
+);
 
 /// 서버가 주는 모양(docs/api.md 의 Festival) 그대로의 JSON
 Map<String, dynamic> festivalJson({
@@ -52,53 +52,52 @@ Map<String, dynamic> festivalJson({
   List<int> months = const [4],
   bool? indoor = false,
   Map<String, dynamic>? image,
-}) =>
-    {
-      'id': id,
-      'kind': kind,
-      if (genre != null) 'genre': genre,
-      'icon': 'flower',
-      'name': name,
-      'region': '서귀포시',
-      'place': '표선면 가시리 조랑말체험공원 일대',
-      'lat': 33.38309593,
-      'lng': 126.7362847,
-      'months': months,
-      'dates': dates,
-      'last_held': lastHeld,
-      'homepage': 'https://www.sgpcanola.com/',
-      'summary': '한 줄 소개',
-      'highlights': ['유채꽃 광장 야간 개장', '유채 RUN'],
-      'tags': ['꽃'],
-      'source': '공공데이터',
-      'indoor': indoor,
-      'image': image,
-    };
+}) => {
+  'id': id,
+  'kind': kind,
+  if (genre != null) 'genre': genre,
+  'icon': 'flower',
+  'name': name,
+  'region': '서귀포시',
+  'place': '표선면 가시리 조랑말체험공원 일대',
+  'lat': 33.38309593,
+  'lng': 126.7362847,
+  'months': months,
+  'dates': dates,
+  'last_held': lastHeld,
+  'homepage': 'https://www.sgpcanola.com/',
+  'summary': '한 줄 소개',
+  'highlights': ['유채꽃 광장 야간 개장', '유채 RUN'],
+  'tags': ['꽃'],
+  'source': '공공데이터',
+  'indoor': indoor,
+  'image': image,
+};
 
 Map<String, dynamic> weatherJson({bool rainy = false, String today = '2026-12-02'}) => {
-      'rainy_today': rainy,
-      'message': rainy ? '오늘 제주는 비 소식이 있어요.' : '오늘 제주는 맑아요.',
-      'areas': [
+  'rainy_today': rainy,
+  'message': rainy ? '오늘 제주는 비 소식이 있어요.' : '오늘 제주는 맑아요.',
+  'areas': [
+    {
+      'area': '제주시',
+      'days': [
         {
-          'area': '제주시',
-          'days': [
-            {
-              'date': today,
-              'label': rainy ? '비' : '맑음',
-              'icon': rainy ? 'rain' : 'sun',
-              'temp_min': 7.6,
-              'temp_max': 12.4,
-              'rain_prob': rainy ? 90 : 5,
-            },
-          ],
+          'date': today,
+          'label': rainy ? '비' : '맑음',
+          'icon': rainy ? 'rain' : 'sun',
+          'temp_min': 7.6,
+          'temp_max': 12.4,
+          'rain_prob': rainy ? 90 : 5,
         },
       ],
-    };
+    },
+  ],
+};
 
 /// 서버 없이 화면 · 컨트롤러를 시험하는 가짜 ApiClient. 불린 횟수를 기록합니다.
 class FakeApi extends ApiClient {
   FakeApi({this.festivals = const [], this.rainy = false, this.failFestivals = false, this.failWeather = false})
-      : super(baseUrl: 'http://fake');
+    : super(baseUrl: 'http://fake');
 
   List<Festival> festivals;
   bool rainy;
@@ -142,4 +141,20 @@ class FakeApi extends ApiClient {
     if (failWeather) throw const ApiException('지금은 이 기능을 쓸 수 없어요.', statusCode: 503);
     return Weather.fromJson(weatherJson(rainy: rainy));
   }
+}
+
+/// 테스트용 즐겨찾기 저장소(휴대폰 대신 메모리). fail 이면 읽기에서 오류.
+class MemoryFavoritesStorage implements FavoritesStorage {
+  MemoryFavoritesStorage([List<String> initial = const [], this.fail = false]) : saved = [...initial];
+  List<String> saved;
+  final bool fail;
+
+  @override
+  Future<List<String>> load() async {
+    if (fail) throw Exception('저장소 오류');
+    return saved;
+  }
+
+  @override
+  Future<void> save(List<String> ids) async => saved = [...ids];
 }

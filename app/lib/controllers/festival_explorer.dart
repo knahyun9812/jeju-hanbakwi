@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import '../app_scope.dart';
 import '../logic/culture.dart';
 import '../logic/festivals.dart';
 import '../logic/when.dart';
@@ -35,14 +34,6 @@ class FestivalExplorer extends ChangeNotifier {
     filter = next;
     notifyListeners();
   }
-
-  /// 상세에서 보낸 요청(분야 · 언제 · 실내만 · 검색어)으로 처음부터 다시 거릅니다(웹의 주소 ?genre=…).
-  void apply(FestivalsRequest request) => _set(FestivalFilter(
-        genre: request.genre,
-        when: request.when,
-        indoorOnly: request.indoorOnly,
-        keyword: request.keyword,
-      ));
 
   void setCategory(String label) {
     final c = festivalCategories.firstWhere((c) => c.label == label, orElse: () => festivalCategories.first);

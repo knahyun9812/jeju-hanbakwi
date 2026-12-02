@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jeju_hanbakwi/app_scope.dart';
 import 'package:jeju_hanbakwi/controllers/culture_store.dart';
 import 'package:jeju_hanbakwi/controllers/festival_explorer.dart';
 import 'package:jeju_hanbakwi/models/festival.dart';
@@ -8,11 +7,20 @@ import '../support.dart';
 
 void main() {
   late FestivalExplorer explorer;
-  final show = make('show', [12], kind: FestivalKind.exhibition, indoor: true, dates: const DateRange('2026-12-05', '2026-12-06'));
+  final show = make(
+    'show',
+    [12],
+    kind: FestivalKind.exhibition,
+    indoor: true,
+    dates: const DateRange('2026-12-05', '2026-12-06'),
+  );
   final flower = make('flower', [4], tags: ['꽃']);
 
   setUp(() async {
-    final store = CultureStore(api: FakeApi(festivals: [show, flower]), clock: () => '2026-12-02');
+    final store = CultureStore(
+      api: FakeApi(festivals: [show, flower]),
+      clock: () => '2026-12-02',
+    );
     await store.load();
     explorer = FestivalExplorer(store: store);
   });
@@ -46,10 +54,9 @@ void main() {
     expect((explorer.filter.month, explorer.filter.when), (null, 'today'));
   });
 
-  test('홈에서 온 요청으로 처음부터 다시 거른다 · 조건 지우기', () {
-    explorer.setRegion('서귀포시');
-    explorer.apply(const FestivalsRequest(genre: FestivalGenre.art, when: 'weekend', indoorOnly: true));
-    expect(explorer.filter.region, '전체');
+  test('분야를 고르면 그 분야만 · 조건 지우기', () {
+    explorer.setCategory('전시·예술');
+    expect(explorer.filter.genre, FestivalGenre.art);
     expect(explorer.festivals.map((f) => f.id), ['show']);
     explorer.reset();
     expect(explorer.festivals, hasLength(2));

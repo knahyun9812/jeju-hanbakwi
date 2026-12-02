@@ -4,14 +4,18 @@ import 'api/api_client.dart';
 import 'app_scope.dart';
 import 'brand.dart';
 import 'controllers/culture_store.dart';
-import 'screens/festivals_screen.dart';
+import 'controllers/favorites_controller.dart';
+import 'screens/home_shell.dart';
 import 'theme.dart';
 
-/// 앱의 뿌리. api 와 오늘 날짜를 밖에서 받으므로 테스트에서 가짜 서버 · 고정 날짜를 넣을 수 있습니다.
+/// 앱의 뿌리. api · 오늘 날짜 · 즐겨찾기 저장소를 밖에서 받으므로 테스트에서 가짜를 넣을 수 있습니다.
 class JejuApp extends StatefulWidget {
-  const JejuApp({super.key, required this.api, this.clock});
+  const JejuApp({super.key, required this.api, this.clock, this.favoritesStorage});
   final ApiClient api;
   final String Function()? clock;
+
+  /// 없으면 이 휴대폰(shared_preferences)에 저장합니다.
+  final FavoritesStorage? favoritesStorage;
 
   @override
   State<JejuApp> createState() => _JejuAppState();
@@ -20,10 +24,14 @@ class JejuApp extends StatefulWidget {
 class _JejuAppState extends State<JejuApp> {
   late final ShellController _shell = ShellController();
   late final CultureStore _store = CultureStore(api: widget.api, clock: widget.clock)..load();
+  late final FavoritesController _favorites = FavoritesController(
+    storage: widget.favoritesStorage ?? PhoneFavoritesStorage(),
+  )..load();
 
   @override
   void dispose() {
     _store.dispose();
+    _favorites.dispose();
     _shell.dispose();
     super.dispose();
   }
@@ -34,12 +42,13 @@ class _JejuAppState extends State<JejuApp> {
       api: widget.api,
       store: _store,
       shell: _shell,
+      favorites: _favorites,
       child: MaterialApp(
         title: Brand.name,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        // 탭 없이 첫 화면 하나(문화생활). 항목을 누를 때만 상세 화면을 위에 엽니다.
-        home: const FestivalsScreen(),
+        // 탭 세 개: 홈 · 문화생활 · 나만의 리스트. 카드 · 핀을 누르면 상세 화면을 위에 엽니다.
+        home: const HomeShell(),
       ),
     );
   }

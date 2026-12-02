@@ -1,0 +1,226 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../app_scope.dart';
+import '../brand.dart';
+import '../controllers/culture_store.dart';
+import '../controllers/festival_explorer.dart';
+import '../logic/festivals.dart';
+import '../models/festival.dart';
+import '../theme.dart';
+import '../widgets/deck_card.dart';
+import '../widgets/genre_tabs.dart';
+import '../widgets/state_views.dart';
+import 'festival_detail_screen.dart';
+
+/// 문화생활 탭: 분야를 고르고(위 가로 줄) 그 분야 카드를 옆으로 한 장씩 넘겨 봅니다. 카드를 누르면 상세.
+/// 웹 app/culture/page.tsx 와 같은 구성입니다. 고른 분야는 [ShellController.cultureGenre] 에 두어
+/// 홈 3 × 3 아래 버튼 · 상세의 「← 전시·예술 카드」가 이 탭을 그 분야로 열 수 있게 합니다.
+class CultureScreen extends StatefulWidget {
+  const CultureScreen({super.key});
+
+  @override
+  State<CultureScreen> createState() => _CultureScreenState();
+}
+
+class _CultureScreenState extends State<CultureScreen> {
+  FestivalExplorer? _explorer;
+  ShellController? _shell;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_explorer != null) return;
+    final scope = AppScope.of(context);
+    _explorer = FestivalExplorer(store: scope.store);
+    _shell = scope.shell..addListener(_syncGenre);
+    _syncGenre();
+  }
+
+  /// 탭 컨트롤러의 분야가 바뀌면(다른 화면에서 보냄) 그 분야로 거릅니다.
+  void _syncGenre() {
+    final genre = _shell!.cultureGenre;
+    if (_explorer!.filter.genre != genre) _explorer!.setCategory(genreLabel(genre));
+  }
+
+  @override
+  void dispose() {
+    _shell?.removeListener(_syncGenre);
+    _explorer?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final explorer = _explorer!;
+    final store = explorer.store;
+    final shell = _shell!;
+    return Scaffold(
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: Listenable.merge([store, explorer]),
+          builder: (context, _) {
+            final genre = shell.cultureGenre;
+            final label = genreLabel(genre);
+            final ready = store.status == LoadStatus.ready;
+            final festivals = ready ? explorer.festivals : const <Festival>[];
+            return RefreshIndicator(
+              onRefresh: store.load,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                children: [
+                  CenteredBody(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(CultureText.title, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 4),
+                        const Text(CultureText.hint, style: TextStyle(fontSize: 14, color: AppColors.muted)),
+                        const SizedBox(height: 16),
+                        GenreTabs(
+                          selected: genre,
+                          counts: ready ? explorer.genreCounts : null,
+                          onSelect: shell.goCulture,
+                        ),
+                        const SizedBox(height: 20),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: CultureText.deckTitle(label)),
+                              if (ready)
+                                TextSpan(
+                                  text: '  ${festivals.length}곳',
+                                  style: const TextStyle(color: AppColors.muted),
+                                ),
+                            ],
+                          ),
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.genre(genre)),
+                        ),
+                        const SizedBox(height: 12),
+                        switch (store.status) {
+                          LoadStatus.loading => const Padding(
+                            padding: EdgeInsets.all(32),
+                            child: LoadingView(message: FestivalText.loading),
+                          ),
+                          LoadStatus.error => ErrorView(message: FestivalText.loadError, onRetry: store.load),
+                          LoadStatus.ready when festivals.isEmpty => Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(32),
+                              child: Text(
+                                FestivalText.genreNone(label),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ),
+                          // 분야가 바뀌면 첫 장부터 다시 보이게 key 를 분야로 둡니다.
+                          LoadStatus.ready => CardDeck(
+                            key: ValueKey(genre),
+                            festivals: festivals,
+                            color: AppColors.genre(genre),
+                          ),
+                        },
+                        const SizedBox(height: 24),
+                        const Text(FestivalText.notice, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// 카드 묶음: 옆으로 한 장씩 넘기는 큰 카드 + 아래 "3 / 32" 와 ← → 버튼(웹 components/CardDeck.tsx).
+class CardDeck extends StatefulWidget {
+  const CardDeck({super.key, required this.festivals, required this.color});
+  final List<Festival> festivals;
+  final Color color;
+
+  @override
+  State<CardDeck> createState() => _CardDeckState();
+}
+
+class _CardDeckState extends State<CardDeck> {
+  PageController? _pages;
+  double? _fraction;
+  int _index = 0;
+
+  @override
+  void dispose() {
+    _pages?.dispose();
+    super.dispose();
+  }
+
+  /// 폭이 바뀌면(화면 돌림) 한 장의 비율을 다시 정합니다. 옆 카드가 살짝 보여야 넘길 수 있다는 것이 보입니다.
+  PageController _controllerFor(double fraction) {
+    if (_pages == null || _fraction != fraction) {
+      _pages?.dispose();
+      _pages = PageController(viewportFraction: fraction, initialPage: _index);
+      _fraction = fraction;
+    }
+    return _pages!;
+  }
+
+  void _go(int index) =>
+      _pages?.animateToPage(index, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+
+  @override
+  Widget build(BuildContext context) {
+    final total = widget.festivals.length;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        // 넓은 화면에서도 카드 한 장은 420 정도로(웹과 같은 크기)
+        final cardWidth = math.min(width * 0.88, 420.0);
+        final pages = _controllerFor(cardWidth / width);
+        // 사진(4:3) + 띠 · 글자 자리. 글이 짧은 카드도 같은 높이로 맞춥니다.
+        final height = (cardWidth - 24) * 0.75 + 270;
+        return Column(
+          children: [
+            SizedBox(
+              height: height,
+              child: PageView.builder(
+                controller: pages,
+                itemCount: total,
+                padEnds: false,
+                onPageChanged: (i) => setState(() => _index = i),
+                itemBuilder: (context, i) => Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: DeckCard(
+                    festival: widget.festivals[i],
+                    onOpen: () => FestivalDetailScreen.open(context, widget.festivals[i].id),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: '이전 카드',
+                  onPressed: _index > 0 ? () => _go(_index - 1) : null,
+                  icon: const Icon(Icons.chevron_left),
+                  color: widget.color,
+                ),
+                Text('${_index + 1} / $total', style: const TextStyle(fontWeight: FontWeight.w700)),
+                IconButton(
+                  tooltip: '다음 카드',
+                  onPressed: _index < total - 1 ? () => _go(_index + 1) : null,
+                  icon: const Icon(Icons.chevron_right),
+                  color: widget.color,
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

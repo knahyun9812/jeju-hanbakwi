@@ -4,6 +4,7 @@ import '../logic/festivals.dart';
 import '../models/festival.dart';
 import '../theme.dart';
 import 'festival_icons.dart';
+import 'open_link.dart';
 
 /// 카드 맨 위 사진(4:3). 사진 주소가 없거나 불러오지 못하면(인터넷 끊김, 사진 서버 오류)
 /// docs/design.md 의 "대체 그림"(분류별 그라데이션 + 픽토그램)으로 바꿔 그려서 카드가 깨지지 않게 합니다.
@@ -40,6 +41,28 @@ class FestivalPhoto extends StatelessWidget {
   }
 }
 
+/// 사진 출처 한 줄: "포스터 제주특별자치도 · 공공데이터" / "사진 Wikimedia Commons · CC0" (출처를 누르면 원본 쪽으로)
+class PhotoCredit extends StatelessWidget {
+  const PhotoCredit({super.key, required this.festival});
+  final Festival festival;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = festival.image!;
+    const style = TextStyle(fontSize: 11, color: AppColors.muted);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('${isPoster(festival) ? '포스터' : '사진'} ', style: style),
+        image.page == null
+            ? Text(photoSource(image), style: style)
+            : LinkText(photoSource(image), onTap: () => openLink(context, image.page!), style: style),
+        Text(' · ${image.license}', style: style),
+      ],
+    );
+  }
+}
+
 class _Fallback extends StatelessWidget {
   const _Fallback({required this.festival});
   final Festival festival;
@@ -51,12 +74,16 @@ class _Fallback extends StatelessWidget {
     final (Color from, Color to, Color fg) = tags.contains('전시')
         ? (AppColors.sky, AppColors.secondary.withValues(alpha: 0.25), AppColors.secondary)
         : tags.contains('팝업')
-            ? (AppColors.secondary.withValues(alpha: 0.35), AppColors.primary.withValues(alpha: 0.2), AppColors.secondary)
-            : tags.contains('바다')
-                ? (AppColors.secondary.withValues(alpha: 0.25), AppColors.secondary.withValues(alpha: 0.05), AppColors.secondary)
-                : tags.contains('공연')
-                    ? (AppColors.ink.withValues(alpha: 0.8), AppColors.primary.withValues(alpha: 0.6), AppColors.sky)
-                    : (AppColors.primary.withValues(alpha: 0.25), AppColors.sky, AppColors.primary);
+        ? (AppColors.secondary.withValues(alpha: 0.35), AppColors.primary.withValues(alpha: 0.2), AppColors.secondary)
+        : tags.contains('바다')
+        ? (
+            AppColors.secondary.withValues(alpha: 0.25),
+            AppColors.secondary.withValues(alpha: 0.05),
+            AppColors.secondary,
+          )
+        : tags.contains('공연')
+        ? (AppColors.ink.withValues(alpha: 0.8), AppColors.primary.withValues(alpha: 0.6), AppColors.sky)
+        : (AppColors.primary.withValues(alpha: 0.25), AppColors.sky, AppColors.primary);
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [from, to]),
