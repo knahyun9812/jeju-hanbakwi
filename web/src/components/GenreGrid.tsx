@@ -24,11 +24,19 @@ export function GenreGrid({ counts, selected, onSelect }: Props) {
             type="button"
             aria-pressed={active}
             onClick={() => onSelect(genre)}
+            // 칸 색 = 그 분야의 지도 핀 색(globals.css 의 --genre-*). 고르면 칸 전체가 그 색으로 칠해집니다.
+            style={active ? { background: `var(--genre-${genre})`, borderColor: `var(--genre-${genre})` } : undefined}
             className={`flex flex-col items-center gap-1 rounded-card border px-1 py-3 text-center text-sm font-bold transition-colors sm:py-4 ${
-              active ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink hover:border-primary"
+              active ? "text-white" : "border-line bg-surface text-ink hover:border-primary"
             }`}
           >
-            <Icon size={24} strokeWidth={1.8} aria-hidden="true" className={active ? "text-white" : "text-secondary"} />
+            <Icon
+              size={24}
+              strokeWidth={1.8}
+              aria-hidden="true"
+              style={active ? undefined : { color: `var(--genre-${genre})` }}
+              className={active ? "text-white" : undefined}
+            />
             {label}
             {/* 작은 설명은 넓은 화면에서만(휴대폰 3칸에는 자리가 좁음) */}
             <span className={`hidden text-xs font-normal sm:block ${active ? "text-white/70" : "text-muted"}`}>{hint}</span>

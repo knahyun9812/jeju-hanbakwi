@@ -18,15 +18,17 @@ import { JEJU_BOUNDS, JEJU_MAX_BOUNDS, MAP_MAX_ZOOM, type FestivalPin, type PinS
 const TAIL = 7; // 핀 아래 뾰족한 꼬리 높이(px). globals.css 의 .map-pin::after 와 맞춥니다.
 
 // Leaflet 핀은 HTML 글자로 넘겨야 해서, 아이콘(React 컴포넌트)을 SVG 글자로 바꿔 넣습니다.
-// 모양: 축제 = 동그라미, 날짜가 정해진 팝업 · 전시 · 공연 = 둥근 네모(간판). 색: 열리는 시기(.festival-pin--now 등, globals.css).
+// 모양: 축제 = 동그라미, 날짜가 정해진 팝업 · 전시 · 공연 = 둥근 네모(간판).
+// 색: 분야(--genre-*, globals.css). 시기: 이번 달은 크게, 두 달 뒤부터는 흐리게(.map-pin--faded).
 function pinIcon(pin: FestivalPin) {
   const size = pin.status === "now" ? 38 : 30; // 이번 달에 열리는 곳은 크게
   const Icon = FESTIVAL_ICONS[pin.icon];
   const svg = renderToStaticMarkup(<Icon size={Math.round(size * 0.55)} strokeWidth={2.2} aria-hidden="true" />);
   const shape = pin.shape === "square" ? "map-pin--popup" : "map-pin--festival";
+  const faded = pin.status === "later" ? " map-pin--faded" : "";
   return L.divIcon({
     className: "", // Leaflet 기본 클래스(흰 네모)를 없앱니다
-    html: `<div class="map-pin ${shape} festival-pin--${pin.status}" style="width:${size}px;height:${size}px">${svg}</div>`,
+    html: `<div class="map-pin ${shape}${faded}" style="width:${size}px;height:${size}px;background:var(--genre-${pin.genre})">${svg}</div>`,
     iconSize: [size, size + TAIL],
     iconAnchor: [size / 2, size + TAIL], // 꼬리 끝이 좌표를 가리키도록
     popupAnchor: [0, -(size + TAIL)],

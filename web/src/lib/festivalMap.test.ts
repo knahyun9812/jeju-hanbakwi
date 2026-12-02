@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Festival } from "./festivals";
-import { countByStatus, detailHref, festivalPins, JEJU_BOUNDS, JEJU_MAX_BOUNDS, osmHref, pinStatus, venueName } from "./festivalMap";
+import { countByStatus, detailHref, festivalPins, JEJU_BOUNDS, JEJU_MAX_BOUNDS, mainGenre, osmHref, pinStatus, venueName } from "./festivalMap";
 
 const make = (id: string, months: number[], extra: Partial<Festival> = {}): Festival => ({
   id,
@@ -46,6 +46,7 @@ describe("festivalPins", () => {
     expect(pin.label).toBe("기간 한정 팝업");
     expect(pin.links.map((l) => l.href)).toEqual(["/festivals/p", "/?genre=popup"]); // 상세 먼저
     expect(pin.status).toBe("soon");
+    expect(pin.genre).toBe("popup"); // 핀 색 = 분야 색
   });
   it("끝난 팝업은 지도에서 뺀다", () => {
     const ended = make("e", [10], { dates: { start: "2026-10-01", end: "2026-10-31" } });
@@ -53,9 +54,9 @@ describe("festivalPins", () => {
   });
   it("같은 공연장의 전시 · 공연은 핀 하나로 묶는다", () => {
     const at = { lat: 33.5, lng: 126.53, place: "제주문예회관 대극장" };
-    const show = make("e1", [12], { ...at, place: "제주문예회관 제1전시실", kind: "exhibition", icon: "palette", dates: { start: "2026-12-05", end: "2026-12-10" } });
-    const concert1 = make("p1", [12], { ...at, kind: "performance", icon: "theater", dates: { start: "2026-12-08", end: "2026-12-08" } });
-    const concert2 = make("p2", [1], { ...at, kind: "performance", icon: "theater", dates: { start: "2027-01-09", end: "2027-01-09" } });
+    const show = make("e1", [12], { ...at, place: "제주문예회관 제1전시실", kind: "exhibition", genre: "art", icon: "palette", dates: { start: "2026-12-05", end: "2026-12-10" } });
+    const concert1 = make("p1", [12], { ...at, kind: "performance", genre: "music", icon: "theater", dates: { start: "2026-12-08", end: "2026-12-08" } });
+    const concert2 = make("p2", [1], { ...at, kind: "performance", genre: "music", icon: "theater", dates: { start: "2027-01-09", end: "2027-01-09" } });
     const pins = festivalPins([show, concert1, concert2, ...sample], "2026-12-01");
     const venue = pins.find((p) => p.id.startsWith("venue-"))!;
     expect(pins).toHaveLength(4); // 축제 3 + 공연장 1
@@ -63,7 +64,12 @@ describe("festivalPins", () => {
     expect(venue.period).toBe("전시 1 · 공연 2");
     expect(venue.icon).toBe("theater");
     expect(venue.status).toBe("now"); // 이번 달에 열리는 것이 하나라도 있으면
+    expect(venue.genre).toBe("music"); // 전시 1 · 공연 2 → 많은 쪽 색
     expect(venue.links.map((l) => l.href)).toEqual(["/?genre=art", "/?genre=music"]);
+  });
+  it("공연장 핀 색: 가장 많은 분야, 같으면 먼저 나온 분야", () => {
+    expect(mainGenre(["art", "music", "music"])).toBe("music");
+    expect(mainGenre(["heritage", "art"])).toBe("heritage");
   });
   it("시기별 개수", () => {
     expect(countByStatus(festivalPins(sample, "2026-11-30"))).toEqual({ now: 1, soon: 1, later: 1, always: 0 });

@@ -15,7 +15,7 @@ import {
   type FestivalKind,
 } from "./festivals";
 
-/** 핀 색을 정하는 시기: 이번 달 · 다음 달 · 그 뒤, 그리고 늘 열린 문화공간(서점 · 도서관 …) */
+/** 핀 크기 · 흐림을 정하는 시기: 이번 달(크게) · 다음 달 · 그 뒤(흐리게), 그리고 늘 열린 문화공간(서점 · 도서관 …). 핀 색은 분야(genre) */
 export type PinStatus = "now" | "soon" | "later" | "always";
 
 /** 핀 말풍선 맨 아래 "목록에서 보기" 링크들 */
@@ -33,6 +33,8 @@ export type FestivalPin = {
   /** 축제는 동그라미, 날짜가 정해진 것(팝업 · 전시 · 공연)은 둥근 네모 */
   shape: "round" | "square";
   icon: FestivalIcon; // 핀 안에 그릴 픽토그램
+  /** 핀 색을 정하는 분야(globals.css 의 --genre-*) */
+  genre: FestivalGenre;
   status: PinStatus;
   links: PinLink[];
 };
@@ -98,6 +100,7 @@ function singlePin(f: Festival, status: PinStatus): FestivalPin {
     label: f.kind === "popup" ? "기간 한정 팝업" : f.kind === "space" ? "문화공간" : null,
     shape: isDated(f) ? "square" : "round",
     icon: f.icon,
+    genre: f.genre,
     status,
     links: [
       { label: "자세히 보기", href: detailHref(f.id) },
@@ -117,6 +120,13 @@ export function venueName(places: string[]): string {
   return common.join(" ") || places[0];
 }
 
+/** 공연장 핀 색: 그곳 행사에 가장 많은 분야(같으면 먼저 나온 분야) */
+export function mainGenre(genres: FestivalGenre[]): FestivalGenre {
+  const counts = new Map<FestivalGenre, number>();
+  for (const g of genres) counts.set(g, (counts.get(g) ?? 0) + 1);
+  return [...counts.entries()].reduce((best, cur) => (cur[1] > best[1] ? cur : best))[0];
+}
+
 function venuePin(items: { f: Festival; status: PinStatus }[]): FestivalPin {
   const first = items[0].f;
   const count = (kind: FestivalKind) => items.filter(({ f }) => f.kind === kind).length;
@@ -131,6 +141,7 @@ function venuePin(items: { f: Festival; status: PinStatus }[]): FestivalPin {
     label: "전시 · 공연장",
     shape: "square",
     icon: count("performance") > 0 ? "theater" : "palette",
+    genre: mainGenre(items.map(({ f }) => f.genre)),
     status: BEST.find((s) => items.some((i) => i.status === s)) ?? "later",
     // 같은 공연장의 전시 중 일부는 「전통·역사」 등 다른 칸에 있어 개수는 적지 않고 칸 목록으로만 보냅니다.
     links: kinds.map((k) => ({ label: `${genreLabel(KIND_GENRE[k])} 목록에서 보기`, href: genreHref(KIND_GENRE[k]) })),

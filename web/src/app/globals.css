@@ -32,6 +32,23 @@
     "Noto Sans KR", "Malgun Gothic", sans-serif;
 }
 
+/*
+  분야 아홉 칸의 색. 지도 핀 · 범례 점 · 3 × 3 칸 아이콘이 같은 색을 씁니다(앱 theme.dart 의 AppColors.genre 와 같은 값).
+  화면에서 var(--genre-art) 처럼 분야 이름을 붙여 꺼내 쓰므로 @theme 이 아니라 :root 에 둡니다.
+  흰 아이콘이 잘 보이도록 진한 색으로 골랐습니다.
+*/
+:root {
+  --genre-art: #8b5cf6; /* 전시·예술: 보라 */
+  --genre-music: #ec4899; /* 공연·음악: 분홍 */
+  --genre-film: #dc2626; /* 영화·영상: 빨강 */
+  --genre-festival: #f26b1d; /* 축제·행사: 감귤 */
+  --genre-hobby: #ca8a04; /* 체험·취미: 겨자 */
+  --genre-space: #92400e; /* 문화공간: 갈색 */
+  --genre-nature: #16a34a; /* 자연·야외: 초록 */
+  --genre-heritage: #4b5563; /* 전통·역사: 회색 */
+  --genre-popup: #0891b2; /* 팝업: 청록 */
+}
+
 body {
   background: var(--color-sky);
   color: var(--color-ink);
@@ -81,22 +98,9 @@ body {
   height: 10px;
   border-radius: 999px;
 }
-.festival-pin--now,
-.festival-dot--now {
-  background: var(--color-primary);
-}
-.festival-pin--soon,
-.festival-dot--soon {
-  background: var(--color-secondary);
-}
-.festival-pin--later,
-.festival-dot--later {
-  background: var(--color-muted);
-}
-/* 늘 열린 문화공간(서점 · 도서관 …): 시기 색과 섞이지 않게 먹색 */
-.festival-pin--always,
-.festival-dot--always {
-  background: var(--color-ink);
+/* 두 달 뒤부터 열리는 곳: 색은 분야 그대로, 흐리게 */
+.map-pin--faded {
+  opacity: 0.5;
 }
 
 /* 칩 가로 스크롤 줄에서 스크롤바를 숨깁니다. */
