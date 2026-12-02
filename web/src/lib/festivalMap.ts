@@ -49,8 +49,8 @@ export const JEJU_MAX_BOUNDS: [[number, number], [number, number]] = [
   [33.67, 127.15],
 ];
 
-/** 가장 크게 확대할 수 있는 단계. 건물 몇 채가 보이는 정도면 행사장 위치를 알기에 충분합니다. */
-export const MAP_MAX_ZOOM = 16;
+/** 가장 크게 확대할 수 있는 단계. 그림 지도라 더 크게 보면 빈 풀밭만 넓어집니다. 핀이 겹친 시내도 이 정도면 나뉘어 보입니다. */
+export const MAP_MAX_ZOOM = 13;
 
 /** 한 곳의 상세 화면 주소 */
 export function detailHref(id: string): string {

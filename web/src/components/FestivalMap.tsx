@@ -1,13 +1,16 @@
 "use client";
 
-// 제주 축제 지도(Leaflet + OpenStreetMap). 브라우저에서만 동작하므로 FestivalMapView 를 통해 불러옵니다.
+// 제주 문화생활 지도(Leaflet + 직접 그린 제주도 그림). 브라우저에서만 동작하므로 FestivalMapView 를 통해 불러옵니다.
+// 지도 타일(OpenStreetMap) 대신 JejuIllustration 을 위도 · 경도 범위에 펼쳐서, 핀은 그림 위 제자리에 꽂힙니다.
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import Link from "next/link";
 import { renderToStaticMarkup } from "react-dom/server";
 import { useEffect } from "react";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { MapContainer, Marker, Popup, SVGOverlay, useMap } from "react-leaflet";
 import { FESTIVAL_ICONS } from "./festivalIcons";
+import { JejuIllustration } from "./JejuIllustration";
+import { ART_BOUNDS, ART_HEIGHT, ART_WIDTH, MAP_LABELS } from "@/lib/jejuArt";
 import { JEJU_BOUNDS, JEJU_MAX_BOUNDS, MAP_MAX_ZOOM, type FestivalPin, type PinStatus } from "@/lib/festivalMap";
 
 const TAIL = 7; // 핀 아래 뾰족한 꼬리 높이(px). globals.css 의 .map-pin::after 와 맞춥니다.
@@ -43,6 +46,13 @@ function LockZoomToJeju() {
   return null;
 }
 
+// 이름표(제주시 · 한라산 …). 그림 안 글자는 확대하면 같이 커지므로, 크기가 늘 같은 divIcon 으로 얹습니다.
+const LABEL_ICONS = MAP_LABELS.map(({ text, at, size }) => ({
+  text,
+  at,
+  icon: L.divIcon({ className: "", html: `<span class="map-label map-label--${size}">${text}</span>`, iconSize: [0, 0] }),
+}));
+
 const STATUS_TEXT: Record<PinStatus, string> = { now: "이번 달", soon: "다음 달", later: "" };
 
 export default function FestivalMap({ pins, className = "" }: { pins: FestivalPin[]; className?: string }) {
@@ -54,13 +64,16 @@ export default function FestivalMap({ pins, className = "" }: { pins: FestivalPi
       maxBounds={JEJU_MAX_BOUNDS} // 제주도 밖(육지)으로 끌고 나가지 못하게
       maxBoundsViscosity={1} // 테두리에서 고무줄처럼 늘어나지 않고 딱 멈춤
       maxZoom={MAP_MAX_ZOOM}
-      className={`z-0 ${className}`}
+      attributionControl={false} // 지도 타일을 쓰지 않아 출처 글이 필요 없습니다
+      className={`map-sea z-0 ${className}`}
     >
       <LockZoomToJeju />
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <SVGOverlay bounds={ART_BOUNDS} attributes={{ viewBox: `0 0 ${ART_WIDTH} ${ART_HEIGHT}`, preserveAspectRatio: "none" }}>
+        <JejuIllustration />
+      </SVGOverlay>
+      {LABEL_ICONS.map(({ text, at, icon }) => (
+        <Marker key={text} position={at} icon={icon} interactive={false} keyboard={false} zIndexOffset={-1000} />
+      ))}
       {pins.map((pin) => (
         <Marker key={pin.id} position={[pin.lat, pin.lng]} icon={pinIcon(pin)} title={pin.name}>
           <Popup>

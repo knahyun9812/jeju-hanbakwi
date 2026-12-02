@@ -14,6 +14,16 @@
   --color-sand: #faf7f2; /* 페이지 바탕 */
   --color-surface: #ffffff; /* 카드 바탕 */
 
+  /* 홈 문화생활 지도 일러스트(JejuIllustration). 파스텔 바다 · 풀빛 섬 · 한라산 */
+  --color-map-sea: #cdeaf2; /* 바다 */
+  --color-map-wave: #ffffff; /* 물결 무늬 */
+  --color-map-beach: #f7e8c3; /* 섬 둘레 모래사장 */
+  --color-map-land: #c4e5a5; /* 섬 낮은 곳 */
+  --color-map-land-high: #abd78c; /* 중산간 */
+  --color-map-land-top: #92c875; /* 한라산 둘레 */
+  --color-map-edge: #7fb366; /* 해안선 */
+  --color-map-mountain: #6f9b58; /* 한라산 봉우리 */
+
   --radius-card: 16px;
   --radius-pill: 999px;
 
@@ -89,4 +99,30 @@ body {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/*
+  지도 일러스트 위 이름표(제주시 · 한라산 …). 확대해도 글자 크기가 그대로이도록 핀처럼 divIcon 으로 그립니다.
+  흰 테두리 글자라 그림 위에서도 잘 읽힙니다. 눌리지 않게 pointer-events 를 끕니다.
+*/
+.map-label {
+  position: absolute;
+  white-space: nowrap;
+  font-weight: 800;
+  color: var(--color-ink);
+  opacity: 0.7;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.map-label--big {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+.map-label--small {
+  font-size: 11px;
+}
+/* 지도 바탕 = 바다색. 그림이 아직 안 그려졌을 때도 회색 대신 바다가 보입니다. */
+.leaflet-container.map-sea {
+  background: var(--color-map-sea);
 }
