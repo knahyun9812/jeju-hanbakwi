@@ -5,9 +5,10 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import Link from "next/link";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { useEffect } from "react";
+import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import { FESTIVAL_ICONS } from "./festivalIcons";
-import { JEJU_BOUNDS, type FestivalPin, type PinStatus } from "@/lib/festivalMap";
+import { JEJU_BOUNDS, JEJU_MAX_BOUNDS, MAP_MAX_ZOOM, type FestivalPin, type PinStatus } from "@/lib/festivalMap";
 
 const TAIL = 7; // 핀 아래 뾰족한 꼬리 높이(px). globals.css 의 .map-pin::after 와 맞춥니다.
 
@@ -27,6 +28,21 @@ function pinIcon(pin: FestivalPin) {
   });
 }
 
+// 처음 보이는 크기(제주도 전체)보다 더 축소하지 못하게 합니다. 그래야 육지나 빈 바다가 보이지 않습니다.
+// 화면 너비에 따라 "제주도 전체" 크기가 달라서, 지도가 그려진 뒤와 창 크기가 바뀔 때마다 다시 계산합니다.
+function LockZoomToJeju() {
+  const map = useMap();
+  useEffect(() => {
+    const lock = () => map.setMinZoom(map.getBoundsZoom(JEJU_BOUNDS, false, L.point(12, 12)));
+    lock();
+    map.on("resize", lock);
+    return () => {
+      map.off("resize", lock);
+    };
+  }, [map]);
+  return null;
+}
+
 const STATUS_TEXT: Record<PinStatus, string> = { now: "이번 달", soon: "다음 달", later: "" };
 
 export default function FestivalMap({ pins, className = "" }: { pins: FestivalPin[]; className?: string }) {
@@ -35,8 +51,12 @@ export default function FestivalMap({ pins, className = "" }: { pins: FestivalPi
       bounds={JEJU_BOUNDS}
       boundsOptions={{ padding: [12, 12] }}
       scrollWheelZoom={false} // 페이지를 내리다 지도가 확대되지 않게
+      maxBounds={JEJU_MAX_BOUNDS} // 제주도 밖(육지)으로 끌고 나가지 못하게
+      maxBoundsViscosity={1} // 테두리에서 고무줄처럼 늘어나지 않고 딱 멈춤
+      maxZoom={MAP_MAX_ZOOM}
       className={`z-0 ${className}`}
     >
+      <LockZoomToJeju />
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"

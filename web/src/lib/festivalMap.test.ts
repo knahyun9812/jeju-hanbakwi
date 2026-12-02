@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Festival } from "./festivals";
-import { countByStatus, detailHref, festivalPins, osmHref, pinStatus, venueName } from "./festivalMap";
+import { countByStatus, detailHref, festivalPins, JEJU_BOUNDS, JEJU_MAX_BOUNDS, osmHref, pinStatus, venueName } from "./festivalMap";
 
 const make = (id: string, months: number[], extra: Partial<Festival> = {}): Festival => ({
   id,
@@ -82,5 +82,22 @@ describe("venueName", () => {
     expect(venueName(["문화공간 양", "문화공간 양"])).toBe("문화공간 양"); // 첫 낱말만 자르면 "문화공간"이 됨
     expect(venueName(["헌마공신 김만일기념관"])).toBe("헌마공신 김만일기념관");
     expect(venueName(["가 나", "다 라"])).toBe("가 나"); // 같은 낱말이 없으면 첫 장소
+  });
+});
+
+describe("지도 범위 (제주도만)", () => {
+  const [[south, west], [north, east]] = JEJU_MAX_BOUNDS;
+  it("바깥 테두리가 제주도 전체 범위를 감싼다", () => {
+    expect(south).toBeLessThan(JEJU_BOUNDS[0][0]);
+    expect(west).toBeLessThan(JEJU_BOUNDS[0][1]);
+    expect(north).toBeGreaterThan(JEJU_BOUNDS[1][0]);
+    expect(east).toBeGreaterThan(JEJU_BOUNDS[1][1]);
+  });
+  it("마라도 · 우도는 들어오고, 육지(완도 · 추자도 북쪽)는 들어오지 않는다", () => {
+    const inside = (lat: number, lng: number) => lat >= south && lat <= north && lng >= west && lng <= east;
+    expect(inside(33.117, 126.267)).toBe(true); // 마라도
+    expect(inside(33.506, 126.953)).toBe(true); // 우도
+    expect(inside(34.311, 126.755)).toBe(false); // 완도
+    expect(inside(33.95, 126.3)).toBe(false); // 추자도
   });
 });

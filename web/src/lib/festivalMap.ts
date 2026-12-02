@@ -40,6 +40,18 @@ export const JEJU_BOUNDS: [[number, number], [number, number]] = [
   [33.57, 126.97],
 ];
 
+/**
+ * 지도를 끌어도 나갈 수 없는 바깥 테두리. 제주도만 보이게 하려고 육지(전남 해안, 북위 34도 부근)는 넣지 않습니다.
+ * JEJU_BOUNDS 보다 조금 넓게 잡아 마라도 · 우도 끝의 핀도 화면 가운데로 옮겨 볼 수 있게 합니다.
+ */
+export const JEJU_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [33.05, 125.95],
+  [33.67, 127.15],
+];
+
+/** 가장 크게 확대할 수 있는 단계. 건물 몇 채가 보이는 정도면 행사장 위치를 알기에 충분합니다. */
+export const MAP_MAX_ZOOM = 16;
+
 /** 한 곳의 상세 화면 주소 */
 export function detailHref(id: string): string {
   return `/festivals/${encodeURIComponent(id)}`;
