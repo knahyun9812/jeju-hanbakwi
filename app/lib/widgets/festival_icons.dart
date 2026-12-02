@@ -18,6 +18,8 @@ const _festivalIcons = <String, IconData>{
   'citrus': Icons.brightness_7, // 감귤(귤 단면)
   'store': Icons.storefront, // 팝업(기간 한정 가게)
   'palette': Icons.palette, // 전시
+  'book': Icons.menu_book, // 서점 · 책방
+  'library': Icons.local_library, // 도서관 · 복합문화공간
   'theater': Icons.local_activity, // 공연(입장권)
   'trophy': Icons.emoji_events, // 스포츠 대회
 };

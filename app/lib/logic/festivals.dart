@@ -15,7 +15,15 @@ const kindLabels = <FestivalKind, String>{
   FestivalKind.festival: '축제',
   FestivalKind.performance: '공연',
   FestivalKind.sport: '스포츠',
+  FestivalKind.space: '문화공간',
 };
+
+/// 문화공간(서점 · 도서관 · 복합문화공간)처럼 기간 없이 늘 열려 있는 곳인지.
+/// 서버는 dates · lastHeld 를 비우고 months 를 1~12 로 줍니다(docs/api.md).
+bool isAlwaysOpen(Festival f) => f.kind == FestivalKind.space;
+
+/// 늘 열린 곳의 기간 글
+const alwaysOpenLabel = '상시 운영';
 
 String kindLabel(FestivalKind kind) => kindLabels[kind] ?? '';
 
@@ -113,6 +121,7 @@ String monthsLabel(Festival f) => f.months.length == 1 ? '${f.months.first}월' 
 
 /// 카드 · 지도에 쓰는 기간 글: 팝업 "12.5 ~ 12.25", 하루 공연 "12.5", 축제 "3 ~ 4월"
 String periodLabel(Festival f) {
+  if (isAlwaysOpen(f)) return alwaysOpenLabel;
   final dates = f.dates;
   if (dates == null) return monthsLabel(f);
   return dates.start == dates.end ? shortDate(dates.start) : '${shortDate(dates.start)} ~ ${shortDate(dates.end)}';
@@ -128,6 +137,7 @@ String? lastHeldLabel(Festival f) {
 
 /// 카드 위 작은 표시. 팝업은 날짜로, 축제는 달로 셉니다. 알릴 것이 없으면 null.
 String? cardBadge(Festival f, String today) {
+  if (isAlwaysOpen(f)) return '언제든 열려 있어요';
   final left = monthsUntil(f, monthOf(today));
   if (f.dates != null) {
     if (isOpenToday(f, today)) return '지금 열려 있어요';
@@ -202,6 +212,9 @@ List<Festival> filterFestivals(List<Festival> festivals, FestivalFilter filter, 
   // 원래 순서(서버의 시작 날짜 순)를 마지막 기준으로 둡니다.
   final order = {for (var i = 0; i < result.length; i++) result[i].id: i};
   result.sort((a, b) {
+    // 늘 열린 문화공간은 맨 뒤(행사를 가리지 않게)
+    final byAlways = (isAlwaysOpen(a) ? 1 : 0) - (isAlwaysOpen(b) ? 1 : 0);
+    if (byAlways != 0) return byAlways;
     final byMonth = monthsUntil(a, currentMonth) - monthsUntil(b, currentMonth);
     if (byMonth != 0) return byMonth;
     if (a.dates != null && b.dates != null) {

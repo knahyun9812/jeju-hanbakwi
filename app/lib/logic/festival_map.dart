@@ -118,6 +118,8 @@ List<FestivalPin> festivalPins(List<Festival> festivals, String today) {
   final venues = <String, List<(Festival, PinStatus)>>{};
   for (final f in festivals) {
     if (isEnded(f, today) || !isShownNow(f, today)) continue;
+    // 문화공간(서점 · 도서관 …)은 "언제 열리는지" 색으로 나눌 수 없고 수가 많아, 지도 대신 목록 · 목차에서 보여 줍니다.
+    if (f.kind == FestivalKind.space) continue;
     final status = pinStatus(f, monthOf(today));
     if (_venueKinds.contains(f.kind)) {
       venues.putIfAbsent('${f.lat},${f.lng}', () => []).add((f, status));

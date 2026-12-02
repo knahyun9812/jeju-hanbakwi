@@ -58,6 +58,7 @@ String? whenLabel(When when, String today) {
 /// 팝업 · 전시 · 공연: 기간(dates) 안이면.
 /// 축제: 해마다 열리므로 공공데이터의 개최 기간(lastHeld)을 같은 해로 옮겨 "월-일"로 비교합니다(예상).
 bool isOnDay(Festival festival, String day) {
+  if (festival.kind == FestivalKind.space) return true; // 문화공간은 늘 열려 있음(쉬는 날은 상세의 이용 안내로)
   final dates = festival.dates;
   if (dates != null) return dates.start.compareTo(day) <= 0 && day.compareTo(dates.end) <= 0;
   final held = festival.lastHeld;

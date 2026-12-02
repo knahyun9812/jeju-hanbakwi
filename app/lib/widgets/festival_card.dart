@@ -19,7 +19,7 @@ class FestivalCard extends StatelessWidget {
     final f = festival;
     final note = cardBadge(f, today);
     final held = lastHeldLabel(f);
-    final showKind = isDated(f) || f.kind == FestivalKind.sport;
+    final showKind = isDated(f) || f.kind == FestivalKind.sport || f.kind == FestivalKind.space;
     const small = TextStyle(fontSize: 12, color: AppColors.muted);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,7 +62,9 @@ class FestivalCard extends StatelessWidget {
             TextSpan(children: [
               // 전시 · 공연의 highlights 는 시간 · 요금이라 "관람 안내"로 부릅니다.
               TextSpan(
-                text: f.kind == FestivalKind.exhibition || f.kind == FestivalKind.performance ? '관람 안내 ' : '즐길 거리 ',
+                text: f.kind == FestivalKind.exhibition || f.kind == FestivalKind.performance
+                    ? '관람 안내 '
+                    : (f.kind == FestivalKind.space ? '이용 안내 ' : '즐길 거리 '),
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               TextSpan(text: f.highlights.join(' · '), style: const TextStyle(color: AppColors.muted)),

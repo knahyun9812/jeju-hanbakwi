@@ -23,7 +23,9 @@ class FestivalText {
   static String listTitle(String? category, int? month, String? when) {
     final what = category ?? '문화생활';
     if (when != null) return '$when에 열리는 $what';
-    return month != null ? '$month월에 열리는 $what' : '곧 열리는 $what부터';
+    if (month != null) return '$month월에 열리는 $what';
+    // 문화공간(서점 · 도서관)은 "곧 열리는" 것이 아니라 늘 운영하는 곳이라 따로 씁니다
+    return what == '문화공간' ? '언제든 들를 수 있는 문화공간' : '곧 열리는 $what부터';
   }
 
   static const empty = '조건에 맞는 행사가 없어요. 조건을 줄여 보세요.';
@@ -31,7 +33,7 @@ class FestivalText {
   static const mapHeading = '제주 문화생활 지도';
   static const mapHint = '핀을 누르면 이름과 기간이 보여요';
   static const mapNotice =
-      '축제 핀은 공공데이터의 개최지 좌표, 전시 · 공연은 공연장 · 미술관마다 핀 하나, 팝업 핀은 화면 확인용 샘플 위치입니다. 끝난 행사는 지도에서 빠집니다. 크게 확대하면 동 경계와 이름이 보여요.';
+      '축제 핀은 공공데이터의 개최지 좌표, 전시 · 공연은 공연장 · 미술관마다 핀 하나, 팝업 핀은 화면 확인용 샘플 위치입니다. 끝난 행사는 지도에서 빠집니다. 문화공간(서점 · 도서관 …)은 지도 대신 목록에서 볼 수 있어요. 크게 확대하면 동 경계와 이름이 보여요.';
   // 경계 자료는 CC BY 4.0 이라 출처를 꼭 적어야 합니다(web/scripts/jeju_regions.py).
   static const mapSource = '읍면동 경계: 통계청 SGIS(공공누리 제1유형) · 가공 vuski/admdongkor(CC BY 4.0)';
   static const mapSourceUrl = 'https://github.com/vuski/admdongkor';

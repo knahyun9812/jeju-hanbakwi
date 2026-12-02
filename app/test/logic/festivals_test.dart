@@ -134,4 +134,19 @@ void main() {
     const wiki = FestivalImage(src: '', alt: '', license: 'CC0', page: 'https://commons.wikimedia.org/wiki/File:x.jpg');
     expect(photoSource(wiki), 'Wikimedia Commons');
   });
+
+  group('문화공간(늘 열린 곳)', () {
+    final book = make('book', [for (var m = 1; m <= 12; m++) m], kind: FestivalKind.space);
+    test('기간 글 · 카드 표시는 상시 운영, 끝나지 않음, 칸은 문화공간', () {
+      expect(periodLabel(book), '상시 운영');
+      expect(cardBadge(book, '2026-12-02'), '언제든 열려 있어요');
+      expect(isEnded(book, '2027-12-31'), isFalse);
+      expect(book.genre, FestivalGenre.space);
+    });
+    test('전체 목록에서는 행사 뒤에, 오늘 조건에서도 늘 열린 곳으로', () {
+      final list = [book, make('show', [12], kind: FestivalKind.exhibition, dates: const DateRange('2026-12-01', '2026-12-20'))];
+      expect(filterFestivals(list, const FestivalFilter(), '2026-12-02').last.id, 'book');
+      expect(filterFestivals(list, const FestivalFilter(when: 'today'), '2026-12-02').map((f) => f.id), contains('book'));
+    });
+  });
 }

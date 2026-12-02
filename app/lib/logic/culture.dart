@@ -49,7 +49,8 @@ Map<FestivalGenre, int> countByGenre(List<Festival> festivals, String today) {
 
 /// 지도 범례의 핀 모양별 개수: 해마다 열리는 것(동그라미) · 날짜가 정해진 것(둥근 네모). 끝난 것은 뺍니다.
 ({int yearly, int dated}) countPinShapes(List<Festival> festivals, String today) {
-  final shown = festivals.where((f) => !isEnded(f, today) && isShownNow(f, today)).toList();
+  final shown =
+      festivals.where((f) => f.kind != FestivalKind.space && !isEnded(f, today) && isShownNow(f, today)).toList();
   final dated = shown.where(isDated).length;
   return (yearly: shown.length - dated, dated: dated);
 }
@@ -67,6 +68,7 @@ String datedStatusText(Festival f, String today) {
 
 /// 줄 맨 위 작은 글: 날짜가 있으면 "진행 중 · 12.3까지" / "D-4 · 12.5 시작", 축제면 "이번 달 열려요" 또는 "12월"
 String cultureStatusText(Festival f, String today) {
+  if (isAlwaysOpen(f)) return alwaysOpenLabel;
   if (f.dates != null) return datedStatusText(f, today);
   return cardBadge(f, today) ?? periodLabel(f);
 }

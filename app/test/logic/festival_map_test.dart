@@ -66,4 +66,9 @@ void main() {
     expect(venueName(['헌마공신 김만일기념관']), '헌마공신 김만일기념관');
     expect(venueName(['가 나', '다 라']), '가 나');
   });
+
+  test('문화공간은 지도에 올리지 않는다', () {
+    final book = make('book', [for (var m = 1; m <= 12; m++) m], kind: FestivalKind.space);
+    expect(festivalPins([book], '2026-12-02'), isEmpty);
+  });
 }

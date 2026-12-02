@@ -7,7 +7,8 @@ enum FestivalKind {
   popup, // 한 번만 열리는 팝업
   exhibition, // 전시
   performance, // 공연
-  sport; // 스포츠 대회(축제처럼 해마다 열림)
+  sport, // 스포츠 대회(축제처럼 해마다 열림)
+  space; // 문화공간(서점 · 도서관 · 복합문화공간). 기간 없이 늘 열려 있는 곳
 
   /// 서버 글자 → 분야. 모르는 글자면 null.
   static FestivalKind? parse(String? value) {
@@ -45,6 +46,7 @@ enum FestivalGenre {
         FestivalKind.festival => festival,
         FestivalKind.sport => nature,
         FestivalKind.popup => popup,
+        FestivalKind.space => space,
       };
 }
 
