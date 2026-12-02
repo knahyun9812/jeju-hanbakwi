@@ -1,6 +1,6 @@
 "use client";
 
-// 첫 화면(= 제주 문화생활 화면): 표지(JEJU MOMENT) → 어디로 · 무엇을 · 언제 + 날씨 → 지도(고른 조건대로 핀) → 분야 아홉 칸(3 × 3)
+// 첫 화면(= 제주 문화생활 화면): 표지(제주에서 보내는 특별한 순간) → 어디로 · 무엇을 · 언제 + 날씨 → 지도(고른 조건대로 핀) → 분야 아홉 칸(3 × 3)
 // → 성격 줄(꽃 · 바다 …) → 카드 그리드(곧 열리는 순, 끝난 것 빼고) → 특산품 줄.
 // 숙소 예약 사이트의 배치(검색바 · 아이콘 분류 줄 · 큰 카드 그리드)만 참고했고, 색·문구는 우리 것입니다.
 // 주소의 ?genre=art 처럼 분야를 받아 처음부터 그 분야만 보여 줍니다(지도 핀 · 상세의 "분야별 전체 보기").
@@ -59,19 +59,17 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
 
   return (
     <div className="space-y-8">
-      {/* 표지: 큰 영문 제목 · 가는 선 · 한 줄 (잡지 표지처럼 여백을 넉넉히) */}
+      {/* 표지: 감귤색 가는 선 · 큰 한글 제목(두 줄) · 한 줄 소개 (잡지 표지처럼 여백을 넉넉히).
+          영문 이름 JEJU MOMENT 는 머리줄 로고에만 둡니다. */}
       <section className="space-y-5 pt-6 md:pt-10">
-        <h1 className="text-[3.25rem] font-black leading-[0.9] tracking-[-0.04em] md:text-8xl">
-          {FESTIVAL_TEXT.coverTitle.split(" ").map((word) => (
-            <span key={word} className="block">
-              {word}
+        <span className="block h-0.5 w-12 bg-primary" aria-hidden="true" />
+        <h1 className="text-[2.6rem] font-black leading-[1.1] tracking-[-0.04em] md:text-7xl">
+          {FESTIVAL_TEXT.coverLines.map((line) => (
+            <span key={line} className="block">
+              {line}
             </span>
           ))}
         </h1>
-        <div className="flex items-center gap-3">
-          <span className="h-px w-10 bg-primary" aria-hidden="true" />
-          <p className="text-lg font-semibold md:text-xl">{FESTIVAL_TEXT.coverSubtitle}</p>
-        </div>
         <p className="max-w-xl text-sm text-muted md:text-base">{FESTIVAL_TEXT.description}</p>
       </section>
 

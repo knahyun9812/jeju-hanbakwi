@@ -24,7 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="border-b border-line bg-surface">
           {/* 메뉴는 따로 두지 않습니다: 첫 화면이 곧 문화생활 화면이고, 상세는 그 안에서 엽니다 */}
           <div className="mx-auto flex h-14 max-w-6xl items-center px-4">
-            <Link href="/" className="text-lg font-extrabold text-primary">
+            <Link href="/" className="text-lg font-black tracking-tight text-primary">
               {BRAND.name}
             </Link>
           </div>

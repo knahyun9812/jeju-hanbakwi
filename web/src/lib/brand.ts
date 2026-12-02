@@ -1,16 +1,16 @@
 // 서비스 이름과 문구를 한 곳에 모았습니다. 브랜드를 바꾸려면 여기만 고치세요.
 export const BRAND = {
-  name: "제주 한 바퀴",
-  tagline: "나만의 제주 여행 길잡이",
+  // 머리줄 로고 · 브라우저 탭 제목. 영문 이름은 여기 한 곳에만 둡니다(표지는 한글 제목).
+  name: "JEJU MOMENT",
+  tagline: "제주에서 보내는 특별한 순간",
   // 검색 결과 · 공유 미리보기에 쓰는 한 줄 소개(첫 화면이 곧 문화생활 화면입니다)
   description: "전시 · 공연 · 축제 · 팝업 · 문화공간을 지도에서 한눈에 찾아보세요.",
 };
 
 // 제주 문화생활(전시 · 팝업 · 축제 · 공연) 화면 문구
 export const FESTIVAL_TEXT = {
-  // 표지: 큰 영문 제목 + 한 줄. 잡지 표지처럼 짧게 둡니다.
-  coverTitle: "JEJU MOMENT",
-  coverSubtitle: "제주에서 보내는 특별한 순간",
+  // 표지: 큰 한글 제목(줄마다 끊어 둠) + 한 줄 소개. 잡지 표지처럼 짧게 둡니다.
+  coverLines: ["제주에서 보내는", "특별한 순간"],
   description: "전시와 공연, 영화와 축제, 체험과 숲, 제주의 옛이야기까지. 지금 제주에서 열리는 문화생활을 아홉 갈래로 모았어요.",
   /** 목록 제목: 분류("전시" 등)와 달을 고르면 그에 맞게 */
   listTitle: (category: string | null, month: number | null, when: string | null = null) => {
