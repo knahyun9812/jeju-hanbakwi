@@ -1,0 +1,67 @@
+// 웹 web/src/lib/festivalMap.test.ts 와 같은 경우
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_hanbakwi/logic/festival_map.dart';
+import 'package:jeju_hanbakwi/models/festival.dart';
+
+import '../support.dart';
+
+void main() {
+  final sample = [make('now', [11]), make('later', [4]), make('soon', [12])];
+
+  test('핀 시기: 이번 달 · 다음 달(해를 넘겨도) · 그 뒤', () {
+    expect(pinStatus(make('a', [11]), 11), PinStatus.now);
+    expect(pinStatus(make('a', [12, 1]), 11), PinStatus.soon);
+    expect(pinStatus(make('a', [1]), 12), PinStatus.soon);
+    expect(pinStatus(make('a', [4]), 11), PinStatus.later);
+  });
+
+  test('이번 달 핀이 맨 위에 그려지도록 마지막에 온다', () {
+    expect(festivalPins(sample, '2026-11-30').map((p) => p.status), [PinStatus.later, PinStatus.soon, PinStatus.now]);
+  });
+
+  test('팝업 핀: 날짜 · 둥근 네모 · 표시 · 상세 먼저', () {
+    final pop = make('p', [12], dates: const DateRange('2026-12-05', '2026-12-25'));
+    final pin = festivalPins([pop], '2026-11-30').single;
+    expect(pin.period, '12.5 ~ 12.25');
+    expect(pin.square, isTrue);
+    expect(pin.label, '기간 한정 팝업');
+    expect(pin.links.first.festivalId, 'p');
+    expect(pin.links.last.kind, FestivalKind.popup);
+    expect(pin.status, PinStatus.soon);
+  });
+
+  test('끝난 팝업은 지도에서 뺀다', () {
+    final ended = make('e', [10], dates: const DateRange('2026-10-01', '2026-10-31'));
+    expect(festivalPins([ended, ...sample], '2026-11-30').map((p) => p.id), isNot(contains('e')));
+  });
+
+  test('같은 공연장의 전시 · 공연은 핀 하나로 묶는다', () {
+    Festival at(String id, FestivalKind kind, String place, DateRange dates, List<int> months) =>
+        make(id, months, kind: kind, place: place, lat: 33.5, lng: 126.53, dates: dates);
+    final pins = festivalPins([
+      at('e1', FestivalKind.exhibition, '제주문예회관 제1전시실', const DateRange('2026-12-05', '2026-12-10'), [12]),
+      at('p1', FestivalKind.performance, '제주문예회관 대극장', const DateRange('2026-12-08', '2026-12-08'), [12]),
+      at('p2', FestivalKind.performance, '제주문예회관 대극장', const DateRange('2027-01-09', '2027-01-09'), [1]),
+      ...sample,
+    ], '2026-12-01');
+    final venue = pins.firstWhere((p) => p.id.startsWith('venue-'));
+    expect(pins, hasLength(4));
+    expect(venue.name, '제주문예회관');
+    expect(venue.period, '전시 1 · 공연 2');
+    expect(venue.icon, 'theater');
+    expect(venue.status, PinStatus.now);
+    expect(venue.links.map((l) => l.kind), [FestivalKind.exhibition, FestivalKind.performance]);
+  });
+
+  test('시기별 개수 · 지도 주소', () {
+    expect(countByStatus(festivalPins(sample, '2026-11-30')), {PinStatus.now: 1, PinStatus.soon: 1, PinStatus.later: 1});
+    expect(osmUrl(33.5, 126.53), 'https://www.openstreetmap.org/?mlat=33.5&mlon=126.53#map=17/33.5/126.53');
+  });
+
+  test('공연장 이름은 장소들의 같은 앞부분 낱말까지', () {
+    expect(venueName(['제주문예회관 대극장', '제주문예회관 제1전시실 · 제2전시실']), '제주문예회관');
+    expect(venueName(['문화공간 양', '문화공간 양']), '문화공간 양');
+    expect(venueName(['헌마공신 김만일기념관']), '헌마공신 김만일기념관');
+    expect(venueName(['가 나', '다 라']), '가 나');
+  });
+}

@@ -2,21 +2,16 @@ import 'package:flutter/material.dart';
 
 import 'api/api_client.dart';
 import 'app_scope.dart';
-import 'auth/ai_key_store.dart';
-import 'auth/auth_service.dart';
-import 'auth/favorites_store.dart';
 import 'brand.dart';
+import 'controllers/culture_store.dart';
 import 'screens/home_shell.dart';
 import 'theme.dart';
 
-/// 앱의 뿌리. api 와 auth 를 밖에서 받으므로 테스트에서 가짜를 넣을 수 있습니다.
+/// 앱의 뿌리. api 와 오늘 날짜를 밖에서 받으므로 테스트에서 가짜 서버 · 고정 날짜를 넣을 수 있습니다.
 class JejuApp extends StatefulWidget {
-  const JejuApp({super.key, required this.api, required this.auth, this.aiKey});
+  const JejuApp({super.key, required this.api, this.clock});
   final ApiClient api;
-  final AuthService auth;
-
-  /// 내 AI 키 보관소. 주지 않으면 메모리에만 두는 것을 씁니다(테스트).
-  final AiKeyStore? aiKey;
+  final String Function()? clock;
 
   @override
   State<JejuApp> createState() => _JejuAppState();
@@ -24,12 +19,11 @@ class JejuApp extends StatefulWidget {
 
 class _JejuAppState extends State<JejuApp> {
   late final ShellController _shell = ShellController();
-  late final FavoritesStore _favorites = FavoritesStore(api: widget.api, auth: widget.auth);
-  late final AiKeyStore _aiKey = widget.aiKey ?? AiKeyStore(MemoryKeyVault());
+  late final CultureStore _store = CultureStore(api: widget.api, clock: widget.clock)..load();
 
   @override
   void dispose() {
-    _favorites.dispose();
+    _store.dispose();
     _shell.dispose();
     super.dispose();
   }
@@ -38,10 +32,8 @@ class _JejuAppState extends State<JejuApp> {
   Widget build(BuildContext context) {
     return AppScope(
       api: widget.api,
-      auth: widget.auth,
-      favorites: _favorites,
+      store: _store,
       shell: _shell,
-      aiKey: _aiKey,
       child: MaterialApp(
         title: Brand.name,
         debugShowCheckedModeBanner: false,

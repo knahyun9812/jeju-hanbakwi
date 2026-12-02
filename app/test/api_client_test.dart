@@ -1,309 +1,122 @@
+// 서버 통로(api_client)와 응답 모양(models)을 가짜 http 로 시험합니다.
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:jeju_hanbakwi/api/api_client.dart';
-import 'package:jeju_hanbakwi/models/itinerary.dart';
+import 'package:jeju_hanbakwi/config.dart';
+import 'package:jeju_hanbakwi/models/festival.dart';
 
 import 'support.dart';
 
-/// 한글이 깨지지 않도록 UTF-8 로 응답을 만들어 주는 도우미.
-http.Response jsonResponse(Object body, [int status = 200]) => http.Response.bytes(
-      utf8.encode(jsonEncode(body)),
-      status,
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
+/// 한글이 든 JSON 을 UTF-8 바이트로 돌려주는 가짜 응답
+http.Response jsonResponse(Object body, [int status = 200]) =>
+    http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
 
 void main() {
-  group('내 AI 키', () {
-    const key = 'AIzaUserKey_1234567890-abcdefghij';
-    final planBody = {'mode': 'ai', 'answer': '좋아요', 'itinerary': <Object>[], 'sources': <Object>[], 'notice': '안내 글'};
-
-    test('plan: 키가 있으면 X-Gemini-Key 헤더로 보내고, notice 를 읽는다', () async {
-      late http.BaseRequest seen;
-      final api = ApiClient(
-        baseUrl: 'http://fake',
-        aiKeyProvider: () => key,
-        client: MockClient((req) async {
-          seen = req;
-          return jsonResponse(planBody);
-        }),
-      );
-      final result = await api.plan(message: '바다');
-      expect(seen.headers['X-Gemini-Key'], key);
-      expect(result.notice, '안내 글');
-    });
-
-    test('plan: 키가 없으면 헤더를 보내지 않고, 다른 주소에는 키를 붙이지 않는다', () async {
-      final seen = <http.BaseRequest>[];
-      String? current;
-      final api = ApiClient(
-        baseUrl: 'http://fake',
-        aiKeyProvider: () => current,
-        client: MockClient((req) async {
-          seen.add(req);
-          if (req.url.path == '/agent/plan') return jsonResponse({...planBody, 'notice': null});
-          return jsonResponse({'items': <Object>[], 'next_cursor': null, 'total': 0, 'size': 20});
-        }),
-      );
-      final result = await api.plan(message: '바다');
-      expect(seen.last.headers.containsKey('X-Gemini-Key'), isFalse);
-      expect(result.notice, isNull);
-
-      current = key;
-      await api.getSpots();
-      expect(seen.last.headers.containsKey('X-Gemini-Key'), isFalse);
-    });
-
-    test('checkAiKey: 헤더로 키를 보내고 ok · message 를 읽는다', () async {
-      late http.BaseRequest seen;
-      final api = ApiClient(
-        baseUrl: 'http://fake',
-        client: MockClient((req) async {
-          seen = req;
-          return jsonResponse({'ok': false, 'message': '쓸 수 없는 키예요.'});
-        }),
-      );
-      final result = await api.checkAiKey(key);
-      expect(seen.method, 'POST');
-      expect(seen.url.path, '/agent/key-check');
-      expect(seen.headers['X-Gemini-Key'], key);
-      expect(result.ok, isFalse);
-      expect(result.message, '쓸 수 없는 키예요.');
-    });
-  });
-
-  test('getSpots: 비어 있는 조건은 빼고 쿼리 문자열을 만든다', () async {
-    late Uri seen;
+  test('GET /festivals → 축제와 전시를 화면 모양으로 (없는 칸은 null)', () async {
+    final paths = <String>[];
     final api = ApiClient(
-      baseUrl: 'http://fake',
-      client: MockClient((req) async {
-        seen = req.url;
-        return jsonResponse({'items': [spotJson()], 'next_cursor': 16, 'total': null, 'size': 8});
-      }),
-    );
-    final page = await api.getSpots(q: ' 폭포 ', theme: '바다', area: '', indoor: true, cursor: 8, size: 8);
-    expect(seen.path, '/spots');
-    expect(seen.queryParameters, {'q': '폭포', 'theme': '바다', 'indoor': 'true', 'cursor': '8', 'size': '8'});
-    expect(page.items.single.title, '성산일출봉');
-    expect(page.nextCursor, 16);
-    expect(page.total, isNull);
-  });
-
-  test('getSpots: 처음에는 cursor 를 보내지 않고 page 도 보내지 않는다', () async {
-    late Uri seen;
-    final api = ApiClient(
-      baseUrl: 'http://fake',
-      client: MockClient((req) async {
-        seen = req.url;
-        return jsonResponse({'items': <Object>[], 'next_cursor': null, 'total': 0, 'size': 20});
-      }),
-    );
-    await api.getSpots();
-    expect(seen.queryParameters, {'size': '20'});
-  });
-
-  test('getFavorites·getTrips: 묶음 응답을 읽고 cursor·size 를 보낸다', () async {
-    final seen = <Uri>[];
-    final api = ApiClient(
-      baseUrl: 'http://fake',
-      tokenProvider: () => 't',
-      client: MockClient((req) async {
-        seen.add(req.url);
-        if (req.url.path == '/me/favorites') {
-          return jsonResponse({'items': [spotJson(id: 5)], 'next_cursor': 31});
-        }
+      baseUrl: 'http://api',
+      client: MockClient((request) async {
+        paths.add(request.url.path);
         return jsonResponse({
           'items': [
-            {'id': 3, 'title': '제목', 'itinerary': [], 'created_at': '2026-12-01T03:00:00+00:00'},
+            festivalJson(),
+            festivalJson(
+              id: 'jac-1',
+              kind: 'exhibition',
+              name: '겨울 전시',
+              dates: {'start': '2026-12-01', 'end': '2026-12-20'},
+              lastHeld: null,
+              months: [12],
+              indoor: true,
+              image: {'src': 'https://x/p_t.jpg', 'alt': '포스터', 'license': '공공데이터', 'page': null},
+            ),
           ],
-          'next_cursor': null,
+          'total': 2,
         });
       }),
     );
-    final favs = await api.getFavorites(cursor: 12, size: 10);
-    final trips = await api.getTrips();
-    expect(seen[0].queryParameters, {'cursor': '12', 'size': '10'});
-    expect(seen[1].queryParameters, {'size': '20'});
-    expect(favs.items.single.id, 5);
-    expect(favs.nextCursor, 31);
-    expect(trips.items.single.id, 3);
-    expect(trips.nextCursor, isNull);
+    final items = await api.getFestivals();
+    expect(paths, ['/festivals']);
+    expect(items.map((f) => f.name), ['서귀포 유채꽃축제', '겨울 전시']);
+    expect(items[0].kind, FestivalKind.festival);
+    expect(items[0].dates, isNull);
+    expect(items[0].lastHeld!.start, '2026-04-04');
+    expect(items[0].image, isNull);
+    expect(items[1].kind, FestivalKind.exhibition);
+    expect(items[1].dates!.end, '2026-12-20');
+    expect(items[1].indoor, isTrue);
+    expect(items[1].image!.page, isNull);
   });
 
-  test('이용 정지(403): 서버가 준 detail 문구가 그대로 ApiException 에 담긴다', () async {
-    const text = '이용이 정지된 계정입니다. 관리자에게 문의해 주세요.';
-    final api = ApiClient(
-      baseUrl: 'http://fake',
-      client: MockClient((req) async => jsonResponse({'detail': text}, 403)),
-    );
-    for (final call in [api.getFavorites(), api.getTrips()]) {
-      await expectLater(
-        call,
-        throwsA(isA<ApiException>().having((e) => e.message, 'message', text).having((e) => e.statusCode, 'status', 403)),
-      );
-    }
+  test('모르는 분야 글자가 와도 앱이 죽지 않는다(축제로 봄)', () {
+    expect(Festival.fromJson(festivalJson(kind: 'concert')).kind, FestivalKind.festival);
   });
 
-  test('로그인 상태면 Authorization: Bearer 헤더를 붙인다', () async {
-    String? header;
+  test('GET /festivals/{id} 상세 · 없는 id 는 404 ApiException', () async {
     final api = ApiClient(
-      baseUrl: 'http://fake',
-      tokenProvider: () => 'abc123',
-      client: MockClient((req) async {
-        header = req.headers['Authorization'];
-        return jsonResponse({'id': 'u1', 'email': 'a@b.com'});
+      baseUrl: 'http://api',
+      client: MockClient((request) async {
+        if (request.url.path == '/festivals/nope') return jsonResponse({'detail': '그런 행사가 없어요'}, 404);
+        return jsonResponse({
+          ...festivalJson(),
+          'info': [
+            {'label': '올해 개최', 'value': '2026년 4.4 ~ 4.5'},
+          ],
+          'tips': ['무료로 볼 수 있어요.'],
+          'venue': {'name': '제주문예회관', 'address': '제주시 동광로 69', 'notes': ['버스: 문예회관 정류장'], 'page': 'https://x'},
+        });
       }),
     );
-    final me = await api.getMe();
-    expect(header, 'Bearer abc123');
-    expect(me['email'], 'a@b.com');
-  });
+    final detail = await api.getFestivalDetail('canola');
+    expect(detail.festival.name, '서귀포 유채꽃축제');
+    expect(detail.info.single.label, '올해 개최');
+    expect(detail.tips, ['무료로 볼 수 있어요.']);
+    expect(detail.venue!.notes, ['버스: 문예회관 정류장']);
 
-  test('토큰이 없으면 Authorization 헤더를 붙이지 않는다', () async {
-    Map<String, String>? headers;
-    final api = ApiClient(
-      baseUrl: 'http://fake',
-      client: MockClient((req) async {
-        headers = req.headers;
-        return jsonResponse({'themes': <String>[], 'areas': <String>[], 'categories': <String>[]});
-      }),
-    );
-    await api.getMeta();
-    expect(headers!.containsKey('Authorization'), false);
-  });
-
-  test('getNearbyRestaurants: 주소와 개수를 보내고 거리가 붙은 목록을 읽는다', () async {
-    Uri? called;
-    final api = ApiClient(
-      baseUrl: 'http://fake',
-      client: MockClient((req) async {
-        called = req.url;
-        return jsonResponse([
-          {...spotJson(id: 7, title: '올래국수'), 'distance_km': 0.3},
-        ]);
-      }),
-    );
-    final foods = await api.getNearbyRestaurants(3, size: 2);
-    expect(called!.path, '/spots/3/restaurants');
-    expect(called!.queryParameters['size'], '2');
-    expect(foods.single.spot.title, '올래국수');
-    expect(foods.single.distanceKm, 0.3);
-  });
-
-  test('오류 응답의 {detail} 을 ApiException 으로 던진다', () async {
-    final api = ApiClient(
-      baseUrl: 'http://fake',
-      client: MockClient((req) async => jsonResponse({'detail': '관광지를 찾을 수 없어요'}, 404)),
-    );
     await expectLater(
-      api.getSpot(999),
-      throwsA(
-        isA<ApiException>()
-            .having((e) => e.message, 'message', '관광지를 찾을 수 없어요')
-            .having((e) => e.statusCode, 'status', 404),
-      ),
+      api.getFestivalDetail('nope'),
+      throwsA(isA<ApiException>().having((e) => e.isNotFound, '404', isTrue).having((e) => e.message, '문구', '그런 행사가 없어요')),
     );
   });
 
-  test('401 은 isUnauthorized', () async {
+  test('AI 꿀팁 · 날씨', () async {
     final api = ApiClient(
-      baseUrl: 'http://fake',
-      client: MockClient((req) async => jsonResponse({'detail': '로그인이 필요해요'}, 401)),
+      baseUrl: 'http://api',
+      client: MockClient((request) async => switch (request.url.path) {
+            '/festivals/canola/ai-tips' => jsonResponse({'tips': ['일찍 가세요'], 'status': 'cached', 'model': 'gemini'}),
+            '/weather' => jsonResponse(weatherJson(rainy: true)),
+            _ => jsonResponse({}, 404),
+          }),
     );
-    await expectLater(api.getFavorites(), throwsA(isA<ApiException>().having((e) => e.isUnauthorized, 'unauthorized', true)));
+    final ai = await api.getAiTips('canola');
+    expect(ai.tips, ['일찍 가세요']);
+    expect(ai.status, 'cached');
+    final weather = await api.getWeather();
+    expect(weather.rainyToday, isTrue);
+    expect(weather.areas.single.days.single.rainProb, 90);
   });
 
-  test('서버에 닿지 못하면 안내 문구가 담긴 ApiException', () async {
-    final api = ApiClient(
-      baseUrl: 'http://fake',
-      client: MockClient((req) async => throw http.ClientException('연결 거부')),
-    );
+  test('서버가 꺼져 있으면 한국어 안내를 담은 ApiException', () async {
+    final api = ApiClient(baseUrl: 'http://api', client: MockClient((_) async => throw const SocketLikeError()));
     await expectLater(
-      api.getMeta(),
-      throwsA(
-        isA<ApiException>()
-            .having((e) => e.message, 'message', contains('서버에 연결할 수 없어요'))
-            .having((e) => e.statusCode, 'status', isNull),
-      ),
+      api.getFestivals(),
+      throwsA(isA<ApiException>().having((e) => e.statusCode, '상태', isNull).having((e) => e.message, '문구', contains('연결할 수 없어요'))),
     );
   });
 
-  test('POST /agent/plan: 요청 본문과 응답 파싱', () async {
-    late Map<String, dynamic> body;
-    final api = ApiClient(
-      baseUrl: 'http://fake',
-      client: MockClient((req) async {
-        expect(req.method, 'POST');
-        expect(req.url.path, '/agent/plan');
-        body = jsonDecode(utf8.decode(req.bodyBytes)) as Map<String, dynamic>;
-        return jsonResponse({'mode': 'ai', 'answer': '좋아요', 'itinerary': [], 'sources': []});
-      }),
-    );
-    final plan = await api.plan(message: '부모님과 제주', days: 3, companions: '부모님', startDate: '2026-12-01');
-    expect(body, {'message': '부모님과 제주', 'days': 3, 'companions': '부모님', 'start_date': '2026-12-01'});
-    expect(plan.mode, 'ai');
+  test('서버 주소 고르기: 비면 실행 환경 기본값, 크롬에서는 10.0.2.2 → localhost', () {
+    expect(resolveApiUrl('', isWeb: true), 'http://localhost:8000');
+    expect(resolveApiUrl('', isWeb: false), 'http://10.0.2.2:8000');
+    expect(resolveApiUrl('http://10.0.2.2:8000/', isWeb: true), 'http://localhost:8000');
+    expect(resolveApiUrl('https://api.example.com/', isWeb: false), 'https://api.example.com');
   });
+}
 
-  test('찜 추가·삭제, 일정 저장·삭제의 주소와 방법', () async {
-    final calls = <String>[];
-    final api = ApiClient(
-      baseUrl: 'http://fake',
-      tokenProvider: () => 't',
-      client: MockClient((req) async {
-        calls.add('${req.method} ${req.url.path}');
-        if (req.method == 'DELETE') return http.Response('', 204);
-        if (req.url.path == '/me/favorites') return jsonResponse({'spot_id': 12}, 201);
-        return jsonResponse({'id': 3, 'title': '제목', 'itinerary': [], 'created_at': '2026-12-01T03:00:00+00:00'}, 201);
-      }),
-    );
-    await api.addFavorite(12);
-    await api.removeFavorite(12);
-    final trip = await api.saveTrip(title: '제목', itinerary: <ItineraryDay>[]);
-    await api.deleteTrip(3);
-    expect(trip.id, 3);
-    expect(calls, ['POST /me/favorites', 'DELETE /me/favorites/12', 'POST /me/trips', 'DELETE /me/trips/3']);
-  });
-
-  group('기업 주제', () {
-    final urls = <Uri>[];
-    ApiClient make(Object Function(Uri) body) => ApiClient(
-      baseUrl: 'http://fake',
-      client: MockClient((req) async {
-        urls.add(req.url);
-        return jsonResponse(body(req.url));
-      }),
-    );
-
-    setUp(urls.clear);
-
-    test('getTopics: /topics 를 읽는다', () async {
-      final topics = await make((_) => topicsJson()).getTopics();
-      expect(urls.single.path, '/topics');
-      expect(topics.map((t) => t.id), ['coast', 'global', 'local']);
-    });
-
-    test('getCoastTour: /topics/coast', () async {
-      final tour = await make((_) => coastJson()).getCoastTour();
-      expect(urls.single.path, '/topics/coast');
-      expect(tour.items.length, 3);
-    });
-
-    test('getGlobalGuide: lang 쿼리를 붙인다(기본 en)', () async {
-      final api = make((u) => globalJson(lang: u.queryParameters['lang']!));
-      expect((await api.getGlobalGuide()).lang, 'en');
-      expect((await api.getGlobalGuide(lang: 'ja')).lang, 'ja');
-      expect(urls.map((u) => u.queryParameters['lang']), ['en', 'ja']);
-    });
-
-    test('getLocalGuide: month 가 있을 때만 쿼리에 붙인다', () async {
-      final api = make((u) => localJson(month: int.parse(u.queryParameters['month'] ?? '11')));
-      await api.getLocalGuide();
-      expect(urls.last.queryParameters.containsKey('month'), isFalse);
-      final g = await api.getLocalGuide(month: 3);
-      expect(urls.last.queryParameters['month'], '3');
-      expect(g.month, 3);
-    });
-  });
+/// 네트워크가 끊긴 것을 흉내 내는 오류
+class SocketLikeError implements Exception {
+  const SocketLikeError();
 }

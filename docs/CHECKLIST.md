@@ -112,6 +112,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | 단위 | 단위 테스트 | 서버 연결 (로컬 도커 DB) | 화면 확인 |
 |---|---|---|---|
 | ① `main` 의 `app/` 을 그대로 가져오기 | ✅ analyze 오류 0(Flutter 3.50 의 `material.dart` 바뀜 예고 info 38건) · 테스트 164건 | — (샘플 화면은 my-jeju 서버에 없는 주소를 부름) | — |
+| ② 서버에 없는 샘플 기능 걷어내기(플래너 · 내 여행 · 로그인 · 기업 주제 · 탐색 · 3D 지도, supabase · secure_storage · webview 패키지) + 문화생활 자료 모양 · 계산(`logic/`, 웹 `lib/*.ts` 와 같은 규칙) · api(`/festivals` · 상세 · AI 꿀팁 · 날씨) · 함께 쓰는 상태(`CultureStore`) | ✅ analyze 오류 0 · 테스트 46건(웹 테스트와 같은 경우: 거르기 · 날짜 · 분야별 · 지도 핀 · 비 소식, api · 404 · 서버 꺼짐) | ✅ 크롬(웹 빌드) → `localhost:8000` → 「문화생활 120곳을 불러왔어요」 | ⏳ 임시 화면(다음 단위에서 웹과 같은 화면으로) |
 
 ## 앱 화면 (Flutter)
 

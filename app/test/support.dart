@@ -1,167 +1,117 @@
-import 'dart:async';
-
+// 테스트가 함께 쓰는 가짜 자료와 가짜 서버.
 import 'package:jeju_hanbakwi/api/api_client.dart';
-import 'package:jeju_hanbakwi/models/itinerary.dart';
-import 'package:jeju_hanbakwi/models/spot.dart';
-import 'package:jeju_hanbakwi/models/topic.dart';
-import 'package:jeju_hanbakwi/models/trip.dart';
+import 'package:jeju_hanbakwi/models/festival.dart';
 import 'package:jeju_hanbakwi/models/weather.dart';
 
-import 'topics_support.dart';
+/// 테스트용 문화생활 한 곳. 기간(dates)이 있으면 팝업, 없으면 축제가 기본입니다.
+Festival make(
+  String id,
+  List<int> months, {
+  FestivalKind? kind,
+  DateRange? dates,
+  DateRange? lastHeld,
+  String region = '제주시',
+  String place = '',
+  double lat = 33.4,
+  double lng = 126.5,
+  String icon = 'fish',
+  List<String> highlights = const [],
+  List<String> tags = const [],
+  FestivalImage? image,
+  bool? indoor,
+  String? name,
+}) =>
+    Festival(
+      id: id,
+      kind: kind ?? (dates != null ? FestivalKind.popup : FestivalKind.festival),
+      icon: icon,
+      name: name ?? '$id 축제',
+      region: region,
+      place: place,
+      lat: lat,
+      lng: lng,
+      months: months,
+      dates: dates,
+      lastHeld: lastHeld,
+      highlights: highlights,
+      tags: tags,
+      image: image,
+      indoor: indoor,
+    );
 
-export 'topics_support.dart';
-
-/// 테스트에서 쓰는 관광지 JSON (docs/api.md 의 Spot 모양).
-Map<String, dynamic> spotJson({int id = 1, String title = '성산일출봉', bool indoor = false, String? imageUrl}) => {
-  'id': id,
-  'title': title,
-  'category': '관광지',
-  'area': '동부',
-  'address': '제주특별자치도 서귀포시 성산읍 일출로 284-12',
-  'lat': 33.4581,
-  'lng': 126.9426,
-  'image_url': imageUrl,
-  'overview': '긴 소개 글',
-  'one_liner': '한 줄 소개',
-  'theme_tags': ['오름', '바다'],
-  'indoor': indoor,
-};
-
-Map<String, dynamic> weatherJson({bool rainy = true}) => {
-  'rainy_today': rainy,
-  'message': '오늘 제주는 비 소식이 있어요. 실내 코스를 추천해요.',
-  'areas': [
+/// 서버가 주는 모양(docs/api.md 의 Festival) 그대로의 JSON
+Map<String, dynamic> festivalJson({
+  String id = 'canola',
+  String kind = 'festival',
+  String name = '서귀포 유채꽃축제',
+  Map<String, String>? dates,
+  Map<String, String>? lastHeld = const {'start': '2026-04-04', 'end': '2026-04-05'},
+  List<int> months = const [4],
+  bool? indoor = false,
+  Map<String, dynamic>? image,
+}) =>
     {
-      'area': '제주시',
-      'days': [
-        {'date': '2026-12-01', 'label': '비', 'icon': 'rain', 'temp_min': 8.1, 'temp_max': 12.4, 'rain_prob': 80},
+      'id': id,
+      'kind': kind,
+      'icon': 'flower',
+      'name': name,
+      'region': '서귀포시',
+      'place': '표선면 가시리 조랑말체험공원 일대',
+      'lat': 33.38309593,
+      'lng': 126.7362847,
+      'months': months,
+      'dates': dates,
+      'last_held': lastHeld,
+      'homepage': 'https://www.sgpcanola.com/',
+      'summary': '한 줄 소개',
+      'highlights': ['유채꽃 광장 야간 개장', '유채 RUN'],
+      'tags': ['꽃'],
+      'source': '공공데이터',
+      'indoor': indoor,
+      'image': image,
+    };
+
+Map<String, dynamic> weatherJson({bool rainy = false, String today = '2026-12-02'}) => {
+      'rainy_today': rainy,
+      'message': rainy ? '오늘 제주는 비 소식이 있어요.' : '오늘 제주는 맑아요.',
+      'areas': [
+        {
+          'area': '제주시',
+          'days': [
+            {
+              'date': today,
+              'label': rainy ? '비' : '맑음',
+              'icon': rainy ? 'rain' : 'sun',
+              'temp_min': 7.6,
+              'temp_max': 12.4,
+              'rain_prob': rainy ? 90 : 5,
+            },
+          ],
+        },
       ],
-    },
-  ],
-};
+    };
 
-/// 서버 없이 화면을 시험하기 위한 가짜 ApiClient. 어떤 조건으로 불렸는지 기록합니다.
+/// 서버 없이 화면 · 컨트롤러를 시험하는 가짜 ApiClient. 불린 횟수를 기록합니다.
 class FakeApi extends ApiClient {
-  FakeApi({this.spots = const [], this.total, this.rainy = true, this.failSpots = false})
-    : super(baseUrl: 'http://fake');
+  FakeApi({this.festivals = const [], this.rainy = false, this.failFestivals = false, this.failWeather = false})
+      : super(baseUrl: 'http://fake');
 
-  final List<Spot> spots;
-  final int? total;
-  final bool rainy;
-  bool failSpots;
-
-  final List<Map<String, Object?>> spotCalls = [];
-
-  @override
-  Future<Meta> getMeta() async => const Meta(themes: ['바다', '오름'], areas: ['제주시', '동부'], categories: ['관광지']);
+  List<Festival> festivals;
+  bool rainy;
+  bool failFestivals;
+  bool failWeather;
+  int festivalCalls = 0;
 
   @override
-  Future<Weather> getWeather() async => Weather.fromJson(weatherJson(rainy: rainy));
-
-  // 기업 주제: 화면 테스트가 서버 없이 돌도록 샘플 응답을 줍니다.
-  @override
-  Future<List<Topic>> getTopics() async => [for (final j in topicsJson()) Topic.fromJson(j)];
-
-  @override
-  Future<CoastTour> getCoastTour() async => CoastTour.fromJson(coastJson());
-
-  @override
-  Future<GlobalGuide> getGlobalGuide({String lang = 'en'}) async => GlobalGuide.fromJson(globalJson(lang: lang));
-
-  @override
-  Future<LocalGuide> getLocalGuide({int? month}) async => LocalGuide.fromJson(localJson(month: month ?? 11));
-
-  @override
-  Future<SpotPage> getSpots({
-    String? q,
-    String? theme,
-    String? area,
-    String? category,
-    bool? indoor,
-    int? cursor,
-    int size = 20,
-  }) async {
-    spotCalls.add({'q': q, 'theme': theme, 'area': area, 'indoor': indoor, 'cursor': cursor, 'size': size});
-    if (failSpots) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
-    // 진짜 서버처럼: total 은 첫 묶음(cursor 없음)에서만, 아직 남았으면 next_cursor 를 줍니다.
-    final all = total ?? spots.length;
-    final received = (cursor ?? 0) + spots.length;
-    return SpotPage(
-      items: spots,
-      nextCursor: received < all ? received : null,
-      total: cursor == null ? all : null,
-      size: size,
-    );
-  }
-}
-
-/// 응답 시점을 테스트가 정하는 API. gated 를 켜면 getSpots 가 Completer 가 풀릴 때까지 기다립니다.
-class GatedApi extends FakeApi {
-  GatedApi({super.spots, super.total});
-  bool gated = false;
-  final pending = <({String? theme, int? cursor, Completer<SpotPage> done})>[];
-
-  @override
-  Future<SpotPage> getSpots({
-    String? q,
-    String? theme,
-    String? area,
-    String? category,
-    bool? indoor,
-    int? cursor,
-    int size = 20,
-  }) {
-    if (!gated) {
-      return super.getSpots(q: q, theme: theme, area: area, category: category, indoor: indoor, cursor: cursor, size: size);
-    }
-    final done = Completer<SpotPage>();
-    pending.add((theme: theme, cursor: cursor, done: done));
-    return done.future;
-  }
-}
-
-/// 테스트용 묶음. 첫 묶음(기본)은 total 이 숫자, 이어지는 묶음은 total 을 null 로 줍니다.
-SpotPage pageOf(List<String> titles, {int? total = 2, int? nextCursor, int startId = 100}) => SpotPage(
-  items: [for (var i = 0; i < titles.length; i++) Spot.fromJson(spotJson(id: startId + i, title: titles[i]))],
-  nextCursor: nextCursor,
-  total: total,
-  size: 20,
-);
-
-const planDay = ItineraryDay(
-  day: 1,
-  date: null,
-  weather: null,
-  items: [ItineraryItem(time: '오전', spotId: 1, title: '성산일출봉', reason: '일출')],
-);
-
-/// 일정 짜기·저장만 흉내 내는 가짜 서버. 불린 내용을 기록합니다.
-class PlanApi extends FakeApi {
-  bool failPlan = false;
-  bool failSave = false;
-
-  /// true 면 서버가 일정을 자동으로 저장해 준 것처럼 답합니다(로그인한 채로 짠 경우).
-  bool autoSaved = false;
-  final planCalls = <Map<String, Object?>>[];
-  final saveCalls = <String>[];
-
-  @override
-  Future<PlanResult> plan({required String message, int days = 2, String? companions, String? startDate}) async {
-    planCalls.add({'message': message, 'days': days, 'companions': companions, 'startDate': startDate});
-    if (failPlan) throw const ApiException('지금은 이 기능을 쓸 수 없어요.', statusCode: 503);
-    return PlanResult(
-      mode: 'ai',
-      answer: '추천이에요',
-      itinerary: const [planDay],
-      sources: const [],
-      savedTrip: autoSaved ? (id: 7, title: message) : null,
-    );
+  Future<List<Festival>> getFestivals() async {
+    festivalCalls++;
+    if (failFestivals) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    return festivals;
   }
 
   @override
-  Future<Trip> saveTrip({required String title, required List<ItineraryDay> itinerary}) async {
-    saveCalls.add(title);
-    if (failSave) throw const ApiException('로그인이 필요해요.', statusCode: 401);
-    return Trip(id: 1, title: title, itinerary: itinerary, createdAt: '');
+  Future<Weather> getWeather() async {
+    if (failWeather) throw const ApiException('지금은 이 기능을 쓸 수 없어요.', statusCode: 503);
+    return Weather.fromJson(weatherJson(rainy: rainy));
   }
 }
