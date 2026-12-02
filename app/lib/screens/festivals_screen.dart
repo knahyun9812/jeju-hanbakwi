@@ -17,7 +17,7 @@ import '../widgets/state_views.dart';
 import '../widgets/when_bar.dart';
 import 'festival_detail_screen.dart';
 
-/// 첫 화면(= 제주 문화생활, 탭 없음): 표지(JEJU MOMENT) → 어디로 · 무엇을 · 언제 + 날씨 → 지도(고른 조건대로 핀) → 분야 아홉 칸(3 × 3)
+/// 첫 화면(= 제주 문화생활, 탭 없음): 표지(로고 JEJU MOMENT · 제주에서 보내는 특별한 순간) → 어디로 · 무엇을 · 언제 + 날씨 → 지도(고른 조건대로 핀) → 분야 아홉 칸(3 × 3)
 /// → 성격 줄(꽃 · 바다 …) → 카드 목록(곧 열리는 순) → 특산품 → 정보 사이트.
 /// 웹 app/page.tsx 와 같은 순서입니다. 상세의 「← 전시·예술 목록」을 누르면 그 분야로 다시 거릅니다.
 class FestivalsScreen extends StatefulWidget {
@@ -240,6 +240,7 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
 }
 
 /// 표지: 큰 영문 제목 두 줄 · 감귤색 가는 선 · 한 줄 소개(웹 app/festivals/page.tsx 의 표지와 같음)
+/// 표지: 로고(JEJU MOMENT, 웹의 머리줄 자리) → 감귤색 가는 선 → 큰 한글 제목 두 줄 → 한 줄 소개.
 class _Cover extends StatelessWidget {
   const _Cover();
 
@@ -249,27 +250,23 @@ class _Cover extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 8),
-        for (final word in FestivalText.coverTitle.split(' '))
+        const Text(
+          Brand.name,
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: -0.5, color: AppColors.primary),
+        ),
+        const SizedBox(height: 28),
+        Container(width: 48, height: 2, color: AppColors.primary),
+        const SizedBox(height: 20),
+        for (final line in FestivalText.coverLines)
           Text(
-            word,
+            line,
             style: TextStyle(
-              fontSize: wide ? 96 : 52,
+              fontSize: wide ? 72 : 40,
               fontWeight: FontWeight.w900,
-              height: 0.9,
-              letterSpacing: wide ? -4 : -2,
+              height: 1.15,
+              letterSpacing: wide ? -3 : -1.5,
             ),
           ),
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            Container(width: 40, height: 1, color: AppColors.primary),
-            const SizedBox(width: 12),
-            const Flexible(
-              child: Text(FestivalText.coverSubtitle, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-            ),
-          ],
-        ),
         const SizedBox(height: 16),
         const Text(FestivalText.description, style: TextStyle(fontSize: 14, color: AppColors.muted)),
       ],

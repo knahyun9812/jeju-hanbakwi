@@ -25,7 +25,7 @@ void main() {
     expect(find.byType(FestivalsScreen), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(NavigationRail), findsNothing);
-    expect(find.text('JEJU'), findsOneWidget);
+    expect(find.text(Brand.name), findsOneWidget); // 로고 JEJU MOMENT
   });
 
   final show = make('show', [12],
@@ -50,13 +50,14 @@ void main() {
 
   testWidgets('표지 → 어디로 · 무엇을 · 언제 → 지도 → 분야 아홉 칸(3 × 3): 누르면 그 분야, 행사가 없는 칸은 안내', (tester) async {
     await openHome(tester, FakeApi(festivals: [show, canola]));
-    expect(find.text('JEJU'), findsOneWidget);
-    expect(find.text('MOMENT'), findsOneWidget);
-    expect(find.text(FestivalText.coverSubtitle), findsOneWidget);
+    expect(find.text('JEJU MOMENT'), findsOneWidget); // 로고
+    expect(find.text('제주에서 보내는'), findsOneWidget); // 큰 한글 제목
+    expect(find.text('특별한 순간'), findsOneWidget);
     // 위에서 아래로: 표지 → 조건(어디로) → 지도 → 분야별로 보기(아홉 칸) → 목록
     double top(Finder f) => tester.getTopLeft(f).dy;
     final order = [
-      find.text('MOMENT'),
+      find.text('JEJU MOMENT'),
+      find.text('특별한 순간'),
       find.text('어디로'),
       find.text(FestivalText.mapHeading),
       find.text(FestivalText.kindHeading),
