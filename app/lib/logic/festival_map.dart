@@ -24,6 +24,7 @@ class FestivalPin {
   final String? label; // 말풍선 이름 위 작은 글("기간 한정 팝업" 등). 축제는 null
   final bool square; // 축제는 동그라미, 날짜가 정해진 것(팝업 · 전시 · 공연)은 둥근 네모
   final String icon;
+  final FestivalGenre genre; // 핀 색을 정하는 분야(AppColors.genre)
   final PinStatus status;
   final List<PinLink> links;
 
@@ -37,6 +38,7 @@ class FestivalPin {
     required this.label,
     required this.square,
     required this.icon,
+    required this.genre,
     required this.status,
     required this.links,
   });
@@ -59,21 +61,26 @@ PinStatus pinStatus(Festival f, int currentMonth) {
 const _venueKinds = [FestivalKind.exhibition, FestivalKind.performance];
 
 FestivalPin _singlePin(Festival f, PinStatus status) => FestivalPin(
-      id: f.id,
-      name: f.name,
-      place: f.place,
-      lat: f.lat,
-      lng: f.lng,
-      period: periodLabel(f),
-      label: switch (f.kind) { FestivalKind.popup => '기간 한정 팝업', FestivalKind.space => '문화공간', _ => null },
-      square: isDated(f),
-      icon: f.icon,
-      status: status,
-      links: [
-        PinLink('자세히 보기', festivalId: f.id),
-        PinLink('${genreLabel(f.genre)} 목록에서 보기', genre: f.genre),
-      ],
-    );
+  id: f.id,
+  name: f.name,
+  place: f.place,
+  lat: f.lat,
+  lng: f.lng,
+  period: periodLabel(f),
+  label: switch (f.kind) {
+    FestivalKind.popup => '기간 한정 팝업',
+    FestivalKind.space => '문화공간',
+    _ => null,
+  },
+  square: isDated(f),
+  icon: f.icon,
+  genre: f.genre,
+  status: status,
+  links: [
+    PinLink('자세히 보기', festivalId: f.id),
+    PinLink('${genreLabel(f.genre)} 목록에서 보기', genre: f.genre),
+  ],
+);
 
 /// 공연장 핀 이름: 행사 장소들의 앞부분 중 같은 낱말까지.
 /// ["제주문예회관 대극장", "제주문예회관 제1전시실"] → "제주문예회관"
@@ -86,6 +93,15 @@ String venueName(List<String> places) {
     common.add(word);
   }
   return common.isEmpty ? places.first : common.join(' ');
+}
+
+/// 공연장 핀 색: 그곳 행사에 가장 많은 분야(같으면 먼저 나온 분야). 웹 lib/festivalMap.ts 의 mainGenre 와 같음.
+FestivalGenre mainGenre(List<FestivalGenre> genres) {
+  final counts = <FestivalGenre, int>{};
+  for (final g in genres) {
+    counts[g] = (counts[g] ?? 0) + 1;
+  }
+  return counts.entries.reduce((best, cur) => cur.value > best.value ? cur : best).key;
 }
 
 FestivalPin _venuePin(List<(Festival, PinStatus)> items) {
@@ -104,6 +120,7 @@ FestivalPin _venuePin(List<(Festival, PinStatus)> items) {
     label: '전시 · 공연장',
     square: true,
     icon: count(FestivalKind.performance) > 0 ? 'theater' : 'palette',
+    genre: mainGenre([for (final i in items) i.$1.genre]),
     status: best,
     // 같은 공연장의 전시 중 일부는 「전통·역사」 등 다른 칸에 있어 개수는 적지 않고 칸 목록으로만 보냅니다.
     links: [

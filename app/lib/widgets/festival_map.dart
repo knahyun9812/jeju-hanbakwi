@@ -11,17 +11,9 @@ import 'festival_icons.dart';
 import 'jeju_art_layer.dart';
 import 'my_location_widgets.dart';
 
-/// 핀 색: 이번 달 = 감귤, 다음 달 = 바다, 그 밖 = 회색 (웹 globals.css 의 .festival-pin--now 등과 같음)
-Color pinColor(PinStatus status) => switch (status) {
-      PinStatus.now => AppColors.primary,
-      PinStatus.soon => AppColors.secondary,
-      PinStatus.later => AppColors.muted,
-      PinStatus.always => AppColors.ink, // 늘 열린 문화공간: 시기 색과 섞이지 않게 먹색
-    };
-
 /// 제주 문화생활 지도 — 지도 타일 대신 직접 그린 제주도 그림(JejuArtLayer) 위에 핀을 꽂습니다.
 /// 웹 components/FestivalMap.tsx 와 같은 핀: 모양은 축제 = 동그라미, 날짜가 정해진 팝업 · 전시 · 공연 = 둥근 네모.
-/// 색은 열리는 시기. 핀을 누르면 [onPin].
+/// 색은 분야(AppColors.genre), 시기는 크기(이번 달 크게) · 흐림(두 달 뒤부터). 핀을 누르면 [onPin].
 /// 제주도 밖으로는 끌고 나갈 수 없고(가운데가 제주도 안), 처음 크기(제주도 전체)보다 더 축소되지 않습니다.
 /// 처음엔 제주 전체로 그리고, 내 위치가 제주 안이면 그 주변으로 확대합니다(웹 MyLocationLayer 와 같음).
 class FestivalMap extends StatefulWidget {
@@ -81,55 +73,64 @@ class _FestivalMapState extends State<FestivalMap> {
     const b = jejuIslandBounds;
     final view = _me.view;
     final message = startViewMessage(view);
-    return LayoutBuilder(builder: (context, constraints) {
-      // 화면 크기마다 "제주도 전체가 꼭 들어오는" 단계가 달라서 그때그때 계산합니다.
-      _fit = fitZoom(constraints.biggest);
-      return Stack(children: [
-        FlutterMap(
-          mapController: _map,
-          options: MapOptions(
-            initialCenter: jejuCenter,
-            initialZoom: _fit,
-            minZoom: _fit,
-            maxZoom: mapMaxZoom,
-            backgroundColor: AppColors.mapSea, // 그림 밖은 모두 바다 — 육지는 그리지 않습니다
-            cameraConstraint: CameraConstraint.containCenter(
-              bounds: LatLngBounds(LatLng(b.south, b.west), LatLng(b.north, b.east)),
-            ),
-            onMapReady: () {
-              _ready = true;
-              _moveToStart();
-            },
-            // 돌리기는 끄고, 마우스 휠로 페이지를 내리다 지도가 확대되지 않게 휠 확대도 끕니다.
-            interactionOptions: const InteractionOptions(
-              flags: InteractiveFlag.all & ~InteractiveFlag.rotate & ~InteractiveFlag.scrollWheelZoom,
-            ),
-          ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 화면 크기마다 "제주도 전체가 꼭 들어오는" 단계가 달라서 그때그때 계산합니다.
+        _fit = fitZoom(constraints.biggest);
+        return Stack(
           children: [
-            const JejuArtLayer(),
-            const _LabelLayer(),
-            MarkerLayer(
-              markers: [
-                // 목록 순서대로 그려서(later → soon → now) 이번 달 핀이 맨 위에 옵니다.
-                for (final pin in widget.pins)
-                  Marker(
-                    point: LatLng(pin.lat, pin.lng),
-                    width: 40,
-                    height: 40,
-                    child: GestureDetector(
-                      onTap: () => widget.onPin(pin),
-                      child: Center(child: PinMark(pin: pin)),
-                    ),
-                  ),
-                if (view case NearView(:final at)) Marker(point: at, width: 32, height: 32, child: const MyLocationDot()),
+            FlutterMap(
+              mapController: _map,
+              options: MapOptions(
+                initialCenter: jejuCenter,
+                initialZoom: _fit,
+                minZoom: _fit,
+                maxZoom: mapMaxZoom,
+                backgroundColor: AppColors.mapSea, // 그림 밖은 모두 바다 — 육지는 그리지 않습니다
+                cameraConstraint: CameraConstraint.containCenter(
+                  bounds: LatLngBounds(LatLng(b.south, b.west), LatLng(b.north, b.east)),
+                ),
+                onMapReady: () {
+                  _ready = true;
+                  _moveToStart();
+                },
+                // 돌리기는 끄고, 마우스 휠로 페이지를 내리다 지도가 확대되지 않게 휠 확대도 끕니다.
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate & ~InteractiveFlag.scrollWheelZoom,
+                ),
+              ),
+              children: [
+                const JejuArtLayer(),
+                const _LabelLayer(),
+                MarkerLayer(
+                  markers: [
+                    // 목록 순서대로 그려서(later → soon → now) 이번 달 핀이 맨 위에 옵니다.
+                    for (final pin in widget.pins)
+                      Marker(
+                        point: LatLng(pin.lat, pin.lng),
+                        width: 40,
+                        height: 40,
+                        child: GestureDetector(
+                          onTap: () => widget.onPin(pin),
+                          child: Center(child: PinMark(pin: pin)),
+                        ),
+                      ),
+                    if (view case NearView(:final at))
+                      Marker(point: at, width: 32, height: 32, child: const MyLocationDot()),
+                  ],
+                ),
               ],
             ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: MyLocationButtons(onMe: _goToMe, onAll: _goToAll),
+            ),
+            if (message != null) Positioned(left: 8, bottom: 8, child: MapMessage(message)),
           ],
-        ),
-        Positioned(top: 8, right: 8, child: MyLocationButtons(onMe: _goToMe, onAll: _goToAll)),
-        if (message != null) Positioned(left: 8, bottom: 8, child: MapMessage(message)),
-      ]);
-    });
+        );
+      },
+    );
   }
 }
 
@@ -149,7 +150,9 @@ class _LabelLayer extends StatelessWidget {
             point: label.at,
             width: 110,
             height: 22,
-            child: IgnorePointer(child: Center(child: MapLabelText(label.text, kind: label.kind))),
+            child: IgnorePointer(
+              child: Center(child: MapLabelText(label.text, kind: label.kind)),
+            ),
           ),
       ],
     );
@@ -164,19 +167,23 @@ class PinMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = pin.status == PinStatus.now ? 38.0 : 30.0; // 이번 달에 열리는 곳은 크게
+    // 두 달 뒤부터 열리는 곳은 흐리게(웹 .map-pin--faded)
     return Tooltip(
       message: pin.name,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: pinColor(pin.status),
-          shape: pin.square ? BoxShape.rectangle : BoxShape.circle,
-          borderRadius: pin.square ? BorderRadius.circular(8) : null,
-          border: Border.all(color: Colors.white, width: 2),
-          boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 4, offset: Offset(0, 1))],
+      child: Opacity(
+        opacity: pin.status == PinStatus.later ? 0.5 : 1,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: AppColors.genre(pin.genre),
+            shape: pin.square ? BoxShape.rectangle : BoxShape.circle,
+            borderRadius: pin.square ? BorderRadius.circular(8) : null,
+            border: Border.all(color: Colors.white, width: 2),
+            boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 4, offset: Offset(0, 1))],
+          ),
+          child: Icon(festivalIcon(pin.icon), size: size * 0.55, color: Colors.white),
         ),
-        child: Icon(festivalIcon(pin.icon), size: size * 0.55, color: Colors.white),
       ),
     );
   }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'models/festival.dart';
+
 /// 디자인 토큰(docs/design.md). 이 값 몇 개만 바꾸면 브랜드 색이 통째로 바뀝니다.
 class AppColors {
   static const primary = Color(0xFFF26B1D); // 감귤 오렌지: 주요 버튼, 선택된 칩
@@ -21,6 +23,20 @@ class AppColors {
   static const mapEdge = Color(0xFF7FB366); // 해안선
   static const mapMountain = Color(0xFF6F9B58); // 한라산 봉우리
   static const mapMe = Color(0xFF2F80ED); // 지도 위 내 위치 파란 점
+
+  /// 분야 아홉 칸의 색: 지도 핀 · 범례 점 · 3 × 3 칸 아이콘이 같은 색(웹 globals.css 의 --genre-* 와 같은 값).
+  /// 흰 아이콘이 잘 보이도록 진한 색으로 골랐습니다.
+  static Color genre(FestivalGenre g) => switch (g) {
+    FestivalGenre.art => const Color(0xFF8B5CF6), // 보라
+    FestivalGenre.music => const Color(0xFFEC4899), // 분홍
+    FestivalGenre.film => const Color(0xFFDC2626), // 빨강
+    FestivalGenre.festival => const Color(0xFFF26B1D), // 감귤
+    FestivalGenre.hobby => const Color(0xFFCA8A04), // 겨자
+    FestivalGenre.space => const Color(0xFF92400E), // 갈색
+    FestivalGenre.nature => const Color(0xFF16A34A), // 초록
+    FestivalGenre.heritage => const Color(0xFF4B5563), // 회색
+    FestivalGenre.popup => const Color(0xFF0891B2), // 청록
+  };
 }
 
 class AppRadius {
@@ -29,10 +45,7 @@ class AppRadius {
 }
 
 ThemeData buildTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.primary,
-    brightness: Brightness.light,
-  ).copyWith(
+  final scheme = ColorScheme.fromSeed(seedColor: AppColors.primary, brightness: Brightness.light).copyWith(
     primary: AppColors.primary,
     secondary: AppColors.secondary,
     surface: AppColors.surface,

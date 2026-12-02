@@ -6,6 +6,7 @@ import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/app_scope.dart';
 import 'package:jeju_hanbakwi/models/festival.dart';
 import 'package:jeju_hanbakwi/screens/festivals_screen.dart';
+import 'package:jeju_hanbakwi/widgets/genre_grid.dart';
 
 import '../support.dart';
 
@@ -64,24 +65,25 @@ void main() {
     for (var i = 1; i < order.length; i++) {
       expect(top(order[i]), greaterThan(top(order[i - 1])));
     }
-    // 아홉 칸은 세 칸씩 세 줄
-    expect(top(find.text('전시·예술')), top(find.text('영화·영상')));
-    expect(top(find.text('축제·행사')), greaterThan(top(find.text('전시·예술'))));
+    // 아홉 칸은 세 칸씩 세 줄. 지도 범례에도 분야 이름이 있어 3 × 3 칸 안에서만 찾습니다.
+    Finder cell(String label) => find.descendant(of: find.byType(GenreGrid), matching: find.text(label));
+    expect(top(cell('전시·예술')), top(cell('영화·영상')));
+    expect(top(cell('축제·행사')), greaterThan(top(cell('전시·예술'))));
 
-    await tester.ensureVisible(find.text('전시·예술'));
+    await tester.ensureVisible(cell('전시·예술'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('전시·예술'));
+    await tester.tap(cell('전시·예술'));
     await tester.pumpAndSettle();
     expect(find.textContaining('곧 열리는 전시·예술부터'), findsOneWidget);
     expect(find.text('유채꽃축제'), findsNothing);
 
-    await tester.tap(find.text('전시·예술')); // 한 번 더 누르면 전체
+    await tester.tap(cell('전시·예술')); // 한 번 더 누르면 전체
     await tester.pumpAndSettle();
     expect(find.text('유채꽃축제'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('문화공간'));
+    await tester.ensureVisible(cell('문화공간'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('문화공간'));
+    await tester.tap(cell('문화공간'));
     await tester.pumpAndSettle();
     expect(find.text(FestivalText.genreNone('문화공간')), findsOneWidget);
   });

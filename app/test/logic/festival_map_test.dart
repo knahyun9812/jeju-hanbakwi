@@ -75,4 +75,14 @@ void main() {
     expect([pins.first.status, pins.first.label, pins.first.period], [PinStatus.always, '문화공간', '상시 운영']);
     expect(countByStatus(pins), {PinStatus.now: 1, PinStatus.soon: 0, PinStatus.later: 0, PinStatus.always: 1});
   });
+
+  test('공연장 핀 색: 가장 많은 분야, 같으면 먼저 나온 분야 (웹과 같음)', () {
+    expect(mainGenre([FestivalGenre.art, FestivalGenre.music, FestivalGenre.music]), FestivalGenre.music);
+    expect(mainGenre([FestivalGenre.heritage, FestivalGenre.art]), FestivalGenre.heritage);
+  });
+
+  test('핀 색은 그 행사의 분야', () {
+    final pins = festivalPins([make('n', [12], genre: FestivalGenre.nature)], '2026-12-01');
+    expect(pins.single.genre, FestivalGenre.nature);
+  });
 }

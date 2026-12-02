@@ -44,28 +44,37 @@ class GenreGrid extends StatelessWidget {
     return Semantics(
       button: true,
       selected: active,
+      // 칸 색 = 그 분야의 지도 핀 색(AppColors.genre). 고르면 칸 전체가 그 색으로 칠해집니다.
       child: Material(
-        color: active ? AppColors.ink : AppColors.surface,
+        color: active ? AppColors.genre(genre) : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: BorderSide(color: active ? AppColors.ink : AppColors.line),
+          side: BorderSide(color: active ? AppColors.genre(genre) : AppColors.line),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.card),
           onTap: () => onSelect(genre),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Column(children: [
-              Icon(genreIcon(genre), size: 22, color: active ? Colors.white : AppColors.secondary),
-              const SizedBox(height: 4),
-              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg)),
-              if (count != null)
-                Text('$count',
+            child: Column(
+              children: [
+                Icon(genreIcon(genre), size: 22, color: active ? Colors.white : AppColors.genre(genre)),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg),
+                ),
+                if (count != null)
+                  Text(
+                    '$count',
                     style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: active ? Colors.white70 : (count == 0 ? AppColors.line : AppColors.muted))),
-            ]),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: active ? Colors.white70 : (count == 0 ? AppColors.line : AppColors.muted),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
