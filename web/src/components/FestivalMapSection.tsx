@@ -72,7 +72,12 @@ export function FestivalMapSection() {
           <div className="h-[360px] overflow-hidden rounded-card border border-line md:h-[480px]">
             <FestivalMapView pins={pins} className="h-full w-full" />
           </div>
-          <p className="text-xs text-muted">{FESTIVAL_TEXT.mapNotice}</p>
+          <p className="text-xs text-muted">
+            {FESTIVAL_TEXT.mapNotice}{" "}
+            <a href={FESTIVAL_TEXT.mapSourceUrl} target="_blank" rel="noreferrer" className="underline">
+              {FESTIVAL_TEXT.mapSource}
+            </a>
+          </p>
           <CultureHighlights festivals={festivals} today={today} />
         </>
       )}

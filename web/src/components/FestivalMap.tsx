@@ -9,8 +9,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { useEffect } from "react";
 import { MapContainer, Marker, Popup, SVGOverlay, useMap } from "react-leaflet";
 import { FESTIVAL_ICONS } from "./festivalIcons";
-import { JejuIllustration } from "./JejuIllustration";
-import { ART_BOUNDS, ART_HEIGHT, ART_WIDTH, MAP_LABELS } from "@/lib/jejuArt";
+import { HallasanMark, JejuIllustration } from "./JejuIllustration";
+import { ART_BOUNDS, ART_HEIGHT, ART_WIDTH, DONG_ZOOM, HALLASAN, MAP_LABELS } from "@/lib/jejuArt";
 import { JEJU_BOUNDS, JEJU_MAX_BOUNDS, MAP_MAX_ZOOM, type FestivalPin, type PinStatus } from "@/lib/festivalMap";
 
 const TAIL = 7; // 핀 아래 뾰족한 꼬리 높이(px). globals.css 의 .map-pin::after 와 맞춥니다.
@@ -47,11 +47,42 @@ function LockZoomToJeju() {
 }
 
 // 이름표(제주시 · 한라산 …). 그림 안 글자는 확대하면 같이 커지므로, 크기가 늘 같은 divIcon 으로 얹습니다.
-const LABEL_ICONS = MAP_LABELS.map(({ text, at, size }) => ({
+const LABEL_ICONS = MAP_LABELS.map(({ text, at, kind }) => ({
   text,
   at,
-  icon: L.divIcon({ className: "", html: `<span class="map-label map-label--${size}">${text}</span>`, iconSize: [0, 0] }),
+  icon: L.divIcon({ className: "", html: `<span class="map-label map-label--${kind}">${text}</span>`, iconSize: [0, 0] }),
 }));
+
+// 한라산 봉우리: 그림 속에 넣으면 확대할수록 커져 동 경계와 이름을 덮어서, 크기가 늘 같은 표시로 얹습니다.
+const HALLASAN_ICON = L.divIcon({
+  className: "",
+  // 이름을 산 바로 아래에 붙여, 확대해도 산과 이름이 떨어지지 않게 합니다.
+  html: renderToStaticMarkup(
+    <div className="flex flex-col items-center">
+      <HallasanMark />
+      <span className="map-label map-label--place" style={{ position: "static", transform: "none" }}>
+        한라산
+      </span>
+    </div>,
+  ),
+  iconSize: [56, 48],
+  iconAnchor: [28, 30], // 산 아래쪽 가운데가 백록담 좌표에 오도록
+});
+
+// 크게 확대하면 지도 바깥 상자에 map-zoomed 를 붙입니다. 그러면 CSS 가 동 경계선 · 동 이름을 보여 주고
+// "제주시 동지역" 같은 묶음 이름은 숨깁니다. (처음 화면에 동 31곳 이름이 다 나오면 핀과 겹쳐 읽을 수 없어서)
+function ShowDongsWhenZoomed() {
+  const map = useMap();
+  useEffect(() => {
+    const update = () => map.getContainer().classList.toggle("map-zoomed", map.getZoom() >= DONG_ZOOM);
+    update();
+    map.on("zoomend", update);
+    return () => {
+      map.off("zoomend", update);
+    };
+  }, [map]);
+  return null;
+}
 
 const STATUS_TEXT: Record<PinStatus, string> = { now: "이번 달", soon: "다음 달", later: "" };
 
@@ -68,9 +99,11 @@ export default function FestivalMap({ pins, className = "" }: { pins: FestivalPi
       className={`map-sea z-0 ${className}`}
     >
       <LockZoomToJeju />
+      <ShowDongsWhenZoomed />
       <SVGOverlay bounds={ART_BOUNDS} attributes={{ viewBox: `0 0 ${ART_WIDTH} ${ART_HEIGHT}`, preserveAspectRatio: "none" }}>
         <JejuIllustration />
       </SVGOverlay>
+      <Marker position={HALLASAN} icon={HALLASAN_ICON} interactive={false} keyboard={false} zIndexOffset={-2000} />
       {LABEL_ICONS.map(({ text, at, icon }) => (
         <Marker key={text} position={at} icon={icon} interactive={false} keyboard={false} zIndexOffset={-1000} />
       ))}

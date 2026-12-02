@@ -115,12 +115,31 @@ body {
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
-.map-label--big {
+.map-label--city {
   font-size: 15px;
   letter-spacing: 0.08em;
 }
-.map-label--small {
+.map-label--place,
+.map-label--region {
   font-size: 11px;
+}
+.map-label--district,
+.map-label--dong {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+/* 동 경계선 · 동 이름은 확대했을 때만(FestivalMap 의 ShowDongsWhenZoomed 가 map-zoomed 를 붙임). 묶음 이름은 그때 숨김 */
+.map-label--dong,
+.map-dong-line,
+.map-zoomed .map-label--district {
+  display: none;
+}
+.map-zoomed .map-label--dong {
+  display: block;
+}
+.map-zoomed .map-dong-line {
+  display: inline;
 }
 /* 지도 바탕 = 바다색. 그림이 아직 안 그려졌을 때도 회색 대신 바다가 보입니다. */
 .leaflet-container.map-sea {

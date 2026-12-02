@@ -1,10 +1,15 @@
 // 직접 그린 귀여운 제주도 그림(SVG 안쪽 모양들). 지도(FestivalMap)의 SVGOverlay 안에 넣어 위도 · 경도 범위에 맞춰 펼칩니다.
-// 바다 → 물결 → 모래사장 → 섬(낮은 곳 · 중산간 · 한라산 둘레 세 겹) → 한라산 봉우리 → 작은 섬 순서로 쌓습니다.
+// 바다 → 물결 → 모래사장 → 섬(낮은 곳 · 중산간 · 한라산 둘레 세 겹) → 읍면동 경계 → 작은 섬 순서로 쌓습니다.
+// 한라산 봉우리는 확대해도 크기가 같아야 해서(커지면 동 경계를 덮음) HallasanMark 로 따로 그려 핀처럼 얹습니다.
 // 색은 globals.css 의 --color-map-* 토큰만 씁니다.
-import { ART_HEIGHT, ART_WIDTH, HALLASAN, ISLETS, islandPath, project, type LatLng } from "@/lib/jejuArt";
+import { ART_HEIGHT, ART_WIDTH, HALLASAN, ISLETS, islandPath, linePath, project, type LatLng } from "@/lib/jejuArt";
+import { DONG_LINES, EUPMYEON_LINES } from "@/lib/jejuRegions";
 
 const ISLAND = islandPath();
-const [HX, HY] = project(HALLASAN);
+// 읍면동 경계선은 실제 해안보다 조금 길게 만들어 두고, 손그림 섬 모양으로 잘라 냅니다(clipPath).
+const EUPMYEON = EUPMYEON_LINES.map(linePath).join(" ");
+const DONG = DONG_LINES.map(linePath).join(" ");
+const [HX, HY] = project(HALLASAN); // 언덕 세 겹이 오므라드는 가운데
 
 // 물결 "︶︶" 무늬를 놓을 바다 위 자리
 const WAVES: LatLng[] = [
@@ -41,6 +46,11 @@ function Wave({ at }: { at: LatLng }) {
 export function JejuIllustration() {
   return (
     <>
+      <defs>
+        <clipPath id="jeju-island-clip">
+          <path d={ISLAND} />
+        </clipPath>
+      </defs>
       <rect width={ART_WIDTH} height={ART_HEIGHT} fill="var(--color-map-sea)" />
       {WAVES.map((at) => (
         <Wave key={at.join()} at={at} />
@@ -52,10 +62,10 @@ export function JejuIllustration() {
       <path d={ISLAND} transform={shrink(0.62)} fill="var(--color-map-land-high)" />
       <path d={ISLAND} transform={shrink(0.32)} fill="var(--color-map-land-top)" />
 
-      {/* 한라산: 동글한 봉우리 + 하얀 눈 모자 */}
-      <g transform={`translate(${HX} ${HY})`}>
-        <path d="M-38,12 C-26,0 -16,-22 0,-26 C16,-22 26,0 38,12 Q0,18 -38,12 Z" fill="var(--color-map-mountain)" />
-        <path d="M-12,-16 C-8,-29.5 8,-29.5 12,-16 L8,-12 L4,-15 L0,-11 L-4,-15 L-8,-12 Z" fill="#fff" />
+      {/* 읍면동 경계: 흰 점선. 동 경계는 확대했을 때만 보입니다(globals.css .map-dong-line) */}
+      <g clipPath="url(#jeju-island-clip)" fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round">
+        <path className="map-dong-line" d={DONG} strokeWidth={1} strokeDasharray="2 4" opacity={0.8} style={FIXED} />
+        <path d={EUPMYEON} strokeWidth={1.8} strokeDasharray="5 4" opacity={0.95} style={FIXED} />
       </g>
 
       {ISLETS.map(({ name, center, radius }) => {
@@ -77,5 +87,15 @@ export function JejuIllustration() {
         );
       })}
     </>
+  );
+}
+
+/** 한라산 봉우리 그림(동글한 산 + 하얀 눈 모자). 지도 위에 고정 크기로 얹습니다. */
+export function HallasanMark({ size = 56 }: { size?: number }) {
+  return (
+    <svg width={size} height={size * 0.6} viewBox="-40 -30 80 48" aria-hidden="true">
+      <path d="M-38,12 C-26,0 -16,-22 0,-26 C16,-22 26,0 38,12 Q0,18 -38,12 Z" fill="var(--color-map-mountain)" />
+      <path d="M-12,-16 C-8,-29.5 8,-29.5 12,-16 L8,-12 L4,-15 L0,-11 L-4,-15 L-8,-12 Z" fill="#fff" />
+    </svg>
   );
 }

@@ -2,6 +2,7 @@
 // 지도 타일 대신 귀여운 그림을 쓰려고, 해안을 큰 지점 37곳으로만 따라 그린 뒤 둥글게 이어 붙입니다.
 // 그림 안의 좌표는 지도(Leaflet)와 같은 메르카토르 방식으로 바꿔서, 행사 핀이 그림 위 제자리에 꽂힙니다.
 import { JEJU_MAX_BOUNDS } from "./festivalMap";
+import { REGION_LABELS } from "./jejuRegions";
 
 export type LatLng = [number, number];
 
@@ -70,13 +71,24 @@ export const ISLETS: { name: string; center: LatLng; radius: [number, number] }[
 /** 한라산 꼭대기(백록담) */
 export const HALLASAN: LatLng = [33.362, 126.533];
 
-/** 그림 위에 얹는 이름표(크기가 늘 같도록 지도 쪽에서 글자 표시로 그립니다). 섬 위는 핀이 빽빽해서, 시 이름은 섬 바깥 바다에 놓습니다. */
-export const MAP_LABELS: { text: string; at: LatLng; size: "big" | "small" }[] = [
-  { text: "제주시", at: [33.585, 126.3], size: "big" },
-  { text: "서귀포시", at: [33.175, 126.56], size: "big" },
-  { text: "한라산", at: [33.335, 126.533], size: "small" },
-  { text: "우도", at: [33.535, 126.955], size: "small" },
-  { text: "마라도", at: [33.1, 126.31], size: "small" },
+/**
+ * 이름표 종류 — 글자 크기와 "언제 보이는지"가 다릅니다(globals.css 의 .map-label--*).
+ *  - city: 시 이름(섬 위는 핀이 빽빽해서 바다에 둠) · place: 마라도 (한라산 이름은 산 표시 안에 붙어 있음)
+ *  - region: 읍 · 면 · district: "제주시 동지역"처럼 동을 묶은 이름(확대하면 숨김) · dong: 동 이름(확대해야 보임)
+ */
+export type LabelKind = "city" | "place" | "region" | "district" | "dong";
+
+/** 확대가 이 단계 이상이면 동 경계선 · 동 이름을 보여 주고, 동지역 묶음 이름은 숨깁니다. */
+export const DONG_ZOOM = 11;
+
+/** 그림 위에 얹는 이름표(크기가 늘 같도록 지도 쪽에서 글자 표시로 그립니다). */
+export const MAP_LABELS: { text: string; at: LatLng; kind: LabelKind }[] = [
+  { text: "제주시", at: [33.585, 126.3], kind: "city" },
+  { text: "서귀포시", at: [33.175, 126.56], kind: "city" },
+  { text: "마라도", at: [33.1, 126.31], kind: "place" },
+  { text: "제주시 동지역", at: [33.44, 126.55], kind: "district" },
+  { text: "서귀포시 동지역", at: [33.29, 126.5], kind: "district" },
+  ...REGION_LABELS.map(({ name, at, dong }) => ({ text: name, at, kind: (dong ? "dong" : "region") as LabelKind })),
 ];
 
 // --- 좌표 → 그림 좌표 ---
@@ -116,6 +128,16 @@ export function smoothPath(points: [number, number][]): string {
     d += ` C${round(c1[0])},${round(c1[1])} ${round(c2[0])},${round(c2[1])} ${round(p2[0])},${round(p2[1])}`;
   }
   return `${d} Z`;
+}
+
+/** 점들을 잇는 열린 선(경계선용 SVG path 글). 경계는 실제 모양 그대로 곧게 잇습니다. */
+export function linePath(points: LatLng[]): string {
+  return points
+    .map((p, i) => {
+      const [x, y] = project(p);
+      return `${i === 0 ? "M" : "L"}${round(x)},${round(y)}`;
+    })
+    .join(" ");
 }
 
 /** 제주도 본섬 그림(path 글) */
