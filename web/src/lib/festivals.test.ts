@@ -10,10 +10,11 @@ import {
   isShownNow,
   jejuMonth,
   jejuToday,
+  genreLabel,
   kindLabel,
   monthsLabel,
   monthsUntil,
-  parseKind,
+  parseGenre,
   periodLabel,
   photoSource,
   type Festival,
@@ -23,6 +24,7 @@ import {
 const make = (id: string, months: number[], extra: Partial<Festival> = {}): Festival => ({
   id,
   kind: extra.dates ? "popup" : "festival",
+  genre: extra.dates ? "popup" : "festival",
   icon: "fish",
   name: `${id} 축제`,
   region: "제주시",
@@ -40,7 +42,7 @@ const sample = [
   make("winter", [12, 1], { region: "서귀포시", tags: ["공연"] }),
   make("autumn", [10], { highlights: ["방어회"], tags: ["먹거리"] }),
 ];
-const all: FestivalFilter = { kind: null, tag: null, region: "전체", keyword: "", month: null };
+const all: FestivalFilter = { genre: null, tag: null, region: "전체", keyword: "", month: null };
 
 // 팝업 예시: 11월 20일 ~ 1월 4일
 const popupSample = make("pop", [11, 12, 1], {
@@ -49,16 +51,19 @@ const popupSample = make("pop", [11, 12, 1], {
 });
 const endedPopup = make("ended", [10], { dates: { start: "2026-10-01", end: "2026-10-31" }, tags: ["팝업"] });
 
-describe("분야 이름 · 주소의 ?kind", () => {
-  it("kindLabel · parseKind", () => {
+describe("분야 이름 · 주소의 ?genre", () => {
+  it("kindLabel(카드 표시) · genreLabel · parseGenre", () => {
     expect(kindLabel("exhibition")).toBe("전시");
-    expect(kindLabel("performance")).toBe("공연");
-    expect(parseKind("popup")).toBe("popup");
-    expect(parseKind("nope")).toBeNull();
-    expect(parseKind(null)).toBeNull();
+    expect(genreLabel("heritage")).toBe("전통·역사");
+    expect(parseGenre("film")).toBe("film");
+    expect(parseGenre("exhibition")).toBeNull(); // 옛 kind 값은 genre 가 아님
+    expect(parseGenre(null)).toBeNull();
   });
-  it("분류 줄 앞 네 칸은 전시 · 팝업 · 축제 · 공연", () => {
-    expect(FESTIVAL_CATEGORIES.slice(1, 6).map((c) => c.label)).toEqual(["전시", "팝업", "축제", "공연", "스포츠"]);
+  it("분류: 전체 → 분야 아홉 칸(목차 순서) → 축제 성격", () => {
+    expect(FESTIVAL_CATEGORIES.slice(1, 10).map((c) => c.label)).toEqual([
+      "전시·예술", "공연·음악", "영화·영상", "축제·행사", "체험·취미", "문화공간", "자연·야외", "전통·역사", "팝업",
+    ]);
+    expect(FESTIVAL_CATEGORIES.slice(10).map((c) => c.tag)).toEqual(["꽃", "바다", "먹거리", "특산품"]);
   });
 });
 
@@ -147,10 +152,13 @@ describe("filterFestivals", () => {
   it("날짜를 모르면(서버에서 그리는 중) 끝난 팝업도 가리지 않는다", () => {
     expect(filterFestivals([endedPopup], all, null).map((f) => f.id)).toEqual(["ended"]);
   });
-  it("분야(kind)로 거른다", () => {
-    const show = make("show", [12], { kind: "exhibition", dates: { start: "2026-12-05", end: "2026-12-10" } });
-    expect(filterFestivals([...sample, show, popupSample], { ...all, kind: "exhibition" }, "2026-11-30").map((f) => f.id)).toEqual(["show"]);
-    expect(filterFestivals([...sample, show], { ...all, kind: "festival" }, "2026-11-30")).toHaveLength(3);
+  it("분야(genre)로 거른다 — 날짜가 정해진 전시도 「전통·역사」면 그 칸에", () => {
+    const show = make("show", [12], { kind: "exhibition", genre: "art", dates: { start: "2026-12-05", end: "2026-12-10" } });
+    const history = make("history", [12], { kind: "exhibition", genre: "heritage", dates: { start: "2026-12-05", end: "2026-12-10" } });
+    const list = [...sample, show, history, popupSample];
+    expect(filterFestivals(list, { ...all, genre: "art" }, "2026-11-30").map((f) => f.id)).toEqual(["show"]);
+    expect(filterFestivals(list, { ...all, genre: "heritage" }, "2026-11-30").map((f) => f.id)).toEqual(["history"]);
+    expect(filterFestivals(list, { ...all, genre: "festival" }, "2026-11-30")).toHaveLength(3);
   });
   it("언제(오늘 · 이번 주말 · 날짜) · 실내만", () => {
     const concert = make("concert", [12], { kind: "performance", indoor: true, dates: { start: "2026-12-05", end: "2026-12-05" } });

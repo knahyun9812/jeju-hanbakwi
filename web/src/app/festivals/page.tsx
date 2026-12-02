@@ -1,12 +1,14 @@
 "use client";
 
-// 제주 문화생활 화면: 소개 → 세 칸 검색바 → 분류 줄(전시 · 팝업 · 축제 · 공연 · 꽃 …) → 카드 그리드(곧 열리는 순, 끝난 것 빼고) → 특산품 줄.
+// 제주 문화생활 화면: 표지(JEJU MOMENT) → 목차(분야 아홉 칸) → 세 칸 검색바 → 성격 줄(꽃 · 바다 …) → 카드 그리드(곧 열리는 순, 끝난 것 빼고) → 특산품 줄.
 // 숙소 예약 사이트의 배치(검색바 · 아이콘 분류 줄 · 큰 카드 그리드)만 참고했고, 색·문구는 우리 것입니다.
-// 주소의 ?kind=exhibition 처럼 분야를 받아 처음부터 그 분야만 보여 줍니다(홈의 "분야별 전체 보기").
+// 주소의 ?genre=art 처럼 분야를 받아 처음부터 그 분야만 보여 줍니다(홈의 "분야별 전체 보기").
+// 예전 주소 ?kind=exhibition 도 받아서 새 칸(전시·예술)으로 옮깁니다.
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { FestivalCard } from "@/components/FestivalCard";
 import { FestivalCategoryBar } from "@/components/FestivalCategoryBar";
+import { GenreIndex } from "@/components/GenreIndex";
 import { FestivalSearchPanel } from "@/components/FestivalSearchPanel";
 import { InfoSiteLinks } from "@/components/InfoSiteLinks";
 import { LoadState } from "@/components/LoadState";
@@ -16,7 +18,7 @@ import { useWeather } from "@/hooks/useWeather";
 import { parseWhen, type When } from "@/lib/when";
 import { SpecialtyRow } from "@/components/SpecialtyRow";
 import { useFestivalExplorer } from "@/hooks/useFestivalExplorer";
-import { parseKind, SPECIALTIES } from "@/lib/festivals";
+import { KIND_GENRE, KIND_LABELS, parseGenre, SPECIALTIES, type FestivalGenre } from "@/lib/festivals";
 import { FESTIVAL_TEXT, WHEN_TEXT } from "@/lib/brand";
 
 // useSearchParams 는 주소를 읽을 때까지 기다려야 해서 Suspense 안에서 씁니다(Next.js 규칙).
@@ -30,33 +32,52 @@ export default function FestivalsPage() {
 
 function FestivalsFromUrl() {
   const params = useSearchParams();
-  const kind = parseKind(params.get("kind"));
+  const oldKind = KIND_LABELS.find((k) => k.kind === params.get("kind"))?.kind;
+  const genre = parseGenre(params.get("genre")) ?? (oldKind ? KIND_GENRE[oldKind] : null);
   const when = parseWhen(params.get("when"));
   const indoorOnly = params.get("indoor") === "1";
   // 주소가 바뀌어 다시 오면(key 가 바뀜) 거르는 조건을 주소대로 새로 시작합니다.
   return (
     <FestivalsView
-      key={`${kind}-${when}-${indoorOnly}`}
-      initialKind={kind}
+      key={`${genre}-${when}-${indoorOnly}`}
+      initialGenre={genre}
       initialWhen={when}
       initialIndoorOnly={indoorOnly}
     />
   );
 }
 
-type ViewProps = { initialKind: ReturnType<typeof parseKind>; initialWhen: When; initialIndoorOnly: boolean };
+type ViewProps = { initialGenre: FestivalGenre | null; initialWhen: When; initialIndoorOnly: boolean };
 
-function FestivalsView({ initialKind, initialWhen, initialIndoorOnly }: ViewProps) {
-  const explorer = useFestivalExplorer({ kind: initialKind, when: initialWhen, indoorOnly: initialIndoorOnly });
+function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewProps) {
+  const explorer = useFestivalExplorer({ genre: initialGenre, when: initialWhen, indoorOnly: initialIndoorOnly });
   const weather = useWeather();
   const { filter, festivals, currentMonth, status } = explorer;
 
   return (
     <div className="space-y-8">
-      <section className="space-y-4 pt-2">
-        <p className="text-sm font-semibold text-secondary">{FESTIVAL_TEXT.eyebrow}</p>
-        <h1 className="text-3xl font-extrabold md:text-4xl">{FESTIVAL_TEXT.title}</h1>
-        <p className="text-muted">{FESTIVAL_TEXT.description}</p>
+      {/* 표지: 큰 영문 제목 · 가는 선 · 한 줄 (잡지 표지처럼 여백을 넉넉히) */}
+      <section className="space-y-5 pt-6 md:pt-10">
+        <h1 className="text-[3.25rem] font-black leading-[0.9] tracking-[-0.04em] md:text-8xl">
+          {FESTIVAL_TEXT.coverTitle.split(" ").map((word) => (
+            <span key={word} className="block">
+              {word}
+            </span>
+          ))}
+        </h1>
+        <div className="flex items-center gap-3">
+          <span className="h-px w-10 bg-primary" aria-hidden="true" />
+          <p className="text-lg font-semibold md:text-xl">{FESTIVAL_TEXT.coverSubtitle}</p>
+        </div>
+        <p className="max-w-xl text-sm text-muted md:text-base">{FESTIVAL_TEXT.description}</p>
+      </section>
+
+      <section aria-label={FESTIVAL_TEXT.indexHeading} className="space-y-2">
+        <h2 className="text-xs font-semibold tracking-[0.3em] text-muted">{FESTIVAL_TEXT.indexHeading}</h2>
+        <GenreIndex counts={explorer.genreCounts} selected={explorer.category} onSelect={explorer.setCategory} />
+      </section>
+
+      <section className="space-y-4">
         <FestivalSearchPanel
           region={filter.region}
           keyword={filter.keyword}
@@ -96,7 +117,12 @@ function FestivalsView({ initialKind, initialWhen, initialIndoorOnly }: ViewProp
           <LoadState status={status} onRetry={explorer.retry} />
         ) : festivals.length === 0 ? (
           <div className="space-y-3 rounded-card border border-dashed border-line bg-surface p-8 text-center">
-            <p className="font-semibold">{FESTIVAL_TEXT.empty}</p>
+            <p className="font-semibold">
+              {/* 고른 분야에 모은 행사가 아예 없으면(문화공간 등) 조건 탓이 아니라고 알려 줍니다 */}
+              {explorer.filter.genre && explorer.genreCounts?.[explorer.filter.genre] === 0
+                ? FESTIVAL_TEXT.genreNone(explorer.category)
+                : FESTIVAL_TEXT.empty}
+            </p>
             <button
               type="button"
               onClick={explorer.reset}

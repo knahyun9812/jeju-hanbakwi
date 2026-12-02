@@ -3,11 +3,14 @@ import {
   isEnded,
   isDated,
   isShownNow,
+  genreLabel,
+  KIND_GENRE,
   kindLabel,
   monthOf,
   monthsUntil,
   periodLabel,
   type Festival,
+  type FestivalGenre,
   type FestivalIcon,
   type FestivalKind,
 } from "./festivals";
@@ -62,9 +65,9 @@ export function osmHref(lat: number, lng: number): string {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
 }
 
-/** 분야별 전체 보기 주소(축제 · 팝업 · 전시 · 공연 목록 화면) */
-export function kindHref(kind: FestivalKind): string {
-  return `/festivals?kind=${kind}`;
+/** 분야별 전체 보기 주소(문화생활 목록 화면을 그 칸으로 걸러서 엶) */
+export function genreHref(genre: FestivalGenre): string {
+  return `/festivals?genre=${genre}`;
 }
 
 export function pinStatus(festival: Pick<Festival, "months">, currentMonth: number): PinStatus {
@@ -96,7 +99,7 @@ function singlePin(f: Festival, status: PinStatus): FestivalPin {
     status,
     links: [
       { label: "자세히 보기", href: detailHref(f.id) },
-      { label: `${kindLabel(f.kind)} 목록에서 보기`, href: kindHref(f.kind) },
+      { label: `${genreLabel(f.genre)} 목록에서 보기`, href: genreHref(f.genre) },
     ],
   };
 }
@@ -127,7 +130,8 @@ function venuePin(items: { f: Festival; status: PinStatus }[]): FestivalPin {
     shape: "square",
     icon: count("performance") > 0 ? "theater" : "palette",
     status: BEST.find((s) => items.some((i) => i.status === s)) ?? "later",
-    links: kinds.map((k) => ({ label: `${kindLabel(k)} ${count(k)}곳 보기`, href: kindHref(k) })),
+    // 같은 공연장의 전시 중 일부는 「전통·역사」 등 다른 칸에 있어 개수는 적지 않고 칸 목록으로만 보냅니다.
+    links: kinds.map((k) => ({ label: `${genreLabel(KIND_GENRE[k])} 목록에서 보기`, href: genreHref(KIND_GENRE[k]) })),
   };
 }
 

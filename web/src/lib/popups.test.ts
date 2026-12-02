@@ -5,6 +5,7 @@ import { daysBetween, popupStatusText, upcomingPopups } from "./popups";
 const make = (id: string, start: string | null, end = ""): Festival => ({
   id,
   kind: start ? "popup" : "festival",
+  genre: start ? "popup" : "festival",
   icon: start ? "store" : "fish",
   name: id,
   region: "제주시",

@@ -9,8 +9,8 @@ import { FestivalPhoto } from "@/components/FestivalPhoto";
 import { LoadState } from "@/components/LoadState";
 import { useFestivalDetail } from "@/hooks/useFestivalDetail";
 import { DETAIL_TEXT } from "@/lib/brand";
-import { kindHref, osmHref } from "@/lib/festivalMap";
-import { isPoster, kindLabel, periodLabel, photoSource } from "@/lib/festivals";
+import { genreHref, osmHref } from "@/lib/festivalMap";
+import { genreLabel, isPoster, periodLabel, photoSource } from "@/lib/festivals";
 
 export default function FestivalDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -37,10 +37,10 @@ export default function FestivalDetailPage() {
     );
   }
 
-  const label = kindLabel(detail.kind);
+  const label = genreLabel(detail.genre);
   return (
     <article className="mx-auto max-w-3xl space-y-6 pt-2">
-      <Link href={kindHref(detail.kind)} className="text-sm font-semibold text-secondary">
+      <Link href={genreHref(detail.genre)} className="text-sm font-semibold text-secondary">
         ← {label} 목록
       </Link>
 

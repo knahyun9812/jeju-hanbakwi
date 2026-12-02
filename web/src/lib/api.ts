@@ -1,6 +1,6 @@
 // 서버(api)를 부르는 곳은 이 파일 하나입니다. 화면 · 훅은 fetch 를 직접 부르지 않고 여기 함수만 씁니다.
 // 서버 주소와 응답 모양은 docs/api.md 를 따릅니다.
-import type { Festival, FestivalIcon, FestivalKind, FestivalTag, PopupDates } from "./festivals";
+import { KIND_GENRE, type Festival, type FestivalGenre, type FestivalIcon, type FestivalKind, type FestivalTag, type PopupDates } from "./festivals";
 import type { Weather } from "./weather";
 
 /** 서버 주소. web/.env.local 의 NEXT_PUBLIC_API_URL (로컬은 http://localhost:8000) */
@@ -10,6 +10,7 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:800
 export type ApiFestival = {
   id: string;
   kind: FestivalKind;
+  genre?: FestivalGenre; // 예전 서버에는 없음 → kind 로 정함
   icon: FestivalIcon;
   name: string;
   region: Festival["region"];
@@ -33,6 +34,7 @@ export function toFestival(api: ApiFestival): Festival {
   return {
     id: api.id,
     kind: api.kind,
+    genre: api.genre ?? KIND_GENRE[api.kind],
     icon: api.icon,
     name: api.name,
     region: api.region,

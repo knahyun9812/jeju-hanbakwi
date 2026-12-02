@@ -2,8 +2,9 @@
 
 // 문화생활 목록 화면의 상태(분류 · 지역 · 검색어 · 달)를 한 곳에서 다룹니다.
 // 화면 파일은 이 훅이 돌려준 값만 그립니다. 자료는 useFestivals 가 서버(GET /festivals)에서 불러옵니다.
-// 처음 분야 · 언제 · 실내만은 주소의 ?kind= · ?when= · ?indoor=1 로 받습니다(홈의 "전시 전체 보기", "이번 주말 보기").
+// 처음 분야 · 언제 · 실내만은 주소의 ?genre= · ?when= · ?indoor=1 로 받습니다(홈의 "전시 전체 보기", "이번 주말 보기").
 import { useState } from "react";
+import { countByGenre } from "@/lib/culture";
 import { daysFor, whenLabel, type When } from "@/lib/when";
 import { useFestivals } from "./useFestivals";
 import { useJejuToday } from "./useJejuToday";
@@ -12,23 +13,23 @@ import {
   filterFestivals,
   monthOf,
   type FestivalFilter,
-  type FestivalKind,
+  type FestivalGenre,
   type FestivalRegion,
 } from "@/lib/festivals";
 
-const EMPTY: FestivalFilter = { kind: null, tag: null, region: "전체", keyword: "", month: null, when: null, indoorOnly: false };
+const EMPTY: FestivalFilter = { genre: null, tag: null, region: "전체", keyword: "", month: null, when: null, indoorOnly: false };
 
 /** 지금 거르는 조건에 맞는 분류 칸 이름(없으면 "전체") */
 function categoryLabel(filter: FestivalFilter): string {
-  return FESTIVAL_CATEGORIES.find((c) => c.kind === filter.kind && c.tag === filter.tag)?.label ?? "전체";
+  return FESTIVAL_CATEGORIES.find((c) => c.genre === filter.genre && c.tag === filter.tag)?.label ?? "전체";
 }
 
-type Initial = { kind?: FestivalKind | null; when?: When; indoorOnly?: boolean };
+type Initial = { genre?: FestivalGenre | null; when?: When; indoorOnly?: boolean };
 
 export function useFestivalExplorer(initial: Initial = {}) {
   const [filter, setFilter] = useState<FestivalFilter>({
     ...EMPTY,
-    kind: initial.kind ?? null,
+    genre: initial.genre ?? null,
     when: initial.when ?? null,
     indoorOnly: initial.indoorOnly ?? false,
   });
@@ -49,9 +50,11 @@ export function useFestivalExplorer(initial: Initial = {}) {
     /** 서버에서 받은 전체(특산품 줄이 축제 이름을 찾을 때 씀) */
     allFestivals: festivals,
     festivals: filterFestivals(festivals, filter, today),
+    /** 목차의 칸마다 개수(끝난 것 빼고). 날짜를 아직 모르면 null */
+    genreCounts: today === null ? null : countByGenre(festivals, today),
     setCategory: (label: string) => {
       const category = FESTIVAL_CATEGORIES.find((c) => c.label === label) ?? FESTIVAL_CATEGORIES[0];
-      setFilter((f) => ({ ...f, kind: category.kind, tag: category.tag }));
+      setFilter((f) => ({ ...f, genre: category.genre, tag: category.tag }));
     },
     setRegion: (region: FestivalRegion) => setFilter((f) => ({ ...f, region })),
     setKeyword: (keyword: string) => setFilter((f) => ({ ...f, keyword })),

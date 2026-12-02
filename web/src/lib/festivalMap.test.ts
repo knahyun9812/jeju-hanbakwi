@@ -5,6 +5,7 @@ import { countByStatus, detailHref, festivalPins, JEJU_BOUNDS, JEJU_MAX_BOUNDS, 
 const make = (id: string, months: number[], extra: Partial<Festival> = {}): Festival => ({
   id,
   kind: extra.dates ? "popup" : "festival",
+  genre: extra.dates ? "popup" : "festival",
   icon: "fish",
   name: id,
   region: "제주시",
@@ -43,7 +44,7 @@ describe("festivalPins", () => {
     expect(pin.period).toBe("12.5 ~ 12.25");
     expect(pin.shape).toBe("square");
     expect(pin.label).toBe("기간 한정 팝업");
-    expect(pin.links.map((l) => l.href)).toEqual(["/festivals/p", "/festivals?kind=popup"]); // 상세 먼저
+    expect(pin.links.map((l) => l.href)).toEqual(["/festivals/p", "/festivals?genre=popup"]); // 상세 먼저
     expect(pin.status).toBe("soon");
   });
   it("끝난 팝업은 지도에서 뺀다", () => {
@@ -62,7 +63,7 @@ describe("festivalPins", () => {
     expect(venue.period).toBe("전시 1 · 공연 2");
     expect(venue.icon).toBe("theater");
     expect(venue.status).toBe("now"); // 이번 달에 열리는 것이 하나라도 있으면
-    expect(venue.links.map((l) => l.href)).toEqual(["/festivals?kind=exhibition", "/festivals?kind=performance"]);
+    expect(venue.links.map((l) => l.href)).toEqual(["/festivals?genre=art", "/festivals?genre=music"]);
   });
   it("시기별 개수", () => {
     expect(countByStatus(festivalPins(sample, "2026-11-30"))).toEqual({ now: 1, soon: 1, later: 1 });

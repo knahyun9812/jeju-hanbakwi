@@ -12,10 +12,11 @@ export const BRAND = {
 // 제주 문화생활(전시 · 팝업 · 축제 · 공연) 화면 문구
 export const FESTIVAL_TEXT = {
   nav: "문화생활",
-  eyebrow: "제주 문화생활 · 전시 · 팝업 · 축제 · 공연",
-  title: "이번 주엔 어떤 문화생활로 제주 한 바퀴?",
-  description:
-    "미술관 전시와 무대 공연, 마을마다 이어 온 축제, 기간 한정 팝업까지. 제철 먹거리와 제주의 이야기를 만나 보세요.",
+  // 표지: 큰 영문 제목 + 한 줄. 잡지 표지처럼 짧게 둡니다.
+  coverTitle: "JEJU MOMENT",
+  coverSubtitle: "제주에서 보내는 특별한 순간",
+  description: "전시와 공연, 영화와 축제, 체험과 숲, 제주의 옛이야기까지. 지금 제주에서 열리는 문화생활을 아홉 갈래로 모았어요.",
+  indexHeading: "목차",
   /** 목록 제목: 분류("전시" 등)와 달을 고르면 그에 맞게 */
   listTitle: (category: string | null, month: number | null, when: string | null = null) => {
     const what = category ?? "문화생활";
@@ -32,6 +33,8 @@ export const FESTIVAL_TEXT = {
   mapSource: "읍면동 경계: 통계청 SGIS(공공누리 제1유형) · 가공 vuski/admdongkor(CC BY 4.0)",
   mapSourceUrl: "https://github.com/vuski/admdongkor",
   kindHeading: "분야별로 보기",
+  /** 그 분야에 모은 행사가 아직 하나도 없을 때(문화공간 등) */
+  genreNone: (label: string) => `아직 모아 둔 「${label}」 소식이 없어요. 새 소식이 생기면 여기에 채워 둘게요.`,
   kindEmpty: (label: string) => `지금 열려 있거나 곧 열리는 ${label}이(가) 없어요.`,
   loading: "문화생활 정보를 불러오는 중이에요...",
   loadError: "문화생활 정보를 불러오지 못했어요.",

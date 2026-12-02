@@ -8,7 +8,7 @@ import { FestivalMapView } from "./FestivalMapView";
 import { LoadState } from "./LoadState";
 import { useFestivals } from "@/hooks/useFestivals";
 import { useJejuToday } from "@/hooks/useJejuToday";
-import { countByKind } from "@/lib/culture";
+import { countPinShapes } from "@/lib/culture";
 import { countByStatus, festivalPins, type PinStatus } from "@/lib/festivalMap";
 import { monthOf } from "@/lib/festivals";
 import { FESTIVAL_TEXT } from "@/lib/brand";
@@ -25,7 +25,7 @@ export function FestivalMapSection() {
   const pins = festivalPins(festivals, today);
   const counts = countByStatus(pins);
   // 범례 숫자는 핀 수가 아니라 행사 수(전시 · 공연은 공연장 핀 하나에 여러 건이 묶여 있음)
-  const kinds = today === null ? null : countByKind(festivals, today);
+  const shapes = today === null ? null : countPinShapes(festivals, today);
 
   return (
     <section aria-label={FESTIVAL_TEXT.mapHeading} className="space-y-3">
@@ -51,16 +51,14 @@ export function FestivalMapSection() {
               <Fish size={10} strokeWidth={2.5} />
             </span>
             축제
-            {kinds && status === "ready" && <span className="text-muted">{kinds.festival}</span>}
+            {shapes && status === "ready" && <span className="text-muted">{shapes.yearly}</span>}
           </li>
           <li className="flex items-center gap-1.5">
             <span className="inline-flex h-4 w-4 items-center justify-center rounded-[4px] bg-ink text-white" aria-hidden="true">
               <Store size={10} strokeWidth={2.5} />
             </span>
             팝업 · 전시 · 공연
-            {kinds && status === "ready" && (
-              <span className="text-muted">{kinds.popup + kinds.exhibition + kinds.performance}</span>
-            )}
+            {shapes && status === "ready" && <span className="text-muted">{shapes.dated}</span>}
           </li>
         </ul>
       </div>

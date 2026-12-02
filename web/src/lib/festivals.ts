@@ -14,6 +14,43 @@ import { daysFor, isOnDay, type When } from "./when";
 /** 분야. 서버의 kind 와 같습니다(docs/api.md). */
 export type FestivalKind = "festival" | "popup" | "exhibition" | "performance" | "sport";
 
+/**
+ * "분야별로 보기"의 칸. 서버의 genre 와 같습니다(docs/api.md · api/services/genre.py).
+ * kind 는 "기간을 어떻게 읽는지"(해마다 · 한 번), genre 는 "무엇을 하러 가는지"입니다.
+ */
+export type FestivalGenre = "art" | "music" | "film" | "festival" | "hobby" | "space" | "nature" | "heritage" | "popup";
+
+/** 분야 아홉 칸(화면 글). 순서 = 버튼 순서. hint 는 칸 아래 작은 설명 */
+export const GENRES: { genre: FestivalGenre; label: string; hint: string }[] = [
+  { genre: "art", label: "전시·예술", hint: "미술관, 갤러리, 전시" },
+  { genre: "music", label: "공연·음악", hint: "콘서트, 연극, 버스킹" },
+  { genre: "film", label: "영화·영상", hint: "영화제, 독립영화" },
+  { genre: "festival", label: "축제·행사", hint: "지역축제, 플리마켓" },
+  { genre: "hobby", label: "체험·취미", hint: "원데이클래스, 공예" },
+  { genre: "space", label: "문화공간", hint: "서점, 복합문화공간" },
+  { genre: "nature", label: "자연·야외", hint: "숲, 요가, 생태체험" },
+  { genre: "heritage", label: "전통·역사", hint: "제주 향토문화, 역사" },
+  { genre: "popup", label: "팝업", hint: "기간 한정 팝업스토어" },
+];
+
+export function genreLabel(genre: FestivalGenre): string {
+  return GENRES.find((g) => g.genre === genre)?.label ?? "";
+}
+
+/** 예전 주소(?kind=exhibition)를 새 칸으로 옮길 때 씁니다. 서버의 KIND_GENRE 와 같습니다. */
+export const KIND_GENRE: Record<FestivalKind, FestivalGenre> = {
+  exhibition: "art",
+  performance: "music",
+  festival: "festival",
+  sport: "nature",
+  popup: "popup",
+};
+
+/** 주소의 ?genre=art 같은 글 → 칸(모르는 값이면 null) */
+export function parseGenre(value: string | null | undefined): FestivalGenre | null {
+  return GENRES.some((g) => g.genre === value) ? (value as FestivalGenre) : null;
+}
+
 export type FestivalTag = "팝업" | "전시" | "공연" | "꽃" | "바다" | "먹거리" | "전통문화" | "특산품";
 
 /** 기간. 날짜는 "2026-12-05" 처럼 적습니다(글자 그대로 크기 비교가 됩니다). */
@@ -62,6 +99,8 @@ export function photoSource(image: Pick<FestivalImage, "page">): string {
 export type Festival = {
   id: string;
   kind: FestivalKind;
+  /** 분야별로 보기 칸 */
+  genre: FestivalGenre;
   icon: FestivalIcon;
   name: string;
   region: "제주시" | "서귀포시";
@@ -112,19 +151,18 @@ export function kindLabel(kind: FestivalKind): string {
 }
 
 /**
- * 위쪽 분류 줄. 앞쪽은 분야(kind), 뒤쪽은 축제의 성격(tag)으로 거릅니다. 둘 다 null 이면 "전체".
- * label 이 곧 고른 칸을 알아보는 이름입니다.
+ * 위쪽 분류 줄. 앞쪽은 분야 아홉 칸(genre), 뒤쪽은 축제의 성격(tag)으로 거릅니다. 둘 다 null 이면 "전체".
+ * label 이 곧 고른 칸을 알아보는 이름입니다. (전통문화는 「전통·역사」 칸이 맡아서 태그 칸에서 뺐습니다)
  */
-export type FestivalCategory = { label: string; kind: FestivalKind | null; tag: FestivalTag | null };
+export type FestivalCategory = { label: string; genre: FestivalGenre | null; tag: FestivalTag | null };
 
 export const FESTIVAL_CATEGORIES: FestivalCategory[] = [
-  { label: "전체", kind: null, tag: null },
-  ...KIND_LABELS.map(({ kind, label }) => ({ label, kind, tag: null })),
-  { label: "꽃 축제", kind: null, tag: "꽃" },
-  { label: "바다", kind: null, tag: "바다" },
-  { label: "먹거리", kind: null, tag: "먹거리" },
-  { label: "전통문화", kind: null, tag: "전통문화" },
-  { label: "특산품", kind: null, tag: "특산품" },
+  { label: "전체", genre: null, tag: null },
+  ...GENRES.map(({ genre, label }) => ({ label, genre, tag: null })),
+  { label: "꽃 축제", genre: null, tag: "꽃" },
+  { label: "바다", genre: null, tag: "바다" },
+  { label: "먹거리", genre: null, tag: "먹거리" },
+  { label: "특산품", genre: null, tag: "특산품" },
 ];
 
 /** 주소의 ?kind=exhibition 같은 글 → 분야(모르는 값이면 null) */
@@ -229,7 +267,7 @@ export function monthsLabel(festival: Pick<Festival, "months">): string {
 }
 
 export type FestivalFilter = {
-  kind: FestivalKind | null; // null = 모든 분야
+  genre: FestivalGenre | null; // null = 모든 분야
   tag: FestivalTag | null;
   region: FestivalRegion;
   keyword: string;
@@ -253,7 +291,7 @@ export function filterFestivals(festivals: Festival[], filter: FestivalFilter, t
     .filter((f) => {
       if (today !== null && isEnded(f, today)) return false;
       if (!isShownNow(f, today)) return false; // 먼 스포츠 일정은 숨김
-      if (filter.kind && f.kind !== filter.kind) return false;
+      if (filter.genre && f.genre !== filter.genre) return false;
       if (filter.tag && !f.tags.includes(filter.tag)) return false;
       if (filter.region !== "전체" && f.region !== filter.region) return false;
       if (filter.month !== null && !isHeldIn(f, filter.month)) return false;
