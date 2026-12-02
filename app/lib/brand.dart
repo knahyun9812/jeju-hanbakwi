@@ -78,3 +78,13 @@ class WhenText {
   static const homeRainLink = '오늘 열린 실내 행사 보기';
   static const homeWeekendLink = '이번 주말 문화생활 보기';
 }
+
+/// 홈 지도 "내 위치" 문구(웹 brand.ts 의 LOCATION_TEXT 와 같음)
+class LocationText {
+  static const near = '내 위치 주변을 보여 드려요';
+  static const outside = '지금은 제주 밖에 계셔서 제주 전체를 보여 드려요';
+  static const denied = '위치 권한이 없어 제주 전체를 보여 드려요';
+  static const unavailable = '위치를 찾지 못해 제주 전체를 보여 드려요';
+  static const meButton = '내 위치';
+  static const allButton = '제주 전체';
+}

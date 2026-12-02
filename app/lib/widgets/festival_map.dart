@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../controllers/my_location_controller.dart';
 import '../logic/festival_map.dart';
 import '../logic/jeju_art.dart';
+import '../logic/my_location.dart';
 import '../theme.dart';
 import 'festival_icons.dart';
 import 'jeju_art_layer.dart';
+import 'my_location_widgets.dart';
 
 /// 핀 색: 이번 달 = 감귤, 다음 달 = 바다, 그 밖 = 회색 (웹 globals.css 의 .festival-pin--now 등과 같음)
 Color pinColor(PinStatus status) => switch (status) {
@@ -19,52 +22,112 @@ Color pinColor(PinStatus status) => switch (status) {
 /// 웹 components/FestivalMap.tsx 와 같은 핀: 모양은 축제 = 동그라미, 날짜가 정해진 팝업 · 전시 · 공연 = 둥근 네모.
 /// 색은 열리는 시기. 핀을 누르면 [onPin].
 /// 제주도 밖으로는 끌고 나갈 수 없고(가운데가 제주도 안), 처음 크기(제주도 전체)보다 더 축소되지 않습니다.
-class FestivalMap extends StatelessWidget {
-  const FestivalMap({super.key, required this.pins, required this.onPin});
+/// 처음엔 제주 전체로 그리고, 내 위치가 제주 안이면 그 주변으로 확대합니다(웹 MyLocationLayer 와 같음).
+class FestivalMap extends StatefulWidget {
+  const FestivalMap({super.key, required this.pins, required this.onPin, this.locator});
   final List<FestivalPin> pins;
   final ValueChanged<FestivalPin> onPin;
+
+  /// 위치를 얻는 방법(테스트에서 가짜를 넣음). 없으면 휴대폰 위치
+  final Locator? locator;
+
+  @override
+  State<FestivalMap> createState() => _FestivalMapState();
+}
+
+class _FestivalMapState extends State<FestivalMap> {
+  final _map = MapController();
+  late final _me = MyLocationController(locator: widget.locator);
+  bool _ready = false; // 지도가 화면에 그려졌는지(그 전엔 옮길 수 없음)
+  bool _started = false; // 첫 위치로 한 번 옮겼는지. 그 뒤엔 사용자가 옮긴 화면을 건드리지 않습니다.
+  double _fit = 9; // 제주 전체가 들어오는 확대 단계(화면 크기로 계산)
+
+  @override
+  void initState() {
+    super.initState();
+    _me.addListener(_onLocation);
+    _me.locate();
+  }
+
+  @override
+  void dispose() {
+    _me.dispose();
+    _map.dispose();
+    super.dispose();
+  }
+
+  void _onLocation() {
+    setState(() {});
+    _moveToStart();
+  }
+
+  void _moveToStart() {
+    if (_started || !_ready || _me.location == null) return;
+    _started = true;
+    if (_me.view case NearView(:final at, :final zoom)) _map.move(at, zoom);
+  }
+
+  Future<void> _goToMe() async {
+    final next = startView(await _me.locate());
+    if (!mounted) return;
+    if (next case NearView(:final at, :final zoom)) _map.move(at, zoom);
+  }
+
+  void _goToAll() => _map.move(jejuCenter, _fit);
 
   @override
   Widget build(BuildContext context) {
     const b = jejuIslandBounds;
+    final view = _me.view;
+    final message = startViewMessage(view);
     return LayoutBuilder(builder: (context, constraints) {
       // 화면 크기마다 "제주도 전체가 꼭 들어오는" 단계가 달라서 그때그때 계산합니다.
-      final fit = fitZoom(constraints.biggest);
-      return FlutterMap(
-        options: MapOptions(
-          initialCenter: jejuCenter,
-          initialZoom: fit,
-          minZoom: fit,
-          maxZoom: mapMaxZoom,
-          backgroundColor: AppColors.mapSea, // 그림 밖은 모두 바다 — 육지는 그리지 않습니다
-          cameraConstraint: CameraConstraint.containCenter(
-            bounds: LatLngBounds(LatLng(b.south, b.west), LatLng(b.north, b.east)),
+      _fit = fitZoom(constraints.biggest);
+      return Stack(children: [
+        FlutterMap(
+          mapController: _map,
+          options: MapOptions(
+            initialCenter: jejuCenter,
+            initialZoom: _fit,
+            minZoom: _fit,
+            maxZoom: mapMaxZoom,
+            backgroundColor: AppColors.mapSea, // 그림 밖은 모두 바다 — 육지는 그리지 않습니다
+            cameraConstraint: CameraConstraint.containCenter(
+              bounds: LatLngBounds(LatLng(b.south, b.west), LatLng(b.north, b.east)),
+            ),
+            onMapReady: () {
+              _ready = true;
+              _moveToStart();
+            },
+            // 돌리기는 끄고, 마우스 휠로 페이지를 내리다 지도가 확대되지 않게 휠 확대도 끕니다.
+            interactionOptions: const InteractionOptions(
+              flags: InteractiveFlag.all & ~InteractiveFlag.rotate & ~InteractiveFlag.scrollWheelZoom,
+            ),
           ),
-          // 돌리기는 끄고, 마우스 휠로 페이지를 내리다 지도가 확대되지 않게 휠 확대도 끕니다.
-          interactionOptions: const InteractionOptions(
-            flags: InteractiveFlag.all & ~InteractiveFlag.rotate & ~InteractiveFlag.scrollWheelZoom,
-          ),
-        ),
-        children: [
-          const JejuArtLayer(),
-          const _LabelLayer(),
-          MarkerLayer(
-            markers: [
-              // 목록 순서대로 그려서(later → soon → now) 이번 달 핀이 맨 위에 옵니다.
-              for (final pin in pins)
-                Marker(
-                  point: LatLng(pin.lat, pin.lng),
-                  width: 40,
-                  height: 40,
-                  child: GestureDetector(
-                    onTap: () => onPin(pin),
-                    child: Center(child: PinMark(pin: pin)),
+          children: [
+            const JejuArtLayer(),
+            const _LabelLayer(),
+            MarkerLayer(
+              markers: [
+                // 목록 순서대로 그려서(later → soon → now) 이번 달 핀이 맨 위에 옵니다.
+                for (final pin in widget.pins)
+                  Marker(
+                    point: LatLng(pin.lat, pin.lng),
+                    width: 40,
+                    height: 40,
+                    child: GestureDetector(
+                      onTap: () => widget.onPin(pin),
+                      child: Center(child: PinMark(pin: pin)),
+                    ),
                   ),
-                ),
-            ],
-          ),
-        ],
-      );
+                if (view case NearView(:final at)) Marker(point: at, width: 32, height: 32, child: const MyLocationDot()),
+              ],
+            ),
+          ],
+        ),
+        Positioned(top: 8, right: 8, child: MyLocationButtons(onMe: _goToMe, onAll: _goToAll)),
+        if (message != null) Positioned(left: 8, bottom: 8, child: MapMessage(message)),
+      ]);
     });
   }
 }

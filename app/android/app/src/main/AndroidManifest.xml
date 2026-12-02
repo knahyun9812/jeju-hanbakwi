@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- 서버(API)와 통신하려면 인터넷 권한이 필요합니다. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 홈 지도를 "내 위치 주변"에서 시작하려고. 동네 정도면 충분해서 대략적인 위치(COARSE)만 씁니다 -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="jeju_hanbakwi"
         android:name="${applicationName}"

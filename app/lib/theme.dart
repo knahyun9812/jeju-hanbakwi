@@ -20,6 +20,7 @@ class AppColors {
   static const mapLandTop = Color(0xFF92C875); // 한라산 둘레
   static const mapEdge = Color(0xFF7FB366); // 해안선
   static const mapMountain = Color(0xFF6F9B58); // 한라산 봉우리
+  static const mapMe = Color(0xFF2F80ED); // 지도 위 내 위치 파란 점
 }
 
 class AppRadius {

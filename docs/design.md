@@ -27,6 +27,7 @@
 | map-beach · map-edge | `#F7E8C3` · `#7FB366` | 섬 둘레 모래사장 · 해안선 |
 | map-land · map-land-high · map-land-top | `#C4E5A5` · `#ABD78C` · `#92C875` | 섬 낮은 곳 → 중산간 → 한라산 둘레(가운데로 갈수록 진하게) |
 | map-mountain | `#6F9B58` | 한라산 봉우리(눈 모자는 흰색) |
+| map-me | `#2F80ED` | 지도 위 "내 위치" 파란 점(둘레의 옅은 원 = 대략 이쯤). 웹 `.map-me` · 앱 `MyLocationDot` |
 
 홈 "제주 문화생활 지도"는 지도 타일 대신 **직접 그린 제주도 일러스트**를 씁니다(`JejuIllustration`, 좌표는 `lib/jejuArt.ts`). 제주도 밖으로는 끌고 나갈 수 없고, 제주도 전체가 보이는 크기에서 확대 · 축소만 됩니다. 시 이름표는 핀이 빽빽한 섬 위를 피해 바다에 둡니다.
 읍 · 면 경계는 흰 점선과 이름(한림읍 · 애월읍 …, 동이 모인 곳은 "제주시 동지역")으로 처음부터 보이고, 크게 확대하면(11단계 이상) 동 경계(가는 점선)와 동 이름 31곳이 나타납니다. 경계는 통계청 SGIS 행정동 경계를 가공한 vuski/admdongkor(CC BY 4.0)에서 `web/scripts/jeju_regions.py` 로 뽑았고, 지도 아래에 출처를 적습니다. 한라산 봉우리는 확대해도 크기가 같은 표시로 얹습니다. 앱(Flutter)도 같은 그림을 `widgets/jeju_art_layer.dart`(CustomPainter)로 그리고, 색은 `theme.dart` 의 `AppColors.map*`, 경계 자료는 같은 스크립트가 만든 `lib/logic/jeju_regions.dart` 를 씁니다.
