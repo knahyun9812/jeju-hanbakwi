@@ -41,14 +41,29 @@ void main() {
     expect(find.textContaining('곧 열리는 꽃 축제부터'), findsOneWidget);
   });
 
-  testWidgets('표지 JEJU MOMENT · 목차 아홉 칸: 누르면 그 분야, 행사가 없는 칸은 안내', (tester) async {
+  testWidgets('표지 → 어디로 · 무엇을 · 언제 → 지도 → 분야 아홉 칸(3 × 3): 누르면 그 분야, 행사가 없는 칸은 안내', (tester) async {
     await openFestivalsTab(tester, FakeApi(festivals: [show, canola]));
     expect(find.text('JEJU'), findsOneWidget);
     expect(find.text('MOMENT'), findsOneWidget);
     expect(find.text(FestivalText.coverSubtitle), findsOneWidget);
-    expect(find.text('09'), findsOneWidget); // 01 ~ 09
-    expect(find.text('원데이클래스, 공예'), findsOneWidget);
+    // 위에서 아래로: 표지 → 조건(어디로) → 지도 → 분야별로 보기(아홉 칸) → 목록
+    double top(Finder f) => tester.getTopLeft(f).dy;
+    final order = [
+      find.text('MOMENT'),
+      find.text('어디로'),
+      find.text(FestivalText.mapHeading),
+      find.text(FestivalText.kindHeading),
+      find.textContaining('곧 열리는 문화생활부터'),
+    ];
+    for (var i = 1; i < order.length; i++) {
+      expect(top(order[i]), greaterThan(top(order[i - 1])));
+    }
+    // 아홉 칸은 세 칸씩 세 줄
+    expect(top(find.text('전시·예술')), top(find.text('영화·영상')));
+    expect(top(find.text('축제·행사')), greaterThan(top(find.text('전시·예술'))));
 
+    await tester.ensureVisible(find.text('전시·예술'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('전시·예술'));
     await tester.pumpAndSettle();
     expect(find.textContaining('곧 열리는 전시·예술부터'), findsOneWidget);
@@ -58,6 +73,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('유채꽃축제'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('문화공간'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('문화공간'));
     await tester.pumpAndSettle();
     expect(find.text(FestivalText.genreNone('문화공간')), findsOneWidget);

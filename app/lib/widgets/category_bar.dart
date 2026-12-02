@@ -4,7 +4,7 @@ import '../logic/festivals.dart';
 import '../theme.dart';
 
 /// 문화생활 분류 줄(가로로 밀기): 「전체」와 축제의 성격(꽃 · 바다 · 먹거리 · 특산품). 고른 칸은 아래 밑줄.
-/// 분야 아홉 칸(전시·예술 …)은 표지 아래 목차(GenreIndex)가 맡아서 여기서는 뺍니다.
+/// 분야 아홉 칸(전시·예술 …)은 분야 아홉 칸 버튼(widgets/genre_grid.dart)이 맡아서 여기서는 뺍니다.
 /// 웹 components/FestivalCategoryBar.tsx · IconCategoryBar.tsx 와 같은 모양입니다.
 class CategoryBar extends StatelessWidget {
   const CategoryBar({super.key, required this.selected, required this.onSelect});

@@ -125,3 +125,27 @@ class RainNotice extends StatelessWidget {
     );
   }
 }
+
+/// 조건 줄 아래 "오늘 날씨" 한 줄: "오늘 제주시 맑음 8° ~ 12°". 비 소식은 RainNotice 가 따로 알려 줍니다.
+/// 날씨를 못 받았으면 아무것도 그리지 않습니다. (웹 components/WeatherLine.tsx)
+class WeatherLine extends StatelessWidget {
+  const WeatherLine({super.key, required this.weather, required this.today});
+  final Weather? weather;
+  final String today;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = weather;
+    final summary = w == null ? null : todaySummary(w, today);
+    if (summary == null) return const SizedBox.shrink();
+    final rainy = w!.rainyToday;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(children: [
+        Icon(rainy ? Icons.umbrella : Icons.wb_sunny, size: 18, color: rainy ? AppColors.secondary : AppColors.primary),
+        const SizedBox(width: 8),
+        Expanded(child: Text('오늘 $summary', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+      ]),
+    );
+  }
+}

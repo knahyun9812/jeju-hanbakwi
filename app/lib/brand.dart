@@ -17,7 +17,6 @@ class FestivalText {
   static const coverTitle = 'JEJU MOMENT';
   static const coverSubtitle = '제주에서 보내는 특별한 순간';
   static const description = '전시와 공연, 영화와 축제, 체험과 숲, 제주의 옛이야기까지. 지금 제주에서 열리는 문화생활을 아홉 갈래로 모았어요.';
-  static const indexHeading = '목차';
 
   /// 목록 제목: 분류("전시" 등)와 달 · 날짜를 고르면 그에 맞게
   static String listTitle(String? category, int? month, String? when) {

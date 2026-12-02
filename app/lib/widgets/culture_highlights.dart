@@ -6,6 +6,7 @@ import '../logic/festivals.dart';
 import '../models/festival.dart';
 import '../theme.dart';
 import 'festival_icons.dart';
+import 'genre_grid.dart';
 
 /// 홈 지도 바로 아래 "분야별로 보기": 전시·예술 ~ 팝업 아홉 버튼(3 × 3) → 고른 분야에서 지금 열린 · 곧 열릴 것 6개
 /// → "전시·예술 23곳 전체 보기"(문화생활 탭을 그 분야로). 웹 components/CultureHighlights.tsx 와 같습니다.
@@ -37,18 +38,8 @@ class _CultureHighlightsState extends State<CultureHighlights> {
       children: [
         const Text(FestivalText.kindHeading, style: TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 12),
-        // 아홉 버튼을 세 줄로(3 × 3). 누르면 아래 목록이 그 분야로 바뀝니다.
-        for (var row = 0; row < genres.length; row += 3) ...[
-          if (row > 0) const SizedBox(height: 6),
-          Row(
-            children: [
-              for (final g in genres.skip(row).take(3)) ...[
-                if (g != genres[row]) const SizedBox(width: 6),
-                Expanded(child: _genreButton(g.genre, g.label, counts[g.genre] ?? 0)),
-              ],
-            ],
-          ),
-        ],
+        // 아홉 버튼(3 × 3, widgets/genre_grid.dart). 누르면 아래 목록이 그 분야로 바뀝니다.
+        GenreGrid(counts: counts, selected: _genre, onSelect: (g) => setState(() => _genre = g)),
         const SizedBox(height: 12),
         if (items.isEmpty)
           Card(
@@ -68,36 +59,6 @@ class _CultureHighlightsState extends State<CultureHighlights> {
                 style: const TextStyle(color: AppColors.secondary, decoration: TextDecoration.underline)),
           ),
       ],
-    );
-  }
-
-  Widget _genreButton(FestivalGenre genre, String label, int count) {
-    final active = genre == _genre;
-    final fg = active ? Colors.white : AppColors.ink;
-    return Semantics(
-      button: true,
-      selected: active,
-      child: Material(
-        color: active ? AppColors.ink : AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          side: BorderSide(color: active ? AppColors.ink : AppColors.line),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          onTap: () => setState(() => _genre = genre),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Column(children: [
-              Icon(genreIcon(genre), size: 22, color: fg),
-              const SizedBox(height: 4),
-              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg)),
-              Text('$count',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: active ? Colors.white70 : AppColors.muted)),
-            ]),
-          ),
-        ),
-      ),
     );
   }
 

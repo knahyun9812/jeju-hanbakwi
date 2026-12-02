@@ -9,14 +9,16 @@ import '../models/festival.dart';
 import '../theme.dart';
 import '../widgets/category_bar.dart';
 import '../widgets/festival_card.dart';
-import '../widgets/genre_index.dart';
+import '../widgets/culture_map.dart';
+import '../widgets/genre_grid.dart';
 import '../widgets/info_site_links.dart';
 import '../widgets/search_panel.dart';
 import '../widgets/state_views.dart';
 import '../widgets/when_bar.dart';
 import 'festival_detail_screen.dart';
 
-/// 제주 문화생활 탭: 표지(JEJU MOMENT) → 목차(분야 아홉 칸) → 세 칸 검색판 → 언제 갈까요 · 비 소식 → 성격 줄(꽃 · 바다 …) → 카드 목록(곧 열리는 순) → 특산품 → 정보 사이트.
+/// 제주 문화생활 탭: 표지(JEJU MOMENT) → 어디로 · 무엇을 · 언제 + 날씨 → 지도(고른 조건대로 핀) → 분야 아홉 칸(3 × 3)
+/// → 성격 줄(꽃 · 바다 …) → 카드 목록(곧 열리는 순) → 특산품 → 정보 사이트.
 /// 웹 app/festivals/page.tsx 와 같은 순서입니다. 홈에서 "전시 전체 보기" 등을 누르면 그 조건으로 열립니다.
 class FestivalsScreen extends StatefulWidget {
   const FestivalsScreen({super.key});
@@ -77,15 +79,6 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
                     children: [
                       const _Cover(),
                       const SizedBox(height: 24),
-                      const Text(FestivalText.indexHeading,
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 3.6, color: AppColors.muted)),
-                      const SizedBox(height: 8),
-                      GenreIndex(
-                        counts: store.status == LoadStatus.ready ? explorer.genreCounts : null,
-                        selected: explorer.category,
-                        onSelect: explorer.setCategory,
-                      ),
-                      const SizedBox(height: 24),
                       SearchPanel(
                         region: filter.region,
                         keyword: filter.keyword,
@@ -104,6 +97,7 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
                         onIndoorOnly: explorer.setIndoorOnly,
                       ),
                       const SizedBox(height: 12),
+                      WeatherLine(weather: store.weather, today: today),
                       // 고른 날(언제든이면 오늘)에 비 소식이 있으면 실내만 보기를 권합니다.
                       RainNotice(
                         weather: store.weather,
@@ -111,7 +105,26 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
                         indoorOnly: filter.indoorOnly,
                         onIndoorOnly: explorer.setIndoorOnly,
                       ),
+                      const SizedBox(height: 24),
+                      // 지도: 위에서 고른 어디로 · 무엇을 · 언제 · 분야에 맞는 것만 핀으로
+                      if (store.status == LoadStatus.ready) ...[
+                        CultureMap(
+                          festivals: festivals,
+                          today: today,
+                          onDetail: (id) => FestivalDetailScreen.open(context, id),
+                          onGenre: (genre) => explorer.setCategory(genre == null ? '전체' : genreLabel(genre)),
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                      // 분야 아홉 칸(3 × 3): 누르면 지도와 아래 목록이 그 분야로, 한 번 더 누르면 전체로
+                      const Text(FestivalText.kindHeading, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 12),
+                      GenreGrid(
+                        counts: store.status == LoadStatus.ready ? explorer.genreCounts : null,
+                        selected: filter.genre,
+                        onSelect: (g) => explorer.setCategory(g == filter.genre ? '전체' : genreLabel(g)),
+                      ),
+                      const SizedBox(height: 16),
                       CategoryBar(selected: explorer.category, onSelect: explorer.setCategory),
                       const SizedBox(height: 16),
                       Text.rich(
