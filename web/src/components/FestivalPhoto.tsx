@@ -10,14 +10,14 @@ function Fallback({ festival }: { festival: Festival }) {
   const { tags } = festival;
   // 팝업 = 틸 + 감귤, 전시 = 모래 + 틸, 바다 = 틸, 공연 = 차콜 바탕 + 주황, 그 밖 = 오렌지·모래
   const tone = tags.includes("전시")
-    ? "from-sand to-secondary/25 text-secondary"
+    ? "from-sky to-secondary/25 text-secondary"
     : tags.includes("팝업")
     ? "from-secondary/35 to-primary/20 text-secondary"
     : tags.includes("바다")
       ? "from-secondary/25 to-secondary/5 text-secondary"
       : tags.includes("공연")
-        ? "from-ink/80 to-primary/60 text-sand"
-        : "from-primary/25 to-sand text-primary";
+        ? "from-ink/80 to-primary/60 text-sky"
+        : "from-primary/25 to-sky text-primary";
   const Icon = FESTIVAL_ICONS[festival.icon];
   return (
     <div className={`flex h-full w-full items-center justify-center bg-linear-to-br ${tone}`}>
@@ -32,7 +32,7 @@ export function FestivalPhoto({ festival }: { festival: Festival }) {
   // 세로 포스터는 4:3 칸에 자르면 글자가 잘려서, 모래색 바탕 위에 통째로(contain) 놓습니다.
   const poster = isPoster(festival);
   return (
-    <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-sand">
+    <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-sky">
       {image && !failed ? (
         // unoptimized: 사진 서버(Wikimedia · 제주도청)의 작은 판을 그대로 받습니다. Vercel 이 다시 줄이지 않아 설정이 단순합니다.
         <Image

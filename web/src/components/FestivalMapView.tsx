@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 export const FestivalMapView = dynamic(() => import("./FestivalMap"), {
   ssr: false,
   loading: () => (
-    <div role="status" className="flex h-full items-center justify-center rounded-card bg-sand text-sm text-muted">
+    <div role="status" className="flex h-full items-center justify-center rounded-card bg-sky text-sm text-muted">
       지도를 불러오는 중이에요...
     </div>
   ),

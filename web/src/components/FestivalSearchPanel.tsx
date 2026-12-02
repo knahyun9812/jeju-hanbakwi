@@ -14,7 +14,7 @@ type Props = {
 };
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
-const cell = "flex min-w-0 flex-1 flex-col gap-0.5 px-5 py-2.5 md:rounded-pill md:hover:bg-sand";
+const cell = "flex min-w-0 flex-1 flex-col gap-0.5 px-5 py-2.5 md:rounded-pill md:hover:bg-sky";
 const label = "flex items-center gap-1 text-xs font-bold";
 
 export function FestivalSearchPanel(props: Props) {

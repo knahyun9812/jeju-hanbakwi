@@ -14,7 +14,7 @@ import { startView, startViewMessage } from "@/lib/myLocation";
 // 파란 점(globals.css 의 .map-me)
 const ME_ICON = L.divIcon({ className: "", html: '<div class="map-me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
 
-const BUTTON = "rounded-pill border border-line bg-surface px-3 py-1.5 text-xs font-bold text-ink shadow-sm hover:bg-sand";
+const BUTTON = "rounded-pill border border-line bg-surface px-3 py-1.5 text-xs font-bold text-ink shadow-sm hover:bg-sky";
 
 export function MyLocationLayer() {
   const map = useMap();
