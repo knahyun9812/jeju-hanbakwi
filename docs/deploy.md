@@ -142,6 +142,7 @@ python -m tools.check_live --api https://<서버 주소>
 | Vercel 빌드가 "No framework detected" 또는 엉뚱한 것을 빌드 | Root Directory 를 안 정함 | 프로젝트 Settings → General → Root Directory |
 | 웹에서 "서버에 연결할 수 없어요" | `NEXT_PUBLIC_API_URL` 이 비었거나, 서버의 `ALLOWED_ORIGINS` 에 웹 주소가 없음 | 값을 넣고 **다시 배포** |
 | 서버 로그에 `Invalid API key` | `SUPABASE_SERVICE_ROLE_KEY` 값이 틀림 (Reveal 없이 복사해 `••••` 가 들어감 · 따옴표 · 다른 프로젝트 키 · anon 키) | Supabase API Keys 의 service_role 을 Reveal → Copy 로 다시 넣고 **다시 배포** |
+| 마이그레이션으로 칸을 더했는데 서버 응답에 그 칸이 `null` | Supabase(PostgREST)가 표 모양을 아직 다시 읽지 않음 | SQL Editor 에서 `notify pgrst, 'reload schema';` 실행 |
 | Vercel 의 Redeploy 가 이메일 확인 코드를 요구 | 계정 보안 확인 | 코드를 넣거나, 브랜치에 커밋을 푸시해 자동 배포 |
 | `/status` 의 `database` 가 `error` | Supabase 주소·비밀 키가 틀렸거나 SQL 을 실행하지 않음 | 1단계 다시 |
 | `/status` 의 `spots` 가 0 | 데이터를 넣지 않음 | `python -m tools.sync_spots --sample` |
