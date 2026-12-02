@@ -56,7 +56,7 @@ void main() {
   });
 
   test('시기별 개수 · 지도 주소', () {
-    expect(countByStatus(festivalPins(sample, '2026-11-30')), {PinStatus.now: 1, PinStatus.soon: 1, PinStatus.later: 1});
+    expect(countByStatus(festivalPins(sample, '2026-11-30')), {PinStatus.now: 1, PinStatus.soon: 1, PinStatus.later: 1, PinStatus.always: 0});
     expect(osmUrl(33.5, 126.53), 'https://www.openstreetmap.org/?mlat=33.5&mlon=126.53#map=17/33.5/126.53');
   });
 
@@ -67,8 +67,12 @@ void main() {
     expect(venueName(['가 나', '다 라']), '가 나');
   });
 
-  test('문화공간은 지도에 올리지 않는다', () {
+  test('문화공간도 지도에: 늘 열린 곳 색(always) · 「문화공간」 표시 · 상시 운영, 행사 핀보다 아래에', () {
     final book = make('book', [for (var m = 1; m <= 12; m++) m], kind: FestivalKind.space);
-    expect(festivalPins([book], '2026-12-02'), isEmpty);
+    final show = make('show', [12], kind: FestivalKind.exhibition, dates: const DateRange('2026-12-01', '2026-12-20'));
+    final pins = festivalPins([show, book], '2026-12-02');
+    expect(pins.first.id, 'book'); // 맨 아래(먼저 그림)
+    expect([pins.first.status, pins.first.label, pins.first.period], [PinStatus.always, '문화공간', '상시 운영']);
+    expect(countByStatus(pins), {PinStatus.now: 1, PinStatus.soon: 0, PinStatus.later: 0, PinStatus.always: 1});
   });
 }

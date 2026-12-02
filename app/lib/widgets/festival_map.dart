@@ -16,6 +16,7 @@ Color pinColor(PinStatus status) => switch (status) {
       PinStatus.now => AppColors.primary,
       PinStatus.soon => AppColors.secondary,
       PinStatus.later => AppColors.muted,
+      PinStatus.always => AppColors.ink, // 늘 열린 문화공간: 시기 색과 섞이지 않게 먹색
     };
 
 /// 제주 문화생활 지도 — 지도 타일 대신 직접 그린 제주도 그림(JejuArtLayer) 위에 핀을 꽂습니다.

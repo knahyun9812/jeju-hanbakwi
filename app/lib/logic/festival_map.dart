@@ -1,10 +1,10 @@
-// 홈의 "제주 문화생활 지도"에 쓰는 계산. 지도 그리기(flutter_map)와 떼어 두어 화면 없이 테스트합니다.
+// "제주 문화생활 지도"(홈 · 문화생활 탭)에 쓰는 계산. 지도 그리기(flutter_map)와 떼어 두어 화면 없이 테스트합니다.
 // 웹 web/src/lib/festivalMap.ts 와 같은 규칙입니다.
 import '../models/festival.dart';
 import 'festivals.dart';
 
-/// 핀 색을 정하는 시기: 이번 달 · 다음 달 · 그 뒤
-enum PinStatus { now, soon, later }
+/// 핀 색을 정하는 시기: 이번 달 · 다음 달 · 그 뒤, 그리고 늘 열린 문화공간(서점 · 도서관 …)
+enum PinStatus { now, soon, later, always }
 
 /// 핀 말풍선의 이동 버튼: 상세(festivalId) 또는 분야 목록(genre) 중 하나
 class PinLink {
@@ -46,6 +46,8 @@ class FestivalPin {
 String osmUrl(double lat, double lng) => 'https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=17/$lat/$lng';
 
 PinStatus pinStatus(Festival f, int currentMonth) {
+  // 문화공간은 1 ~ 12월 모두 열려 "이번 달"로 셈하면 행사와 섞이므로 따로 색을 둡니다.
+  if (f.kind == FestivalKind.space) return PinStatus.always;
   final left = monthsUntil(f, currentMonth);
   if (left == 0) return PinStatus.now;
   if (left == 1) return PinStatus.soon;
@@ -63,7 +65,7 @@ FestivalPin _singlePin(Festival f, PinStatus status) => FestivalPin(
       lat: f.lat,
       lng: f.lng,
       period: periodLabel(f),
-      label: f.kind == FestivalKind.popup ? '기간 한정 팝업' : null,
+      label: switch (f.kind) { FestivalKind.popup => '기간 한정 팝업', FestivalKind.space => '문화공간', _ => null },
       square: isDated(f),
       icon: f.icon,
       status: status,
@@ -112,14 +114,12 @@ FestivalPin _venuePin(List<(Festival, PinStatus)> items) {
 }
 
 /// 문화생활 목록 → 지도 핀 목록. 끝난 것 · 먼 스포츠는 뺍니다.
-/// 겹칠 때 이번 달 핀이 맨 위에 오도록 later → soon → now 순으로 돌려줍니다(뒤에 그린 것이 위).
+/// 겹칠 때 이번 달 핀이 맨 위에 오도록 always(문화공간) → later → soon → now 순으로 돌려줍니다(뒤에 그린 것이 위).
 List<FestivalPin> festivalPins(List<Festival> festivals, String today) {
   final pins = <FestivalPin>[];
   final venues = <String, List<(Festival, PinStatus)>>{};
   for (final f in festivals) {
     if (isEnded(f, today) || !isShownNow(f, today)) continue;
-    // 문화공간(서점 · 도서관 …)은 "언제 열리는지" 색으로 나눌 수 없고 수가 많아, 지도 대신 목록 · 목차에서 보여 줍니다.
-    if (f.kind == FestivalKind.space) continue;
     final status = pinStatus(f, monthOf(today));
     if (_venueKinds.contains(f.kind)) {
       venues.putIfAbsent('${f.lat},${f.lng}', () => []).add((f, status));
@@ -130,7 +130,7 @@ List<FestivalPin> festivalPins(List<Festival> festivals, String today) {
   for (final items in venues.values) {
     pins.add(_venuePin(items));
   }
-  const drawOrder = {PinStatus.later: 0, PinStatus.soon: 1, PinStatus.now: 2};
+  const drawOrder = {PinStatus.always: 0, PinStatus.later: 1, PinStatus.soon: 2, PinStatus.now: 3};
   final order = {for (var i = 0; i < pins.length; i++) pins[i].id: i};
   pins.sort((a, b) {
     final diff = drawOrder[a.status]! - drawOrder[b.status]!;

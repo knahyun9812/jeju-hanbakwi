@@ -19,7 +19,7 @@ class CultureMap extends StatelessWidget {
   final ValueChanged<String> onDetail;
   final ValueChanged<FestivalGenre?> onGenre;
 
-  static const _legend = [(PinStatus.now, '이번 달'), (PinStatus.soon, '다음 달'), (PinStatus.later, '그 밖의 달')];
+  static const _legend = [(PinStatus.now, '이번 달'), (PinStatus.soon, '다음 달'), (PinStatus.later, '그 밖의 달'), (PinStatus.always, '문화공간(상시)')];
 
   @override
   Widget build(BuildContext context) {
