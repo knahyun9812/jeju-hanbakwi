@@ -4,7 +4,7 @@ import 'api/api_client.dart';
 import 'app_scope.dart';
 import 'brand.dart';
 import 'controllers/culture_store.dart';
-import 'screens/home_shell.dart';
+import 'screens/festivals_screen.dart';
 import 'theme.dart';
 
 /// 앱의 뿌리. api 와 오늘 날짜를 밖에서 받으므로 테스트에서 가짜 서버 · 고정 날짜를 넣을 수 있습니다.
@@ -38,7 +38,8 @@ class _JejuAppState extends State<JejuApp> {
         title: Brand.name,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        home: const HomeShell(),
+        // 탭 없이 첫 화면 하나(문화생활). 항목을 누를 때만 상세 화면을 위에 엽니다.
+        home: const FestivalsScreen(),
       ),
     );
   }

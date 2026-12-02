@@ -19,7 +19,7 @@ class FestivalDetailScreen extends StatefulWidget {
   const FestivalDetailScreen({super.key, required this.id});
   final String id;
 
-  /// 어디서든 상세로 갈 때 이 함수 하나만 씁니다(카드 · 홈 분야별 목록 · 지도 핀).
+  /// 어디서든 상세로 갈 때 이 함수 하나만 씁니다(카드 · 지도 핀).
   static Future<void> open(BuildContext context, String id) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FestivalDetailScreen(id: id)));
 
@@ -42,7 +42,7 @@ class _FestivalDetailScreenState extends State<FestivalDetailScreen> {
     super.dispose();
   }
 
-  /// "← 전시·예술 목록": 상세를 닫고 문화생활 탭을 그 분야로 엽니다.
+  /// "← 전시·예술 목록": 상세를 닫고 첫 화면을 그 분야로 거릅니다.
   void _backToList(FestivalGenre? genre) {
     AppScope.of(context).shell.goFestivals(genre: genre);
     Navigator.of(context).popUntil((route) => route.isFirst);
@@ -63,7 +63,7 @@ class _FestivalDetailScreenState extends State<FestivalDetailScreen> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Text(DetailText.notFound, style: TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 12),
-                  TextButton(onPressed: () => _backToList(null), child: const Text('← 문화생활 목록')),
+                  TextButton(onPressed: () => _backToList(null), child: const Text('← 처음 화면으로')),
                 ]),
               ),
             DetailStatus.ready => _body(c),

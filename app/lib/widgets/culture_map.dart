@@ -10,7 +10,7 @@ import 'festival_map.dart';
 import 'open_link.dart';
 
 /// "제주 문화생활 지도": 제목 · 범례(색 = 시기, 모양 = 축제/날짜가 정해진 것) → 지도 → 출처 안내.
-/// 어떤 행사를 핀으로 올릴지는 부르는 쪽이 정합니다(홈은 전체, 문화생활 탭은 어디로 · 무엇을 · 언제로 거른 것).
+/// 어떤 행사를 핀으로 올릴지는 부르는 쪽이 정합니다(첫 화면은 어디로 · 무엇을 · 언제로 거른 것).
 /// 핀을 누르면 말풍선(상세 · 목록으로)이 올라옵니다. (웹 components/CultureMap.tsx)
 class CultureMap extends StatelessWidget {
   const CultureMap({super.key, required this.festivals, required this.today, required this.onDetail, required this.onGenre});

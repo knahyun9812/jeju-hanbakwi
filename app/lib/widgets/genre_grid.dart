@@ -6,7 +6,7 @@ import '../theme.dart';
 import 'festival_icons.dart';
 
 /// 분야 아홉 칸 버튼(3 × 3): 전시·예술 ~ 팝업. 아이콘 · 이름 · 개수를 보여 주고, 누르면 그 분야를 고릅니다.
-/// 홈 "분야별로 보기"와 문화생활 탭이 함께 씁니다. 고른 값은 받은 그대로 그리고, 바뀌면 알려 주기만 합니다.
+/// 첫 화면 "분야별로 보기"에 씁니다. 고른 값은 받은 그대로 그리고, 바뀌면 알려 주기만 합니다.
 /// (웹 components/GenreGrid.tsx)
 class GenreGrid extends StatelessWidget {
   const GenreGrid({super.key, required this.counts, required this.selected, required this.onSelect});

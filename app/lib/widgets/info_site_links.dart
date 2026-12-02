@@ -8,7 +8,7 @@ import '../theme.dart';
 import 'open_link.dart';
 
 /// "더 많은 축제 · 행사 · 전시 정보" — 공식 사이트로 가는 링크 카드(바깥 브라우저로 열림).
-/// 홈과 문화생활 목록 아래에서 함께 씁니다. (웹 components/InfoSiteLinks.tsx)
+/// 첫 화면 아래쪽(목록 · 특산품 다음)에 둡니다. (웹 components/InfoSiteLinks.tsx)
 class InfoSiteLinks extends StatelessWidget {
   const InfoSiteLinks({super.key});
 

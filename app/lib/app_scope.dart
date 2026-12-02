@@ -5,7 +5,7 @@ import 'controllers/culture_store.dart';
 import 'logic/when.dart';
 import 'models/festival.dart';
 
-/// 홈에서 문화생활 탭으로 "이 조건으로 보여 줘" 하고 전달하는 요청(웹의 /festivals?genre=…&when=…&indoor=1).
+/// 상세 화면에서 첫 화면으로 "이 조건으로 보여 줘" 하고 전달하는 요청(웹의 /?genre=…).
 /// 같은 조건을 두 번 보내도 새 요청으로 보이도록 객체 자체를 비교합니다.
 class FestivalsRequest {
   final FestivalGenre? genre;
@@ -15,23 +15,14 @@ class FestivalsRequest {
   const FestivalsRequest({this.genre, this.when, this.indoorOnly = false, this.keyword = ''});
 }
 
-/// 탭 이동과 탭 사이 전달을 맡는 작은 컨트롤러.
+/// 화면 사이 전달을 맡는 작은 컨트롤러. 탭은 없고(첫 화면 하나), 상세의 「← 전시·예술 목록」처럼
+/// 다른 화면이 첫 화면의 조건을 바꾸고 싶을 때만 씁니다.
 class ShellController extends ChangeNotifier {
-  static const homeTab = 0;
-  static const festivalsTab = 1;
-
-  int tab = homeTab;
   FestivalsRequest? festivalsRequest;
 
-  void goTab(int index) {
-    tab = index;
-    notifyListeners();
-  }
-
-  /// 문화생활 탭을 주어진 조건으로 엽니다(홈의 "전시 전체 보기", "이번 주말 보기" 등).
+  /// 첫 화면을 주어진 조건으로 다시 거릅니다.
   void goFestivals({FestivalGenre? genre, When when, bool indoorOnly = false, String keyword = ''}) {
     festivalsRequest = FestivalsRequest(genre: genre, when: when, indoorOnly: indoorOnly, keyword: keyword);
-    tab = festivalsTab;
     notifyListeners();
   }
 }

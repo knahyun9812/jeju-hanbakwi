@@ -8,7 +8,7 @@ import 'safe_notifier.dart';
 
 enum LoadStatus { loading, error, ready }
 
-/// 홈과 문화생활 탭이 함께 쓰는 자료: 문화생활 전체 목록 · 날씨 · 오늘 날짜.
+/// 첫 화면과 상세가 함께 쓰는 자료: 문화생활 전체 목록 · 날씨 · 오늘 날짜.
 /// 웹은 화면마다 따로 불러오지만, 앱은 두 탭이 동시에 떠 있어서 한 번만 불러와 나눠 씁니다.
 class CultureStore extends ChangeNotifier with SafeNotifier {
   CultureStore({required this.api, String Function()? clock}) : _clock = clock ?? (() => jejuToday(DateTime.now()));

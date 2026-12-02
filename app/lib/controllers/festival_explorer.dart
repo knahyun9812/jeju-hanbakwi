@@ -36,7 +36,7 @@ class FestivalExplorer extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 홈에서 보낸 요청(분야 · 언제 · 실내만 · 검색어)으로 처음부터 다시 거릅니다(웹의 주소 ?genre=…).
+  /// 상세에서 보낸 요청(분야 · 언제 · 실내만 · 검색어)으로 처음부터 다시 거릅니다(웹의 주소 ?genre=…).
   void apply(FestivalsRequest request) => _set(FestivalFilter(
         genre: request.genre,
         when: request.when,

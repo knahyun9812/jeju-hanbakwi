@@ -4,15 +4,11 @@
 class Brand {
   static const name = '제주 한 바퀴';
   static const tagline = '나만의 제주 여행 길잡이';
-  static const description = '전시 · 팝업 · 축제 · 공연을 지도에서 한눈에 찾아보세요.';
-  static const greeting = '제주에서 문화생활, 어디서 시작할까요?';
-  // 웹의 검색창은 아직 아무 데도 가지 않지만, 앱에서는 검색어를 들고 문화생활 탭으로 갑니다.
-  static const searchHint = '전시 · 공연 · 축제 이름을 검색해 보세요';
+  static const description = '전시 · 공연 · 축제 · 팝업 · 문화공간을 지도에서 한눈에 찾아보세요.';
 }
 
 /// 제주 문화생활(전시 · 팝업 · 축제 · 공연) 화면 문구
 class FestivalText {
-  static const nav = '문화생활';
   // 표지: 큰 영문 제목 + 한 줄. 잡지 표지처럼 짧게 둡니다(웹 brand.ts 와 같음).
   static const coverTitle = 'JEJU MOMENT';
   static const coverSubtitle = '제주에서 보내는 특별한 순간';
@@ -39,13 +35,10 @@ class FestivalText {
   static const kindHeading = '분야별로 보기';
   /// 그 분야에 모은 행사가 아직 하나도 없을 때(문화공간 등)
   static String genreNone(String label) => '아직 모아 둔 「$label」 소식이 없어요. 새 소식이 생기면 여기에 채워 둘게요.';
-  static String kindEmpty(String label) => '지금 열려 있거나 곧 열리는 $label이(가) 없어요.';
   static const loading = '문화생활 정보를 불러오는 중이에요...';
   static const loadError = '문화생활 정보를 불러오지 못했어요.\n서버(api)가 켜져 있는지 확인한 뒤 다시 불러와 주세요.';
   static const infoHeading = '더 많은 축제 · 행사 · 전시 정보';
   static const infoHint = '날짜가 자주 바뀌니 최신 정보는 공식 사이트에서 확인하세요.';
-  static const promoTitle = '이번 달엔 어떤 전시 · 공연 · 축제가 열릴까?';
-  static const promoBody = '공공데이터로 모은 제주 전시 · 공연과 계절 축제를 달별로 살펴보세요.';
   static const notice =
       '축제는 공공데이터포털 전국문화축제표준데이터(2026년 개최 기록), 전시 · 공연은 제주특별자치도 OpenAPI(제주문화예술진흥원 · 제주돌문화공원 · 전시문화행사정보)에서 가져왔습니다. 팝업은 공공데이터에 없어 이름에 「(샘플)」이 붙은 지어낸 자료입니다. 일정은 바뀔 수 있으니 가기 전에 공식 안내를 확인하세요.';
 }
@@ -79,9 +72,6 @@ class WhenText {
   static const festivalNote = '축제는 공공데이터의 올해 개최 기간으로 예상한 날짜예요.';
   static String rain(String day, String area, int prob) => '$day $area에 비 소식이 있어요(강수 확률 $prob%). 실내 전시 · 공연은 어때요?';
   static const rainButton = '실내만 보기';
-  static const homeRain = '오늘 제주에 비 소식이 있어요. 실내 전시 · 공연을 골라 봤어요.';
-  static const homeRainLink = '오늘 열린 실내 행사 보기';
-  static const homeWeekendLink = '이번 주말 문화생활 보기';
 }
 
 /// 홈 지도 "내 위치" 문구(웹 brand.ts 의 LOCATION_TEXT 와 같음)

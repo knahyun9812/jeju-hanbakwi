@@ -4,7 +4,7 @@ import 'package:jeju_hanbakwi/models/festival.dart';
 import 'package:jeju_hanbakwi/screens/festival_detail_screen.dart';
 
 import '../support.dart';
-import 'festivals_screen_test.dart' show openFestivalsTab;
+import 'festivals_screen_test.dart' show openHome;
 
 void main() {
   final show = make('show', [12],
@@ -12,7 +12,7 @@ void main() {
   final canola = make('canola', [4], name: '유채꽃축제');
 
   testWidgets('카드를 누르면 상세: 공식 정보 · 꿀팁 · AI 참고용 · 장소 안내', (tester) async {
-    await openFestivalsTab(tester, FakeApi(festivals: [show, canola]));
+    await openHome(tester, FakeApi(festivals: [show, canola]));
     await tester.tap(find.text('겨울 전시'));
     await tester.pumpAndSettle();
 
@@ -26,8 +26,8 @@ void main() {
     expect(find.text('제주문예회관 · 제주시 동광로 69'), findsOneWidget);
   });
 
-  testWidgets('「← 전시·예술 목록」은 상세를 닫고 문화생활 탭을 그 분야로 연다', (tester) async {
-    await openFestivalsTab(tester, FakeApi(festivals: [show, canola]));
+  testWidgets('「← 전시·예술 목록」은 상세를 닫고 첫 화면을 그 분야로 거른다', (tester) async {
+    await openHome(tester, FakeApi(festivals: [show, canola]));
     await tester.tap(find.text('겨울 전시'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('← 전시·예술 목록'));
@@ -39,7 +39,7 @@ void main() {
 
   testWidgets('AI 꿀팁이 없으면 준비하지 못했다는 안내', (tester) async {
     final api = FakeApi(festivals: [show])..aiTips = const AiTips(tips: [], status: 'unavailable');
-    await openFestivalsTab(tester, api);
+    await openHome(tester, api);
     await tester.tap(find.text('겨울 전시'));
     await tester.pumpAndSettle();
     expect(find.textContaining('AI 꿀팁을 아직 준비하지 못했어요'), findsOneWidget);

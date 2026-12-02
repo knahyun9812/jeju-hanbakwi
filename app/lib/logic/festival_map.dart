@@ -1,4 +1,4 @@
-// "제주 문화생활 지도"(홈 · 문화생활 탭)에 쓰는 계산. 지도 그리기(flutter_map)와 떼어 두어 화면 없이 테스트합니다.
+// "제주 문화생활 지도"(첫 화면)에 쓰는 계산. 지도 그리기(flutter_map)와 떼어 두어 화면 없이 테스트합니다.
 // 웹 web/src/lib/festivalMap.ts 와 같은 규칙입니다.
 import '../models/festival.dart';
 import 'festivals.dart';
