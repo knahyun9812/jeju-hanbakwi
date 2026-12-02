@@ -102,3 +102,10 @@ describe("지도 범위 (제주도만)", () => {
     expect(inside(33.95, 126.3)).toBe(false); // 추자도
   });
 });
+
+describe("문화공간은 지도에 올리지 않는다", () => {
+  it("핀 · 범례 개수에서 빠진다", () => {
+    const book = make("book", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], { kind: "space", genre: "space" });
+    expect(festivalPins([book], "2026-12-02")).toEqual([]);
+  });
+});

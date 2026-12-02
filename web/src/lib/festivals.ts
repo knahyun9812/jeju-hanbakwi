@@ -12,7 +12,7 @@
 import { daysFor, isOnDay, type When } from "./when";
 
 /** 분야. 서버의 kind 와 같습니다(docs/api.md). */
-export type FestivalKind = "festival" | "popup" | "exhibition" | "performance" | "sport";
+export type FestivalKind = "festival" | "popup" | "exhibition" | "performance" | "sport" | "space";
 
 /**
  * "분야별로 보기"의 칸. 서버의 genre 와 같습니다(docs/api.md · api/services/genre.py).
@@ -44,6 +44,7 @@ export const KIND_GENRE: Record<FestivalKind, FestivalGenre> = {
   festival: "festival",
   sport: "nature",
   popup: "popup",
+  space: "space",
 };
 
 /** 주소의 ?genre=art 같은 글 → 칸(모르는 값이면 null) */
@@ -75,7 +76,9 @@ export type FestivalIcon =
   | "store"
   | "palette"
   | "theater"
-  | "trophy";
+  | "trophy"
+  | "book"
+  | "library";
 
 /**
  * 카드 사진. 축제 · 팝업은 CC0 · 퍼블릭 도메인 사진(Wikimedia Commons),
@@ -135,7 +138,19 @@ export const KIND_LABELS: { kind: FestivalKind; label: string }[] = [
   { kind: "festival", label: "축제" },
   { kind: "performance", label: "공연" },
   { kind: "sport", label: "스포츠" },
+  { kind: "space", label: "문화공간" },
 ];
+
+/**
+ * 문화공간(서점 · 도서관 · 복합문화공간)처럼 기간 없이 늘 열려 있는 곳인지.
+ * 서버는 dates · lastHeld 를 비우고 months 를 1~12 로 줍니다(docs/api.md).
+ */
+export function isAlwaysOpen(festival: { kind?: FestivalKind }): boolean {
+  return festival.kind === "space";
+}
+
+/** 늘 열린 곳의 기간 글 */
+export const ALWAYS_OPEN_LABEL = "상시 운영";
 
 /** 스포츠는 가까운 것만 보여 줍니다: 이번 달부터 이 달 수 안에 열리는 것 (너무 먼 일정은 숨김) */
 export const SPORT_WINDOW_MONTHS = 2;
@@ -219,7 +234,8 @@ function shortDate(date: string): string {
 }
 
 /** 카드 · 지도에 쓰는 기간 글: 팝업 "12.5 ~ 12.25", 축제 "3 ~ 4월" */
-export function periodLabel(festival: Pick<Festival, "months" | "dates">): string {
+export function periodLabel(festival: Pick<Festival, "months" | "dates"> & { kind?: FestivalKind }): string {
+  if (isAlwaysOpen(festival)) return ALWAYS_OPEN_LABEL;
   if (festival.dates) {
     const { start, end } = festival.dates;
     // 하루만 하는 공연은 "12.5" 처럼 날짜 하나로
@@ -237,7 +253,8 @@ export function lastHeldLabel(festival: Pick<Festival, "lastHeld">): string | nu
 }
 
 /** 카드 위 작은 표시. 팝업은 날짜로, 축제는 달로 셉니다. 알릴 것이 없으면 null. */
-export function cardBadge(festival: Pick<Festival, "months" | "dates">, today: string | null): string | null {
+export function cardBadge(festival: Pick<Festival, "months" | "dates"> & { kind?: FestivalKind }, today: string | null): string | null {
+  if (isAlwaysOpen(festival)) return "언제든 열려 있어요";
   if (today === null) return festival.dates ? "기간 한정" : null;
   if (festival.dates) {
     if (isOpenToday(festival, today)) return "지금 열려 있어요";
@@ -300,9 +317,11 @@ export function filterFestivals(festivals: Festival[], filter: FestivalFilter, t
       if (keyword && ![f.name, f.place, ...f.highlights].join(" ").includes(keyword)) return false;
       return true;
     })
+    // 늘 열린 문화공간은 맨 뒤(행사를 가리지 않게). 그다음 이번 달에 가까운 순,
     // 같은 달이면 날짜가 있는 팝업끼리는 먼저 시작하는 것부터(축제는 날짜가 없어 원래 순서대로).
     .sort(
       (a, b) =>
+        Number(isAlwaysOpen(a)) - Number(isAlwaysOpen(b)) ||
         monthsUntil(a, currentMonth) - monthsUntil(b, currentMonth) ||
         (a.dates && b.dates ? a.dates.start.localeCompare(b.dates.start) : 0),
     );

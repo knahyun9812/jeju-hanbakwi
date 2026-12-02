@@ -145,6 +145,8 @@ export function festivalPins(festivals: Festival[], today: string | null): Festi
   for (const f of festivals) {
     if (today !== null && isEnded(f, today)) continue;
     if (!isShownNow(f, today)) continue; // 먼 스포츠 일정은 지도에도 안 올림
+    // 문화공간(서점 · 도서관 …)은 "언제 열리는지" 색으로 나눌 수 없고 수가 많아, 지도 대신 목록 · 목차에서 보여 줍니다.
+    if (f.kind === "space") continue;
     const status = today === null ? ("later" as const) : pinStatus(f, monthOf(today));
     if (VENUE_KINDS.includes(f.kind)) {
       const key = `${f.lat},${f.lng}`;

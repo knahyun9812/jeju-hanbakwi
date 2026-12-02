@@ -195,3 +195,18 @@ describe("포스터 · 사진 출처", () => {
     expect(photoSource({ page: "https://commons.wikimedia.org/wiki/File:x.jpg" })).toBe("Wikimedia Commons");
   });
 });
+
+describe("문화공간(늘 열린 곳)", () => {
+  const book = make("book", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], { kind: "space", genre: "space" });
+  it("기간 글 · 카드 표시는 상시 운영", () => {
+    expect(periodLabel(book)).toBe("상시 운영");
+    expect(cardBadge(book, "2026-12-02")).toBe("언제든 열려 있어요");
+    expect(isEnded(book, "2027-12-31")).toBe(false);
+  });
+  it("전체 목록에서는 행사 뒤에, 오늘 · 실내만 조건에서도 늘 열린 곳으로", () => {
+    const list = [book, ...sample];
+    expect(filterFestivals(list, all, "2026-12-02").at(-1)?.id).toBe("book");
+    expect(filterFestivals(list, { ...all, when: "today" }, "2026-12-02").map((f) => f.id)).toContain("book");
+    expect(filterFestivals(list, { ...all, genre: "space" }, "2026-12-02").map((f) => f.id)).toEqual(["book"]);
+  });
+});

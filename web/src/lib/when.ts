@@ -60,7 +60,8 @@ export function whenLabel(when: When, today: string | null): string | null {
  * 팝업 · 전시 · 공연: 기간(dates) 안이면.
  * 축제: 해마다 열리므로 공공데이터의 개최 기간(lastHeld)을 같은 해로 옮겨 "월-일"로 비교합니다(예상).
  */
-export function isOnDay(festival: Pick<Festival, "dates" | "lastHeld">, day: string): boolean {
+export function isOnDay(festival: Pick<Festival, "dates" | "lastHeld"> & { kind?: Festival["kind"] }, day: string): boolean {
+  if (festival.kind === "space") return true; // 문화공간은 늘 열려 있음(쉬는 날은 상세의 이용 안내로)
   if (festival.dates) return festival.dates.start <= day && day <= festival.dates.end;
   const held = festival.lastHeld;
   if (!held) return false;

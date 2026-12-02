@@ -19,7 +19,7 @@ export function FestivalCard({ festival, today }: { festival: Festival; today: s
           </span>
         )}
         {/* 팝업 · 전시 · 공연은 해마다 열리는 축제와 다르다는 것을 한눈에 보이게 오른쪽 위에 분야를 표시합니다. */}
-        {(isDated(festival) || festival.kind === "sport") && (
+        {(isDated(festival) || festival.kind === "sport" || festival.kind === "space") && (
           <span className="absolute right-3 top-3 rounded-pill bg-ink px-3 py-1 text-xs font-bold text-white">
             {kindLabel(festival.kind)}
           </span>
@@ -41,7 +41,7 @@ export function FestivalCard({ festival, today }: { festival: Festival; today: s
         {festival.highlights.length > 0 && (
           <p className="pt-1 text-sm">
             {/* 전시 · 공연의 highlights 는 시간 · 요금이라 "관람 안내"로 부릅니다. */}
-            <span className="font-semibold">{festival.kind === "exhibition" || festival.kind === "performance" ? "관람 안내" : "즐길 거리"}</span>{" "}
+            <span className="font-semibold">{festival.kind === "exhibition" || festival.kind === "performance" ? "관람 안내" : festival.kind === "space" ? "이용 안내" : "즐길 거리"}</span>{" "}
             <span className="text-muted">{festival.highlights.join(" · ")}</span>
           </p>
         )}

@@ -1,7 +1,9 @@
 // 픽토그램 이름(lib/festivals.ts 의 FestivalIcon) → 실제 아이콘(lucide). 지도 핀과 카드가 함께 씁니다.
 // 새 축제에 어울리는 그림이 없으면 https://lucide.dev/icons 에서 골라 여기에 한 줄 더합니다.
 import {
+  BookOpen,
   Citrus,
+  Library,
   Drama,
   Fish,
   Flower,
@@ -36,4 +38,6 @@ export const FESTIVAL_ICONS: Record<FestivalIcon, LucideIcon> = {
   palette: Palette, // 전시
   theater: Theater, // 공연
   trophy: Trophy, // 스포츠 대회
+  book: BookOpen, // 서점 · 책방
+  library: Library, // 도서관 · 복합문화공간
 };

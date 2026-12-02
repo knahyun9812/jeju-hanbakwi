@@ -1,6 +1,6 @@
 // 홈 지도 아래 "분야별로 보기"(전시·예술 · 공연·음악 … 팝업 아홉 칸)에 쓰는 계산.
 // 화면 없이 테스트하려고 컴포넌트와 떼어 둡니다.
-import { cardBadge, GENRES, isDated, isEnded, isShownNow, monthOf, monthsUntil, periodLabel, SPORT_WINDOW_MONTHS, type Festival, type FestivalGenre } from "./festivals";
+import { ALWAYS_OPEN_LABEL, cardBadge, GENRES, isDated, isEnded, isShownNow, monthOf, monthsUntil, periodLabel, SPORT_WINDOW_MONTHS, type Festival, type FestivalGenre } from "./festivals";
 import { popupStatusText, upcomingPopups } from "./popups";
 
 /**
@@ -26,15 +26,16 @@ export function countByGenre(festivals: Festival[], today: string): Record<Festi
   return counts;
 }
 
-/** 지도 범례의 핀 모양별 개수(축제 · 스포츠 = 동그라미, 날짜가 정해진 것 = 둥근 네모). 끝난 것은 뺍니다. */
+/** 지도 범례의 핀 모양별 개수(축제 · 스포츠 = 동그라미, 날짜가 정해진 것 = 둥근 네모). 끝난 것 · 지도에 없는 문화공간은 뺍니다. */
 export function countPinShapes(festivals: Festival[], today: string): { yearly: number; dated: number } {
-  const shown = festivals.filter((f) => !isEnded(f, today) && isShownNow(f, today));
+  const shown = festivals.filter((f) => f.kind !== "space" && !isEnded(f, today) && isShownNow(f, today));
   const dated = shown.filter(isDated).length;
   return { yearly: shown.length - dated, dated };
 }
 
 /** 줄 맨 위 작은 글: 날짜가 있으면 "진행 중 · 12.3까지" / "D-4 · 12.5 시작", 축제면 "이번 달 열려요" 또는 "12월" */
 export function cultureStatusText(festival: Festival, today: string): string {
+  if (festival.kind === "space") return ALWAYS_OPEN_LABEL;
   if (festival.dates) return popupStatusText(festival, today);
   return cardBadge(festival, today) ?? periodLabel(festival);
 }
