@@ -93,6 +93,11 @@ body {
 .festival-dot--later {
   background: var(--color-muted);
 }
+/* 늘 열린 문화공간(서점 · 도서관 …): 시기 색과 섞이지 않게 먹색 */
+.festival-pin--always,
+.festival-dot--always {
+  background: var(--color-ink);
+}
 
 /* 칩 가로 스크롤 줄에서 스크롤바를 숨깁니다. */
 .no-scrollbar {

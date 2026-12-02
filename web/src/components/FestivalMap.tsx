@@ -86,7 +86,7 @@ function ShowDongsWhenZoomed() {
   return null;
 }
 
-const STATUS_TEXT: Record<PinStatus, string> = { now: "이번 달", soon: "다음 달", later: "" };
+const STATUS_TEXT: Record<PinStatus, string> = { now: "이번 달", soon: "다음 달", later: "", always: "" };
 
 export default function FestivalMap({ pins, className = "" }: { pins: FestivalPin[]; className?: string }) {
   return (

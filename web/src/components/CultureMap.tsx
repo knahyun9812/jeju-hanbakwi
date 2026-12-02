@@ -13,6 +13,7 @@ const LEGEND: { status: PinStatus; label: string }[] = [
   { status: "now", label: "이번 달" },
   { status: "soon", label: "다음 달" },
   { status: "later", label: "그 밖의 달" },
+  { status: "always", label: "문화공간(상시)" },
 ];
 
 type Props = { festivals: Festival[]; today: string | null };

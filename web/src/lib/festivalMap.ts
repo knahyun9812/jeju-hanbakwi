@@ -1,4 +1,4 @@
-// 홈의 "제주 문화생활 지도"에 쓰는 계산. 지도 그리기(Leaflet)와 떼어 두어 화면 없이 테스트합니다.
+// "제주 문화생활 지도"(홈 · 문화생활 화면)에 쓰는 계산. 지도 그리기(Leaflet)와 떼어 두어 화면 없이 테스트합니다.
 import {
   isEnded,
   isDated,
@@ -15,8 +15,8 @@ import {
   type FestivalKind,
 } from "./festivals";
 
-/** 핀 색을 정하는 시기: 이번 달 · 다음 달 · 그 뒤 */
-export type PinStatus = "now" | "soon" | "later";
+/** 핀 색을 정하는 시기: 이번 달 · 다음 달 · 그 뒤, 그리고 늘 열린 문화공간(서점 · 도서관 …) */
+export type PinStatus = "now" | "soon" | "later" | "always";
 
 /** 핀 말풍선 맨 아래 "목록에서 보기" 링크들 */
 export type PinLink = { label: string; href: string };
@@ -70,15 +70,17 @@ export function genreHref(genre: FestivalGenre): string {
   return `/festivals?genre=${genre}`;
 }
 
-export function pinStatus(festival: Pick<Festival, "months">, currentMonth: number): PinStatus {
+export function pinStatus(festival: Pick<Festival, "months"> & { kind?: FestivalKind }, currentMonth: number): PinStatus {
+  // 문화공간은 1 ~ 12월 모두 열려 "이번 달"로 셈하면 행사와 섞이므로 따로 색을 둡니다.
+  if (festival.kind === "space") return "always";
   const left = monthsUntil(festival, currentMonth);
   if (left === 0) return "now";
   if (left === 1) return "soon";
   return "later";
 }
 
-// 지도에서 겹칠 때 이번 달 핀이 맨 위에 오도록 later → soon → now 순으로 그립니다.
-const DRAW_ORDER: Record<PinStatus, number> = { later: 0, soon: 1, now: 2 };
+// 지도에서 겹칠 때 이번 달 핀이 맨 위에 오도록 always(문화공간) → later → soon → now 순으로 그립니다.
+const DRAW_ORDER: Record<PinStatus, number> = { always: 0, later: 1, soon: 2, now: 3 };
 const BEST: PinStatus[] = ["now", "soon", "later"];
 
 // 전시 · 공연은 한 건물(제주문예회관 등)에서 수십 건이 열려 핀이 한 점에 겹칩니다.
@@ -93,7 +95,7 @@ function singlePin(f: Festival, status: PinStatus): FestivalPin {
     lat: f.lat,
     lng: f.lng,
     period: periodLabel(f),
-    label: f.kind === "popup" ? "기간 한정 팝업" : null,
+    label: f.kind === "popup" ? "기간 한정 팝업" : f.kind === "space" ? "문화공간" : null,
     shape: isDated(f) ? "square" : "round",
     icon: f.icon,
     status,
@@ -145,8 +147,6 @@ export function festivalPins(festivals: Festival[], today: string | null): Festi
   for (const f of festivals) {
     if (today !== null && isEnded(f, today)) continue;
     if (!isShownNow(f, today)) continue; // 먼 스포츠 일정은 지도에도 안 올림
-    // 문화공간(서점 · 도서관 …)은 "언제 열리는지" 색으로 나눌 수 없고 수가 많아, 지도 대신 목록 · 목차에서 보여 줍니다.
-    if (f.kind === "space") continue;
     const status = today === null ? ("later" as const) : pinStatus(f, monthOf(today));
     if (VENUE_KINDS.includes(f.kind)) {
       const key = `${f.lat},${f.lng}`;
@@ -161,7 +161,7 @@ export function festivalPins(festivals: Festival[], today: string | null): Festi
 
 /** 시기별 개수(범례에 씀) */
 export function countByStatus(pins: FestivalPin[]): Record<PinStatus, number> {
-  const counts: Record<PinStatus, number> = { now: 0, soon: 0, later: 0 };
+  const counts: Record<PinStatus, number> = { now: 0, soon: 0, later: 0, always: 0 };
   for (const pin of pins) counts[pin.status] += 1;
   return counts;
 }

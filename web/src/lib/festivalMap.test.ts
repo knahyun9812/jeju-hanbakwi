@@ -66,7 +66,7 @@ describe("festivalPins", () => {
     expect(venue.links.map((l) => l.href)).toEqual(["/festivals?genre=art", "/festivals?genre=music"]);
   });
   it("시기별 개수", () => {
-    expect(countByStatus(festivalPins(sample, "2026-11-30"))).toEqual({ now: 1, soon: 1, later: 1 });
+    expect(countByStatus(festivalPins(sample, "2026-11-30"))).toEqual({ now: 1, soon: 1, later: 1, always: 0 });
   });
 });
 
@@ -103,9 +103,14 @@ describe("지도 범위 (제주도만)", () => {
   });
 });
 
-describe("문화공간은 지도에 올리지 않는다", () => {
-  it("핀 · 범례 개수에서 빠진다", () => {
+describe("문화공간도 지도에 올린다", () => {
+  it("늘 열린 곳 색(always) · 「문화공간」 표시 · 상시 운영, 행사 핀보다 아래에 그린다", () => {
     const book = make("book", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], { kind: "space", genre: "space" });
-    expect(festivalPins([book], "2026-12-02")).toEqual([]);
+    const show = make("show", [12], { kind: "exhibition", dates: { start: "2026-12-01", end: "2026-12-20" } });
+    const pins = festivalPins([show, book], "2026-12-02");
+    expect(pins.map((p) => p.id)[0]).toBe("book"); // 맨 아래(먼저 그림)
+    const pin = pins[0];
+    expect([pin.status, pin.label, pin.period]).toEqual(["always", "문화공간", "상시 운영"]);
+    expect(countByStatus(pins)).toEqual({ now: 1, soon: 0, later: 0, always: 1 });
   });
 });
