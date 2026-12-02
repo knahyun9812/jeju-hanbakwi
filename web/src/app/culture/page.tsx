@@ -1,0 +1,61 @@
+"use client";
+
+// 문화생활 탭: 분야 줄(아홉 분야, 분야 색) → 그 분야 카드를 한 장씩 옆으로 넘겨 보기 → 자료 출처.
+// 분야는 주소의 ?genre= 로 받습니다(홈 3 × 3 아래 버튼 · 지도 핀 · 상세의 "← 분야 카드"가 이 주소로 옴). 없으면 전시·예술.
+// 카드는 끝난 것을 빼고 곧 열리는 순(useFestivalExplorer 와 같은 규칙)입니다.
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { CardDeck } from "@/components/CardDeck";
+import { GenreTabs } from "@/components/GenreTabs";
+import { LoadState } from "@/components/LoadState";
+import { useFestivalExplorer } from "@/hooks/useFestivalExplorer";
+import { genreLabel, parseGenre, type FestivalGenre } from "@/lib/festivals";
+import { CULTURE_TEXT, FESTIVAL_TEXT } from "@/lib/brand";
+
+// useSearchParams 는 주소를 읽을 때까지 기다려야 해서 Suspense 안에서 씁니다(Next.js 규칙).
+export default function CulturePage() {
+  return (
+    <Suspense>
+      <CultureFromUrl />
+    </Suspense>
+  );
+}
+
+function CultureFromUrl() {
+  const genre = parseGenre(useSearchParams().get("genre")) ?? "art";
+  // 분야가 바뀌면(key) 카드 묶음을 처음(1번 카드)부터 다시 그립니다.
+  return <CultureView key={genre} genre={genre} />;
+}
+
+function CultureView({ genre }: { genre: FestivalGenre }) {
+  const explorer = useFestivalExplorer({ genre });
+  const { festivals, status } = explorer;
+  const label = genreLabel(genre);
+  return (
+    <div className="space-y-6">
+      <header className="space-y-1 pt-2">
+        <h1 className="text-2xl font-black md:text-3xl">{CULTURE_TEXT.title}</h1>
+        <p className="text-sm text-muted">{CULTURE_TEXT.hint}</p>
+      </header>
+
+      <GenreTabs selected={genre} counts={explorer.genreCounts} />
+
+      <section aria-label={`${label} 카드`} className="space-y-3">
+        <h2 className="text-lg font-bold">
+          {CULTURE_TEXT.deckTitle(label)} {status === "ready" && <span className="text-muted">{festivals.length}곳</span>}
+        </h2>
+        {status !== "ready" ? (
+          <LoadState status={status} onRetry={explorer.retry} />
+        ) : festivals.length === 0 ? (
+          <p className="rounded-card border border-dashed border-line bg-surface p-8 text-center font-semibold">
+            {FESTIVAL_TEXT.genreNone(label)}
+          </p>
+        ) : (
+          <CardDeck festivals={festivals} today={explorer.today} />
+        )}
+      </section>
+
+      <p className="text-xs text-muted">{FESTIVAL_TEXT.notice}</p>
+    </div>
+  );
+}

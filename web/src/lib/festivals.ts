@@ -129,7 +129,6 @@ export type Festival = {
 };
 
 /** 특산품 줄. festivalId 로 서버에서 받은 축제와 이어 붙입니다(그 축제가 없으면 이름만 보임). */
-export type Specialty = { name: string; season: string; festivalId: string };
 
 /** 분야 이름(화면 글). 홈의 네 버튼 · 분류 줄 · 카드 표시가 함께 씁니다. 순서 = 버튼 순서. */
 export const KIND_LABELS: { kind: FestivalKind; label: string }[] = [
@@ -187,15 +186,6 @@ export function parseKind(value: string | null | undefined): FestivalKind | null
 
 export const FESTIVAL_REGIONS = ["전체", "제주시", "서귀포시"] as const;
 export type FestivalRegion = (typeof FESTIVAL_REGIONS)[number];
-
-export const SPECIALTIES: Specialty[] = [
-  { name: "부시리", season: "1 ~ 2월", festivalId: "busiri" },
-  { name: "고사리", season: "4 ~ 5월", festivalId: "gosari" },
-  { name: "청보리", season: "4 ~ 5월", festivalId: "gapado" },
-  { name: "자리돔", season: "5 ~ 6월", festivalId: "bomok-jaridom" },
-  { name: "메밀", season: "6월 · 10월", festivalId: "memil" },
-  { name: "감귤", season: "11 ~ 2월", festivalId: "hyodon-citrus-blossom" },
-];
 
 /** 이번 달(1~12)을 제주(한국) 시간으로 셉니다. 서버(UTC)와 브라우저가 다른 달로 보지 않게 합니다. */
 export function jejuMonth(now: Date): number {

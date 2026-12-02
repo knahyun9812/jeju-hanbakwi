@@ -44,7 +44,7 @@ describe("festivalPins", () => {
     expect(pin.period).toBe("12.5 ~ 12.25");
     expect(pin.shape).toBe("square");
     expect(pin.label).toBe("기간 한정 팝업");
-    expect(pin.links.map((l) => l.href)).toEqual(["/festivals/p", "/?genre=popup"]); // 상세 먼저
+    expect(pin.links.map((l) => l.href)).toEqual(["/festivals/p", "/culture?genre=popup"]); // 상세 먼저
     expect(pin.status).toBe("soon");
     expect(pin.genre).toBe("popup"); // 핀 색 = 분야 색
   });
@@ -65,7 +65,7 @@ describe("festivalPins", () => {
     expect(venue.icon).toBe("theater");
     expect(venue.status).toBe("now"); // 이번 달에 열리는 것이 하나라도 있으면
     expect(venue.genre).toBe("music"); // 전시 1 · 공연 2 → 많은 쪽 색
-    expect(venue.links.map((l) => l.href)).toEqual(["/?genre=art", "/?genre=music"]);
+    expect(venue.links.map((l) => l.href)).toEqual(["/culture?genre=art", "/culture?genre=music"]);
   });
   it("공연장 핀 색: 가장 많은 분야, 같으면 먼저 나온 분야", () => {
     expect(mainGenre(["art", "music", "music"])).toBe("music");

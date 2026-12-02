@@ -1,28 +1,27 @@
 "use client";
 
-// 첫 화면(= 제주 문화생활 화면): 표지(제주에서 보내는 특별한 순간) → 어디로 · 무엇을 · 언제 + 날씨 → 지도(고른 조건대로 핀) → 분야 아홉 칸(3 × 3)
-// → 성격 줄(꽃 · 바다 …) → 카드 그리드(곧 열리는 순, 끝난 것 빼고) → 특산품 줄.
-// 숙소 예약 사이트의 배치(검색바 · 아이콘 분류 줄 · 큰 카드 그리드)만 참고했고, 색·문구는 우리 것입니다.
-// 주소의 ?genre=art 처럼 분야를 받아 처음부터 그 분야만 보여 줍니다(지도 핀 · 상세의 "분야별 전체 보기").
+// 홈: 표지(제주에서 보내는 특별한 순간) → 어디로 · 무엇을 · 언제 + 날씨 → 지도(고른 조건대로 핀) → 분야 아홉 칸(3 × 3).
+// 3 × 3 칸을 누르면 지도가 그 분야로 걸러지고, 아래 버튼으로 문화생활 탭(/culture)에서 그 분야 카드를 넘겨 봅니다.
+// 카드 목록은 홈에 두지 않습니다(문화생활 탭 · 나만의 리스트 탭이 맡음).
+// 주소의 ?genre=art 처럼 분야를 받아 처음부터 그 분야만 지도에 보여 줍니다(예전 /festivals 주소).
 // 예전 주소 ?kind=exhibition 도 받아서 새 칸(전시·예술)으로 옮깁니다.
 import { Suspense } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { FestivalCard } from "@/components/FestivalCard";
-import { FestivalCategoryBar } from "@/components/FestivalCategoryBar";
+import { ArrowRight } from "lucide-react";
 import { CultureMap } from "@/components/CultureMap";
 import { GenreGrid } from "@/components/GenreGrid";
 import { FestivalSearchPanel } from "@/components/FestivalSearchPanel";
-import { InfoSiteLinks } from "@/components/InfoSiteLinks";
 import { LoadState } from "@/components/LoadState";
 import { RainNotice } from "@/components/RainNotice";
 import { WeatherLine } from "@/components/WeatherLine";
 import { WhenBar } from "@/components/WhenBar";
 import { useWeather } from "@/hooks/useWeather";
 import { parseWhen, type When } from "@/lib/when";
-import { SpecialtyRow } from "@/components/SpecialtyRow";
 import { useFestivalExplorer } from "@/hooks/useFestivalExplorer";
-import { genreLabel, KIND_GENRE, KIND_LABELS, parseGenre, SPECIALTIES, type FestivalGenre } from "@/lib/festivals";
-import { FESTIVAL_TEXT, WHEN_TEXT } from "@/lib/brand";
+import { genreHref } from "@/lib/festivalMap";
+import { genreLabel, KIND_GENRE, KIND_LABELS, parseGenre, type FestivalGenre } from "@/lib/festivals";
+import { FESTIVAL_TEXT } from "@/lib/brand";
 
 // useSearchParams 는 주소를 읽을 때까지 기다려야 해서 Suspense 안에서 씁니다(Next.js 규칙).
 export default function HomePage() {
@@ -56,6 +55,7 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
   const explorer = useFestivalExplorer({ genre: initialGenre, when: initialWhen, indoorOnly: initialIndoorOnly });
   const weather = useWeather();
   const { filter, festivals, currentMonth, status } = explorer;
+  const picked = filter.genre ?? null;
 
   return (
     <div className="space-y-8">
@@ -110,60 +110,23 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
         )}
       </section>
 
-      {/* 분야 아홉 칸(3 × 3): 누르면 지도와 아래 목록이 그 분야로, 한 번 더 누르면 전체로 */}
+      {/* 분야 아홉 칸(3 × 3): 누르면 지도가 그 분야로, 한 번 더 누르면 전체. 카드는 문화생활 탭에서 넘겨 봅니다. */}
       <section aria-label={FESTIVAL_TEXT.kindHeading} className="space-y-3">
         <h2 className="text-lg font-bold">{FESTIVAL_TEXT.kindHeading}</h2>
         <GenreGrid
           counts={explorer.genreCounts}
-          selected={filter.genre ?? null}
-          onSelect={(g) => explorer.setCategory(g === filter.genre ? "전체" : genreLabel(g))}
+          selected={picked}
+          onSelect={(g) => explorer.setCategory(g === picked ? "전체" : genreLabel(g))}
         />
+        <Link
+          href={picked ? genreHref(picked) : "/culture"}
+          className="flex items-center justify-center gap-2 rounded-pill px-5 py-3 text-sm font-bold text-white"
+          style={{ background: picked ? `var(--genre-${picked})` : "var(--color-ink)" }}
+        >
+          {FESTIVAL_TEXT.deckLink(picked ? genreLabel(picked) : null)}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </section>
-
-      <FestivalCategoryBar selected={explorer.category} onSelect={explorer.setCategory} />
-
-      <section aria-label="문화생활 목록" className="space-y-4">
-        <h2 className="text-lg font-bold">
-          {FESTIVAL_TEXT.listTitle(explorer.category === "전체" ? null : explorer.category, filter.month, explorer.whenText)}{" "}
-          {status === "ready" && <span className="text-muted">{festivals.length}곳</span>}
-        </h2>
-
-        {explorer.days && <p className="text-xs text-muted">{WHEN_TEXT.festivalNote}</p>}
-        {status !== "ready" ? (
-          <LoadState status={status} onRetry={explorer.retry} />
-        ) : festivals.length === 0 ? (
-          <div className="space-y-3 rounded-card border border-dashed border-line bg-surface p-8 text-center">
-            <p className="font-semibold">
-              {/* 고른 분야에 모은 행사가 아예 없으면(문화공간 등) 조건 탓이 아니라고 알려 줍니다 */}
-              {explorer.filter.genre && explorer.genreCounts?.[explorer.filter.genre] === 0
-                ? FESTIVAL_TEXT.genreNone(explorer.category)
-                : FESTIVAL_TEXT.empty}
-            </p>
-            <button
-              type="button"
-              onClick={explorer.reset}
-              className="rounded-pill border border-line px-4 py-2 text-sm font-semibold hover:border-primary"
-            >
-              조건 지우기
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {festivals.map((festival) => (
-              <FestivalCard key={festival.id} festival={festival} today={explorer.today} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section aria-label="특산품" className="space-y-3">
-        <h2 className="text-lg font-bold">{FESTIVAL_TEXT.specialtyHeading}</h2>
-        <SpecialtyRow items={SPECIALTIES} festivals={explorer.allFestivals} />
-      </section>
-
-      <InfoSiteLinks />
-
-      <p className="text-xs text-muted">{FESTIVAL_TEXT.notice}</p>
     </div>
   );
 }

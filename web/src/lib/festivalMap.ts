@@ -67,9 +67,9 @@ export function osmHref(lat: number, lng: number): string {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
 }
 
-/** 분야별 전체 보기 주소(첫 화면을 그 칸으로 걸러서 엶) */
+/** 그 분야 카드 묶음 주소(문화생활 탭을 그 분야로 엶) */
 export function genreHref(genre: FestivalGenre): string {
-  return `/?genre=${genre}`;
+  return `/culture?genre=${genre}`;
 }
 
 export function pinStatus(festival: Pick<Festival, "months"> & { kind?: FestivalKind }, currentMonth: number): PinStatus {

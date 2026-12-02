@@ -7,6 +7,34 @@ export const BRAND = {
   description: "전시 · 공연 · 축제 · 팝업 · 문화공간을 지도에서 한눈에 찾아보세요.",
 };
 
+/** 위쪽 메뉴(웹) · 아래 탭(앱) 세 곳. 주소는 웹에서만 씁니다. */
+export const NAV_ITEMS = [
+  { href: "/", label: "홈" },
+  { href: "/culture", label: "문화생활" },
+  { href: "/my", label: "나만의 리스트" },
+] as const;
+
+/** 문화생활 탭(분야별 카드 넘겨보기) 문구 */
+export const CULTURE_TEXT = {
+  title: "문화생활",
+  hint: "분야를 고르고 카드를 옆으로 넘겨 보세요. 카드를 누르면 자세히 볼 수 있어요.",
+  deckTitle: (label: string) => (label === "문화공간" ? "언제든 들를 수 있는 문화공간" : `곧 열리는 ${label}`),
+  detail: "자세히 보기",
+};
+
+/** 나만의 리스트 탭 · 하트 버튼 문구 */
+export const MY_LIST_TEXT = {
+  title: "나만의 리스트",
+  hint: "하트를 누른 문화생활이 여기에 담겨요. 이 기기(브라우저)에만 저장돼요.",
+  count: "담은 곳",
+  empty: "아직 담은 곳이 없어요. 카드의 하트를 눌러 담아 보세요.",
+  browse: "문화생활 둘러보기",
+  add: "나만의 리스트에 담기",
+  remove: "나만의 리스트에서 빼기",
+  saved: "담았어요",
+  gone: (n: number) => `끝나서 목록에서 빠진 ${n}곳은 보이지 않아요.`,
+};
+
 // 제주 문화생활(전시 · 팝업 · 축제 · 공연) 화면 문구
 export const FESTIVAL_TEXT = {
   // 표지: 큰 한글 제목(줄마다 끊어 둠) + 한 줄 소개. 잡지 표지처럼 짧게 둡니다.
@@ -21,7 +49,6 @@ export const FESTIVAL_TEXT = {
     return what === "문화공간" ? "언제든 들를 수 있는 문화공간" : `곧 열리는 ${what}부터`;
   },
   empty: "조건에 맞는 행사가 없어요. 조건을 줄여 보세요.",
-  specialtyHeading: "축제에서 만나는 특산품",
   mapHeading: "제주 문화생활 지도",
   mapHint: "핀을 누르면 이름과 기간이 보여요",
   /** 핀 크기 · 흐림 설명(색은 분야라서 시기는 크기로 알려 줌) */
@@ -37,8 +64,8 @@ export const FESTIVAL_TEXT = {
   loading: "문화생활 정보를 불러오는 중이에요...",
   loadError: "문화생활 정보를 불러오지 못했어요.",
   loadErrorHint: "서버(api)가 켜져 있는지 확인한 뒤 다시 불러와 주세요.",
-  infoHeading: "더 많은 축제 · 행사 · 전시 정보",
-  infoHint: "날짜가 자주 바뀌니 최신 정보는 공식 사이트에서 확인하세요.",
+  /** 홈 3 × 3 아래 버튼: 고른 분야가 있으면 그 분야 카드로 */
+  deckLink: (label: string | null) => (label ? `「${label}」 카드 넘겨보기` : "문화생활 카드 넘겨보기"),
   notice:
     "축제는 공공데이터포털 전국문화축제표준데이터(2026년 개최 기록), 전시 · 공연은 제주특별자치도 OpenAPI(제주문화예술진흥원 · 제주돌문화공원 · 전시문화행사정보)에서 가져왔습니다. 팝업은 공공데이터에 없어 이름에 「(샘플)」이 붙은 지어낸 자료입니다. 일정은 바뀔 수 있으니 가기 전에 공식 안내를 확인하세요.",
 };
@@ -46,6 +73,8 @@ export const FESTIVAL_TEXT = {
 // 문화생활 상세 화면 문구
 export const DETAIL_TEXT = {
   back: "← 처음 화면으로",
+  /** "← 전시·예술 카드": 문화생활 탭의 그 분야 카드 묶음으로 */
+  backToDeck: "카드",
   infoHeading: "공식 정보",
   officialLink: "공식 안내 보기",
   tipsHeading: "알아 두면 좋은 꿀팁",
