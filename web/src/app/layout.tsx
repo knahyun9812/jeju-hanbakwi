@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Link from "next/link";
-import { BRAND, FESTIVAL_TEXT } from "@/lib/brand";
+import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} - ${BRAND.tagline}`, template: `%s | ${BRAND.name}` },
@@ -22,15 +22,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen antialiased">
         <header className="border-b border-line bg-surface">
-          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+          {/* 메뉴는 따로 두지 않습니다: 첫 화면이 곧 문화생활 화면이고, 상세는 그 안에서 엽니다 */}
+          <div className="mx-auto flex h-14 max-w-6xl items-center px-4">
             <Link href="/" className="text-lg font-extrabold text-primary">
               {BRAND.name}
             </Link>
-            <nav aria-label="주 메뉴" className="flex gap-1">
-              <Link href="/festivals" className="rounded-pill px-3 py-2 text-sm font-semibold hover:bg-sand">
-                {FESTIVAL_TEXT.nav}
-              </Link>
-            </nav>
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl px-4 pb-12 pt-6">{children}</main>

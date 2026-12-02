@@ -1,4 +1,4 @@
-// "제주 문화생활 지도"(홈 · 문화생활 화면)에 쓰는 계산. 지도 그리기(Leaflet)와 떼어 두어 화면 없이 테스트합니다.
+// "제주 문화생활 지도"(첫 화면)에 쓰는 계산. 지도 그리기(Leaflet)와 떼어 두어 화면 없이 테스트합니다.
 import {
   isEnded,
   isDated,
@@ -65,9 +65,9 @@ export function osmHref(lat: number, lng: number): string {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
 }
 
-/** 분야별 전체 보기 주소(문화생활 목록 화면을 그 칸으로 걸러서 엶) */
+/** 분야별 전체 보기 주소(첫 화면을 그 칸으로 걸러서 엶) */
 export function genreHref(genre: FestivalGenre): string {
-  return `/festivals?genre=${genre}`;
+  return `/?genre=${genre}`;
 }
 
 export function pinStatus(festival: Pick<Festival, "months"> & { kind?: FestivalKind }, currentMonth: number): PinStatus {

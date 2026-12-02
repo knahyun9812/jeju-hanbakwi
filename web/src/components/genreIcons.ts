@@ -1,4 +1,4 @@
-// 분야 아홉 칸(lib/festivals.ts 의 GENRES) → 아이콘(lucide). 홈 "분야별로 보기"와 문화생활 목차가 함께 씁니다.
+// 분야 아홉 칸(lib/festivals.ts 의 GENRES) → 아이콘(lucide). 첫 화면 "분야별로 보기"에 씁니다.
 import { BookOpen, Clapperboard, Landmark, Music, Palette, PartyPopper, Scissors, Store, Trees, type LucideIcon } from "lucide-react";
 import type { FestivalGenre } from "@/lib/festivals";
 

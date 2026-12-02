@@ -1,5 +1,5 @@
 // "더 많은 축제 · 팝업 정보" — 최신 축제 · 행사 · 전시가 올라오는 공식 사이트로 가는 링크 카드.
-// 홈(팝업 안내 아래)과 축제 · 팝업 목록 화면 아래에서 함께 씁니다.
+// 첫 화면 아래쪽(목록 · 특산품 다음)에 둡니다.
 import { ExternalLink } from "lucide-react";
 import { INFO_SITES } from "@/lib/infoSites";
 import { FESTIVAL_TEXT } from "@/lib/brand";

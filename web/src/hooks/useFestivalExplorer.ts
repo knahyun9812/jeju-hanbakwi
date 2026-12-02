@@ -1,8 +1,8 @@
 "use client";
 
-// 문화생활 목록 화면의 상태(분류 · 지역 · 검색어 · 달)를 한 곳에서 다룹니다.
+// 첫 화면(문화생활)의 상태(분류 · 지역 · 검색어 · 달)를 한 곳에서 다룹니다.
 // 화면 파일은 이 훅이 돌려준 값만 그립니다. 자료는 useFestivals 가 서버(GET /festivals)에서 불러옵니다.
-// 처음 분야 · 언제 · 실내만은 주소의 ?genre= · ?when= · ?indoor=1 로 받습니다(홈의 "전시 전체 보기", "이번 주말 보기").
+// 처음 분야 · 언제 · 실내만은 주소의 ?genre= · ?when= · ?indoor=1 로 받습니다(지도 핀의 "분야별 전체 보기", 예전 /festivals 주소).
 import { useState } from "react";
 import { countByGenre } from "@/lib/culture";
 import { daysFor, whenLabel, type When } from "@/lib/when";

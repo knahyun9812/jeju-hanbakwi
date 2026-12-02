@@ -20,7 +20,7 @@ export default function FestivalDetailPage() {
     return (
       <div className="space-y-4 py-8 text-center">
         <p className="font-semibold">{DETAIL_TEXT.notFound}</p>
-        <Link href="/festivals" className="text-sm font-semibold text-secondary underline">
+        <Link href="/" className="text-sm font-semibold text-secondary underline">
           {DETAIL_TEXT.back}
         </Link>
       </div>
@@ -29,7 +29,7 @@ export default function FestivalDetailPage() {
   if (status !== "ready" || !detail) {
     return (
       <div className="space-y-4 pt-2">
-        <Link href="/festivals" className="text-sm font-semibold text-secondary">
+        <Link href="/" className="text-sm font-semibold text-secondary">
           {DETAIL_TEXT.back}
         </Link>
         <LoadState status={status === "ready" ? "loading" : status} onRetry={retry} />
