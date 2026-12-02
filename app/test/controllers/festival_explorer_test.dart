@@ -23,12 +23,18 @@ void main() {
   });
 
   test('분류 칸을 고르면 분야 또는 성격으로 거른다', () {
-    explorer.setCategory('전시');
-    expect((explorer.category, explorer.filter.kind), ('전시', FestivalKind.exhibition));
+    explorer.setCategory('전시·예술');
+    expect((explorer.category, explorer.filter.genre), ('전시·예술', FestivalGenre.art));
     expect(explorer.festivals.map((f) => f.id), ['show']);
     explorer.setCategory('꽃 축제');
-    expect((explorer.filter.kind, explorer.filter.tag), (null, '꽃'));
+    expect((explorer.filter.genre, explorer.filter.tag), (null, '꽃'));
     expect(explorer.festivals.map((f) => f.id), ['flower']);
+  });
+
+  test('목차의 칸마다 개수(없는 칸은 0)', () {
+    expect(explorer.genreCounts[FestivalGenre.art], 1);
+    expect(explorer.genreCounts[FestivalGenre.festival], 1);
+    expect(explorer.genreCounts[FestivalGenre.space], 0);
   });
 
   test('달과 날짜는 함께 고를 수 없다(하나를 고르면 다른 하나를 비움)', () {
@@ -42,7 +48,7 @@ void main() {
 
   test('홈에서 온 요청으로 처음부터 다시 거른다 · 조건 지우기', () {
     explorer.setRegion('서귀포시');
-    explorer.apply(const FestivalsRequest(kind: FestivalKind.exhibition, when: 'weekend', indoorOnly: true));
+    explorer.apply(const FestivalsRequest(genre: FestivalGenre.art, when: 'weekend', indoorOnly: true));
     expect(explorer.filter.region, '전체');
     expect(explorer.festivals.map((f) => f.id), ['show']);
     explorer.reset();

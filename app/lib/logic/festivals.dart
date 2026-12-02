@@ -8,7 +8,7 @@ import 'dart:math' as math;
 import '../models/festival.dart';
 import 'when.dart';
 
-/// 분야 이름(화면 글). 홈의 다섯 버튼 · 분류 줄 · 카드 표시가 함께 씁니다. 순서 = 버튼 순서.
+/// kind 이름(카드 오른쪽 위 표시 "전시" · "공연" …).
 const kindLabels = <FestivalKind, String>{
   FestivalKind.exhibition: '전시',
   FestivalKind.popup: '팝업',
@@ -19,24 +19,39 @@ const kindLabels = <FestivalKind, String>{
 
 String kindLabel(FestivalKind kind) => kindLabels[kind] ?? '';
 
+/// 분야 아홉 칸(화면 글). 순서 = 버튼 · 목차 순서. hint 는 칸 아래 작은 설명. 웹 lib/festivals.ts 의 GENRES 와 같습니다.
+const genres = <({FestivalGenre genre, String label, String hint})>[
+  (genre: FestivalGenre.art, label: '전시·예술', hint: '미술관, 갤러리, 전시'),
+  (genre: FestivalGenre.music, label: '공연·음악', hint: '콘서트, 연극, 버스킹'),
+  (genre: FestivalGenre.film, label: '영화·영상', hint: '영화제, 독립영화'),
+  (genre: FestivalGenre.festival, label: '축제·행사', hint: '지역축제, 플리마켓'),
+  (genre: FestivalGenre.hobby, label: '체험·취미', hint: '원데이클래스, 공예'),
+  (genre: FestivalGenre.space, label: '문화공간', hint: '서점, 복합문화공간'),
+  (genre: FestivalGenre.nature, label: '자연·야외', hint: '숲, 요가, 생태체험'),
+  (genre: FestivalGenre.heritage, label: '전통·역사', hint: '제주 향토문화, 역사'),
+  (genre: FestivalGenre.popup, label: '팝업', hint: '기간 한정 팝업스토어'),
+];
+
+String genreLabel(FestivalGenre genre) => genres.firstWhere((g) => g.genre == genre).label;
+
 /// 스포츠는 가까운 것만 보여 줍니다: 이번 달부터 이 달 수 안에 열리는 것(너무 먼 일정은 숨김)
 const sportWindowMonths = 2;
 
-/// 위쪽 분류 줄. 앞쪽은 분야(kind), 뒤쪽은 축제의 성격(tag)으로 거릅니다. 둘 다 null 이면 "전체".
+/// 거르는 칸. 앞쪽은 분야 아홉 칸(genre), 뒤쪽은 축제의 성격(tag). 둘 다 null 이면 "전체".
+/// (전통문화 태그는 「전통·역사」 칸이 맡아서 뺐습니다)
 class FestivalCategory {
   final String label;
-  final FestivalKind? kind;
+  final FestivalGenre? genre;
   final String? tag;
-  const FestivalCategory(this.label, {this.kind, this.tag});
+  const FestivalCategory(this.label, {this.genre, this.tag});
 }
 
 final festivalCategories = <FestivalCategory>[
   const FestivalCategory('전체'),
-  for (final e in kindLabels.entries) FestivalCategory(e.value, kind: e.key),
+  for (final g in genres) FestivalCategory(g.label, genre: g.genre),
   const FestivalCategory('꽃 축제', tag: '꽃'),
   const FestivalCategory('바다', tag: '바다'),
   const FestivalCategory('먹거리', tag: '먹거리'),
-  const FestivalCategory('전통문화', tag: '전통문화'),
   const FestivalCategory('특산품', tag: '특산품'),
 ];
 
@@ -126,7 +141,7 @@ String? cardBadge(Festival f, String today) {
 
 /// 목록 화면의 거르는 조건
 class FestivalFilter {
-  final FestivalKind? kind; // null = 모든 분야
+  final FestivalGenre? genre; // null = 모든 분야
   final String? tag;
   final String region; // 전체 · 제주시 · 서귀포시
   final String keyword;
@@ -135,7 +150,7 @@ class FestivalFilter {
   final bool indoorOnly;
 
   const FestivalFilter({
-    this.kind,
+    this.genre,
     this.tag,
     this.region = '전체',
     this.keyword = '',
@@ -144,9 +159,9 @@ class FestivalFilter {
     this.indoorOnly = false,
   });
 
-  /// 바꾼 값만 새로. null 로 비우는 칸(kind · tag · month · when)은 함수로 넘깁니다: copyWith(month: () => null)
+  /// 바꾼 값만 새로. null 로 비우는 칸(genre · tag · month · when)은 함수로 넘깁니다: copyWith(month: () => null)
   FestivalFilter copyWith({
-    FestivalKind? Function()? kind,
+    FestivalGenre? Function()? genre,
     String? Function()? tag,
     String? region,
     String? keyword,
@@ -155,7 +170,7 @@ class FestivalFilter {
     bool? indoorOnly,
   }) =>
       FestivalFilter(
-        kind: kind == null ? this.kind : kind(),
+        genre: genre == null ? this.genre : genre(),
         tag: tag == null ? this.tag : tag(),
         region: region ?? this.region,
         keyword: keyword ?? this.keyword,
@@ -174,7 +189,7 @@ List<Festival> filterFestivals(List<Festival> festivals, FestivalFilter filter, 
   final result = festivals.where((f) {
     if (isEnded(f, today)) return false;
     if (!isShownNow(f, today)) return false; // 먼 스포츠 일정은 숨김
-    if (filter.kind != null && f.kind != filter.kind) return false;
+    if (filter.genre != null && f.genre != filter.genre) return false;
     if (filter.tag != null && !f.tags.contains(filter.tag)) return false;
     if (filter.region != '전체' && f.region != filter.region) return false;
     if (filter.month != null && !isHeldIn(f, filter.month!)) return false;

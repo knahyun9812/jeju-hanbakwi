@@ -8,6 +8,7 @@ Festival make(
   String id,
   List<int> months, {
   FestivalKind? kind,
+  FestivalGenre? genre,
   DateRange? dates,
   DateRange? lastHeld,
   String region = '제주시',
@@ -24,6 +25,7 @@ Festival make(
     Festival(
       id: id,
       kind: kind ?? (dates != null ? FestivalKind.popup : FestivalKind.festival),
+      genre: genre,
       icon: icon,
       name: name ?? '$id 축제',
       region: region,
@@ -43,6 +45,7 @@ Festival make(
 Map<String, dynamic> festivalJson({
   String id = 'canola',
   String kind = 'festival',
+  String? genre,
   String name = '서귀포 유채꽃축제',
   Map<String, String>? dates,
   Map<String, String>? lastHeld = const {'start': '2026-04-04', 'end': '2026-04-05'},
@@ -53,6 +56,7 @@ Map<String, dynamic> festivalJson({
     {
       'id': id,
       'kind': kind,
+      if (genre != null) 'genre': genre,
       'icon': 'flower',
       'name': name,
       'region': '서귀포시',

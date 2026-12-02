@@ -16,9 +16,18 @@ void main() {
   final ended = make('ended', [10], dates: const DateRange('2026-10-01', '2026-10-31'), tags: ['팝업']);
   List<String> ids(List<Festival> list) => [for (final f in list) f.id];
 
-  test('분류 줄: 전체 다음 다섯 칸은 전시 · 팝업 · 축제 · 공연 · 스포츠', () {
-    expect(festivalCategories.sublist(1, 6).map((c) => c.label), ['전시', '팝업', '축제', '공연', '스포츠']);
-    expect(kindLabel(FestivalKind.performance), '공연');
+  test('분류: 전체 → 분야 아홉 칸(목차 순서) → 축제 성격', () {
+    expect(festivalCategories.sublist(1, 10).map((c) => c.label),
+        ['전시·예술', '공연·음악', '영화·영상', '축제·행사', '체험·취미', '문화공간', '자연·야외', '전통·역사', '팝업']);
+    expect(festivalCategories.sublist(10).map((c) => c.tag), ['꽃', '바다', '먹거리', '특산품']);
+    expect(kindLabel(FestivalKind.performance), '공연'); // 카드 오른쪽 위 표시는 kind 그대로
+    expect(genreLabel(FestivalGenre.heritage), '전통·역사');
+  });
+
+  test('서버가 genre 를 주지 않으면 kind 로 정한다(예전 서버)', () {
+    expect(make('a', [1], kind: FestivalKind.sport).genre, FestivalGenre.nature);
+    expect(make('b', [1], kind: FestivalKind.exhibition).genre, FestivalGenre.art);
+    expect(make('c', [1], kind: FestivalKind.exhibition, genre: FestivalGenre.film).genre, FestivalGenre.film);
   });
 
   test('해를 넘기는 축제 · 남은 달', () {
@@ -76,13 +85,14 @@ void main() {
       final early = make('early', [12], dates: const DateRange('2026-12-01', '2026-12-31'));
       expect(ids(filterFestivals([late, early], all, '2026-11-30')), ['early', 'late']);
     });
-    test('분야로 거른다', () {
+    test('분야(genre)로 거른다 — 날짜가 정해진 전시도 「전통·역사」면 그 칸에', () {
       final show = make('show', [12], kind: FestivalKind.exhibition, dates: const DateRange('2026-12-05', '2026-12-10'));
-      expect(
-        ids(filterFestivals([...sample, show, popup], const FestivalFilter(kind: FestivalKind.exhibition), '2026-11-30')),
-        ['show'],
-      );
-      expect(filterFestivals([...sample, show], const FestivalFilter(kind: FestivalKind.festival), '2026-11-30'), hasLength(3));
+      final history = make('history', [12],
+          kind: FestivalKind.exhibition, genre: FestivalGenre.heritage, dates: const DateRange('2026-12-05', '2026-12-10'));
+      final list = [...sample, show, history, popup];
+      expect(ids(filterFestivals(list, const FestivalFilter(genre: FestivalGenre.art), '2026-11-30')), ['show']);
+      expect(ids(filterFestivals(list, const FestivalFilter(genre: FestivalGenre.heritage), '2026-11-30')), ['history']);
+      expect(filterFestivals([...sample, show], const FestivalFilter(genre: FestivalGenre.festival), '2026-11-30'), hasLength(3));
     });
     test('언제(오늘 · 이번 주말 · 날짜) · 실내만', () {
       final concert = make('concert', [12],
@@ -107,10 +117,10 @@ void main() {
   });
 
   test('copyWith: 함수로 넘긴 칸만 null 로 비운다', () {
-    const f = FestivalFilter(kind: FestivalKind.popup, month: 3, keyword: '방어');
+    const f = FestivalFilter(genre: FestivalGenre.popup, month: 3, keyword: '방어');
     final g = f.copyWith(month: () => null);
     expect(g.month, isNull);
-    expect(g.kind, FestivalKind.popup);
+    expect(g.genre, FestivalGenre.popup);
     expect(g.keyword, '방어');
   });
 

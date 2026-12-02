@@ -17,7 +17,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(FestivalDetailScreen), findsOneWidget);
-    expect(find.text('전시 · 12.1 ~ 12.20'), findsOneWidget);
+    expect(find.text('전시·예술 · 12.1 ~ 12.20'), findsOneWidget);
     expect(find.text('공식 정보'), findsOneWidget);
     expect(find.text('2026년 12.1 ~ 12.20'), findsOneWidget);
     expect(find.text('무료로 볼 수 있어요.'), findsOneWidget);
@@ -26,15 +26,15 @@ void main() {
     expect(find.text('제주문예회관 · 제주시 동광로 69'), findsOneWidget);
   });
 
-  testWidgets('「← 전시 목록」은 상세를 닫고 문화생활 탭을 전시로 연다', (tester) async {
+  testWidgets('「← 전시·예술 목록」은 상세를 닫고 문화생활 탭을 그 분야로 연다', (tester) async {
     await openFestivalsTab(tester, FakeApi(festivals: [show, canola]));
     await tester.tap(find.text('겨울 전시'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('← 전시 목록'));
+    await tester.tap(find.text('← 전시·예술 목록'));
     await tester.pumpAndSettle();
     expect(find.byType(FestivalDetailScreen), findsNothing);
     expect(find.text('유채꽃축제'), findsNothing); // 전시만
-    expect(find.textContaining('곧 열리는 전시부터'), findsOneWidget);
+    expect(find.textContaining('곧 열리는 전시·예술부터'), findsOneWidget);
   });
 
   testWidgets('AI 꿀팁이 없으면 준비하지 못했다는 안내', (tester) async {

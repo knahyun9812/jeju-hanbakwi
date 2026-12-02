@@ -6,7 +6,6 @@ import '../controllers/culture_store.dart';
 import '../logic/culture.dart';
 import '../logic/festival_map.dart';
 import '../logic/festivals.dart';
-import '../models/festival.dart';
 import '../theme.dart';
 import '../widgets/culture_highlights.dart';
 import '../widgets/festival_map.dart';
@@ -101,7 +100,7 @@ class _MapSection extends StatelessWidget {
     final pins = festivalPins(store.festivals, today);
     final byStatus = countByStatus(pins);
     // 범례 숫자는 핀 수가 아니라 행사 수(전시 · 공연은 공연장 핀 하나에 여러 건이 묶여 있음)
-    final byKind = countByKind(store.festivals, today);
+    final shapes = countPinShapes(store.festivals, today);
     const small = TextStyle(fontSize: 12, fontWeight: FontWeight.w600);
     const count = TextStyle(fontSize: 12, color: AppColors.muted);
     return Column(
@@ -121,14 +120,8 @@ class _MapSection extends StatelessWidget {
                 Text(label, style: small),
                 if (ready) Text(' ${byStatus[status]}', style: count),
               ]),
-            _shapeLegend(round: true, label: '축제', count: ready ? byKind[FestivalKind.festival] : null),
-            _shapeLegend(
-              round: false,
-              label: '팝업 · 전시 · 공연',
-              count: ready
-                  ? byKind[FestivalKind.popup]! + byKind[FestivalKind.exhibition]! + byKind[FestivalKind.performance]!
-                  : null,
-            ),
+            _shapeLegend(round: true, label: '축제', count: ready ? shapes.yearly : null),
+            _shapeLegend(round: false, label: '팝업 · 전시 · 공연', count: ready ? shapes.dated : null),
           ],
         ),
         const SizedBox(height: 12),
@@ -159,7 +152,7 @@ class _MapSection extends StatelessWidget {
                   festivals: store.festivals,
                   today: today,
                   onOpen: (f) => FestivalDetailScreen.open(context, f.id),
-                  onKind: (kind) => shell.goFestivals(kind: kind),
+                  onGenre: (genre) => shell.goFestivals(genre: genre),
                 ),
               ],
             ),
@@ -221,7 +214,7 @@ class _MapSection extends StatelessWidget {
                     OutlinedButton(
                       onPressed: () {
                         Navigator.pop(sheet);
-                        shell.goFestivals(kind: link.kind);
+                        shell.goFestivals(genre: link.genre);
                       },
                       child: Text(link.label),
                     ),

@@ -2,27 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../logic/festivals.dart';
 import '../theme.dart';
-import 'festival_icons.dart';
 
-/// 문화생활 분류 줄(가로로 밀기): 앞 다섯 칸은 분야, 뒤쪽은 축제의 성격(꽃 · 바다 …). 고른 칸은 아래 밑줄.
+/// 문화생활 분류 줄(가로로 밀기): 「전체」와 축제의 성격(꽃 · 바다 · 먹거리 · 특산품). 고른 칸은 아래 밑줄.
+/// 분야 아홉 칸(전시·예술 …)은 표지 아래 목차(GenreIndex)가 맡아서 여기서는 뺍니다.
 /// 웹 components/FestivalCategoryBar.tsx · IconCategoryBar.tsx 와 같은 모양입니다.
 class CategoryBar extends StatelessWidget {
   const CategoryBar({super.key, required this.selected, required this.onSelect});
   final String selected;
   final ValueChanged<String> onSelect;
 
-  // 분류 이름 → 아이콘. 분류를 더하면 여기에도 한 줄 더합니다.
-  static IconData _icon(FestivalCategory c) {
-    if (c.kind != null) return kindIcon(c.kind!);
-    return switch (c.label) {
-      '꽃 축제' => Icons.local_florist_outlined,
-      '바다' => Icons.waves,
-      '먹거리' => Icons.restaurant,
-      '전통문화' => Icons.theater_comedy,
-      '특산품' => Icons.card_giftcard,
-      _ => Icons.grid_view,
-    };
-  }
+  // 분류 이름 → 아이콘. 태그 칸을 더하면 여기에도 한 줄 더합니다.
+  static IconData _icon(FestivalCategory c) => switch (c.label) {
+        '꽃 축제' => Icons.local_florist_outlined,
+        '바다' => Icons.waves,
+        '먹거리' => Icons.restaurant,
+        '특산품' => Icons.card_giftcard,
+        _ => Icons.grid_view,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +28,7 @@ class CategoryBar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [
-            for (final c in festivalCategories)
+            for (final c in festivalCategories.where((c) => c.genre == null))
               Semantics(
                 button: true,
                 selected: c.label == selected,

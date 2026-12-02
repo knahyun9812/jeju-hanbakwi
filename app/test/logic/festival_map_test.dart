@@ -26,7 +26,8 @@ void main() {
     expect(pin.square, isTrue);
     expect(pin.label, '기간 한정 팝업');
     expect(pin.links.first.festivalId, 'p');
-    expect(pin.links.last.kind, FestivalKind.popup);
+    expect(pin.links.last.genre, FestivalGenre.popup);
+    expect(pin.links.last.label, '팝업 목록에서 보기');
     expect(pin.status, PinStatus.soon);
   });
 
@@ -50,7 +51,8 @@ void main() {
     expect(venue.period, '전시 1 · 공연 2');
     expect(venue.icon, 'theater');
     expect(venue.status, PinStatus.now);
-    expect(venue.links.map((l) => l.kind), [FestivalKind.exhibition, FestivalKind.performance]);
+    expect(venue.links.map((l) => l.genre), [FestivalGenre.art, FestivalGenre.music]);
+    expect(venue.links.map((l) => l.label), ['전시·예술 목록에서 보기', '공연·음악 목록에서 보기']);
   });
 
   test('시기별 개수 · 지도 주소', () {

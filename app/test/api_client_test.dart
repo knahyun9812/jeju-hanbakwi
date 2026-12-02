@@ -54,6 +54,10 @@ void main() {
 
   test('모르는 분야 글자가 와도 앱이 죽지 않는다(축제로 봄)', () {
     expect(Festival.fromJson(festivalJson(kind: 'concert')).kind, FestivalKind.festival);
+    // 분야 칸(genre): 서버가 주면 그대로, 모르는 글자 · 없으면 kind 로
+    expect(Festival.fromJson(festivalJson(genre: 'heritage')).genre, FestivalGenre.heritage);
+    expect(Festival.fromJson(festivalJson(genre: 'karaoke')).genre, FestivalGenre.festival);
+    expect(Festival.fromJson(festivalJson(kind: 'sport')).genre, FestivalGenre.nature);
   });
 
   test('GET /festivals/{id} 상세 · 없는 id 는 404 ApiException', () async {

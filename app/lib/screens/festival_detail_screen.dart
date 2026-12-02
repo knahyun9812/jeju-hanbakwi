@@ -42,9 +42,9 @@ class _FestivalDetailScreenState extends State<FestivalDetailScreen> {
     super.dispose();
   }
 
-  /// "← 전시 목록": 상세를 닫고 문화생활 탭을 그 분야로 엽니다.
-  void _backToList(FestivalKind? kind) {
-    AppScope.of(context).shell.goFestivals(kind: kind);
+  /// "← 전시·예술 목록": 상세를 닫고 문화생활 탭을 그 분야로 엽니다.
+  void _backToList(FestivalGenre? genre) {
+    AppScope.of(context).shell.goFestivals(genre: genre);
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
@@ -76,7 +76,7 @@ class _FestivalDetailScreenState extends State<FestivalDetailScreen> {
   Widget _body(DetailController c) {
     final detail = c.detail!;
     final f = detail.festival;
-    final label = kindLabel(f.kind);
+    final label = genreLabel(f.genre);
     final venue = detail.venue;
     const section = TextStyle(fontWeight: FontWeight.w700);
     const muted = TextStyle(fontSize: 14, color: AppColors.muted);
@@ -89,7 +89,7 @@ class _FestivalDetailScreenState extends State<FestivalDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               LinkText('← $label 목록',
-                  onTap: () => _backToList(f.kind),
+                  onTap: () => _backToList(f.genre),
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.secondary)),
               const SizedBox(height: 12),
               FestivalPhoto(festival: f),

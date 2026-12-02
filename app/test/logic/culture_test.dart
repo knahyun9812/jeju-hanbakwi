@@ -19,24 +19,38 @@ void main() {
   ];
   List<String> ids(List<Festival> list) => [for (final f in list) f.id];
 
-  test('전시: 열린 것 → 한 달 안에 시작하는 것, 끝난 것 · 먼 것은 빼고', () {
-    expect(ids(upcomingByKind(sample, FestivalKind.exhibition, today)), ['open-show', 'soon-show']);
-    expect(ids(upcomingByKind(sample, FestivalKind.performance, today)), ['concert']);
+  test('전시·예술: 열린 것 → 한 달 안에 시작하는 것, 끝난 것 · 먼 것은 빼고', () {
+    expect(ids(upcomingByGenre(sample, FestivalGenre.art, today)), ['open-show', 'soon-show']);
+    expect(ids(upcomingByGenre(sample, FestivalGenre.music, today)), ['concert']);
   });
 
-  test('축제: 이번 달 · 다음 달(가까운 순), 없으면 빈 목록', () {
-    expect(ids(upcomingByKind(sample, FestivalKind.festival, today)), ['penguin', 'snow']);
-    expect(upcomingByKind(sample, FestivalKind.popup, today), isEmpty);
+  test('축제·행사: 이번 달 · 다음 달(가까운 순), 없으면 빈 목록', () {
+    expect(ids(upcomingByGenre(sample, FestivalGenre.festival, today)), ['penguin', 'snow']);
+    expect(upcomingByGenre(sample, FestivalGenre.space, today), isEmpty);
   });
 
-  test('분야별 개수는 끝난 것을 세지 않는다', () {
-    expect(countByKind(sample, today), {
-      FestivalKind.festival: 3,
-      FestivalKind.popup: 0,
-      FestivalKind.exhibition: 3,
-      FestivalKind.performance: 1,
-      FestivalKind.sport: 0,
+  test('한 칸에 전시와 축제가 섞이면 날짜가 정해진 전시가 먼저', () {
+    final mixed = [
+      make('old-town', [12], genre: FestivalGenre.heritage),
+      make('history-show', [12],
+          kind: FestivalKind.exhibition, genre: FestivalGenre.heritage, dates: const DateRange('2026-11-30', '2026-12-20')),
+    ];
+    expect(ids(upcomingByGenre(mixed, FestivalGenre.heritage, today)), ['history-show', 'old-town']);
+  });
+
+  test('칸마다 개수(끝난 것은 세지 않음, 없는 칸은 0) · 핀 모양별 개수', () {
+    expect(countByGenre(sample, today), {
+      FestivalGenre.art: 3,
+      FestivalGenre.music: 1,
+      FestivalGenre.film: 0,
+      FestivalGenre.festival: 3,
+      FestivalGenre.hobby: 0,
+      FestivalGenre.space: 0,
+      FestivalGenre.nature: 0,
+      FestivalGenre.heritage: 0,
+      FestivalGenre.popup: 0,
     });
+    expect(countPinShapes(sample, today), (yearly: 3, dated: 4));
   });
 
   test('열린 것(곧 끝나는 것부터) → 곧 열릴 것(먼저 시작하는 것부터), 31일보다 먼 것은 빼고', () {

@@ -5,14 +5,14 @@ import 'controllers/culture_store.dart';
 import 'logic/when.dart';
 import 'models/festival.dart';
 
-/// 홈에서 문화생활 탭으로 "이 조건으로 보여 줘" 하고 전달하는 요청(웹의 /festivals?kind=…&when=…&indoor=1).
+/// 홈에서 문화생활 탭으로 "이 조건으로 보여 줘" 하고 전달하는 요청(웹의 /festivals?genre=…&when=…&indoor=1).
 /// 같은 조건을 두 번 보내도 새 요청으로 보이도록 객체 자체를 비교합니다.
 class FestivalsRequest {
-  final FestivalKind? kind;
+  final FestivalGenre? genre;
   final When when;
   final bool indoorOnly;
   final String keyword;
-  const FestivalsRequest({this.kind, this.when, this.indoorOnly = false, this.keyword = ''});
+  const FestivalsRequest({this.genre, this.when, this.indoorOnly = false, this.keyword = ''});
 }
 
 /// 탭 이동과 탭 사이 전달을 맡는 작은 컨트롤러.
@@ -29,8 +29,8 @@ class ShellController extends ChangeNotifier {
   }
 
   /// 문화생활 탭을 주어진 조건으로 엽니다(홈의 "전시 전체 보기", "이번 주말 보기" 등).
-  void goFestivals({FestivalKind? kind, When when, bool indoorOnly = false, String keyword = ''}) {
-    festivalsRequest = FestivalsRequest(kind: kind, when: when, indoorOnly: indoorOnly, keyword: keyword);
+  void goFestivals({FestivalGenre? genre, When when, bool indoorOnly = false, String keyword = ''}) {
+    festivalsRequest = FestivalsRequest(genre: genre, when: when, indoorOnly: indoorOnly, keyword: keyword);
     tab = festivalsTab;
     notifyListeners();
   }

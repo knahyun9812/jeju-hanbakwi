@@ -6,12 +6,12 @@ import 'festivals.dart';
 /// 핀 색을 정하는 시기: 이번 달 · 다음 달 · 그 뒤
 enum PinStatus { now, soon, later }
 
-/// 핀 말풍선의 이동 버튼: 상세(festivalId) 또는 분야 목록(kind) 중 하나
+/// 핀 말풍선의 이동 버튼: 상세(festivalId) 또는 분야 목록(genre) 중 하나
 class PinLink {
   final String label;
   final String? festivalId;
-  final FestivalKind? kind;
-  const PinLink(this.label, {this.festivalId, this.kind});
+  final FestivalGenre? genre;
+  const PinLink(this.label, {this.festivalId, this.genre});
 }
 
 class FestivalPin {
@@ -69,7 +69,7 @@ FestivalPin _singlePin(Festival f, PinStatus status) => FestivalPin(
       status: status,
       links: [
         PinLink('자세히 보기', festivalId: f.id),
-        PinLink('${kindLabel(f.kind)} 목록에서 보기', kind: f.kind),
+        PinLink('${genreLabel(f.genre)} 목록에서 보기', genre: f.genre),
       ],
     );
 
@@ -103,7 +103,11 @@ FestivalPin _venuePin(List<(Festival, PinStatus)> items) {
     square: true,
     icon: count(FestivalKind.performance) > 0 ? 'theater' : 'palette',
     status: best,
-    links: [for (final k in kinds) PinLink('${kindLabel(k)} ${count(k)}곳 보기', kind: k)],
+    // 같은 공연장의 전시 중 일부는 「전통·역사」 등 다른 칸에 있어 개수는 적지 않고 칸 목록으로만 보냅니다.
+    links: [
+      for (final k in kinds)
+        PinLink('${genreLabel(FestivalGenre.fromKind(k))} 목록에서 보기', genre: FestivalGenre.fromKind(k)),
+    ],
   );
 }
 

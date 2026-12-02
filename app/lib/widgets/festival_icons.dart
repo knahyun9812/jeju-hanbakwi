@@ -25,11 +25,15 @@ const _festivalIcons = <String, IconData>{
 /// 모르는 이름이면 별 모양으로 그립니다(서버가 새 그림 이름을 더해도 앱이 죽지 않게).
 IconData festivalIcon(String name) => _festivalIcons[name] ?? Icons.star_outline;
 
-/// 분야 버튼 그림(지도 핀과 같은 픽토그램)
-IconData kindIcon(FestivalKind kind) => festivalIcon(switch (kind) {
-      FestivalKind.exhibition => 'palette',
-      FestivalKind.popup => 'store',
-      FestivalKind.festival => 'blossom',
-      FestivalKind.performance => 'theater',
-      FestivalKind.sport => 'trophy',
-    });
+/// 분야 아홉 칸 그림(웹 components/genreIcons.ts 와 같은 뜻)
+IconData genreIcon(FestivalGenre genre) => switch (genre) {
+      FestivalGenre.art => Icons.palette,
+      FestivalGenre.music => Icons.music_note,
+      FestivalGenre.film => Icons.movie_outlined,
+      FestivalGenre.festival => Icons.celebration,
+      FestivalGenre.hobby => Icons.content_cut, // 공예 · 만들기
+      FestivalGenre.space => Icons.menu_book, // 서점 · 복합문화공간
+      FestivalGenre.nature => Icons.park,
+      FestivalGenre.heritage => Icons.account_balance, // 옛 건물 · 향토문화
+      FestivalGenre.popup => Icons.storefront,
+    };

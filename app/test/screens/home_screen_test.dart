@@ -42,19 +42,19 @@ void main() {
     expect(find.text(FestivalText.mapSource), findsOneWidget);
     expect(find.text('겨울 전시'), findsOneWidget); // 분야별로 보기: 전시
     expect(find.text('진행 중 · 12.20까지'), findsOneWidget);
-    expect(find.text('전시 1곳 전체 보기'), findsOneWidget);
+    expect(find.text('전시·예술 1곳 전체 보기'), findsOneWidget);
   });
 
   testWidgets('분야 버튼을 바꾸면 목록이 바뀌고, 전체 보기는 문화생활 탭을 그 분야로 연다', (tester) async {
     await openHome(tester, FakeApi(festivals: all));
-    await tester.tap(find.text('공연').first);
+    await tester.tap(find.text('공연·음악').first);
     await tester.pumpAndSettle();
     expect(find.text('송년 음악회'), findsOneWidget);
     expect(find.text('D-22 · 12.24 시작'), findsOneWidget);
 
-    await tester.tap(find.text('공연 1곳 전체 보기'));
+    await tester.tap(find.text('공연·음악 1곳 전체 보기'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('곧 열리는 공연부터'), findsOneWidget);
+    expect(find.textContaining('곧 열리는 공연·음악부터'), findsOneWidget);
     expect(find.text('유채꽃축제'), findsNothing);
   });
 

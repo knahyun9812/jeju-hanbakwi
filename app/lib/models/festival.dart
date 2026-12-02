@@ -18,6 +18,36 @@ enum FestivalKind {
   }
 }
 
+/// "분야별로 보기"의 칸. 서버의 genre 글자와 같습니다(docs/api.md · api/services/genre.py).
+/// kind 는 "기간을 어떻게 읽는지"(해마다 · 한 번), genre 는 "무엇을 하러 가는지"입니다.
+enum FestivalGenre {
+  art, // 전시·예술
+  music, // 공연·음악
+  film, // 영화·영상
+  festival, // 축제·행사
+  hobby, // 체험·취미
+  space, // 문화공간
+  nature, // 자연·야외
+  heritage, // 전통·역사
+  popup; // 팝업
+
+  static FestivalGenre? parse(String? value) {
+    for (final genre in values) {
+      if (genre.name == value) return genre;
+    }
+    return null;
+  }
+
+  /// genre 를 주지 않는 예전 서버일 때 kind 로 정합니다(서버의 KIND_GENRE 와 같음).
+  static FestivalGenre fromKind(FestivalKind kind) => switch (kind) {
+        FestivalKind.exhibition => art,
+        FestivalKind.performance => music,
+        FestivalKind.festival => festival,
+        FestivalKind.sport => nature,
+        FestivalKind.popup => popup,
+      };
+}
+
 /// 기간. 날짜는 "2026-12-05" 처럼 적습니다(글자 그대로 크기 비교가 됩니다).
 class DateRange {
   final String start;
@@ -52,6 +82,10 @@ class FestivalImage {
 class Festival {
   final String id;
   final FestivalKind kind;
+
+  /// 분야별로 보기 칸. 서버가 주지 않으면(예전 서버 · 테스트) kind 로 정합니다.
+  FestivalGenre get genre => _genre ?? FestivalGenre.fromKind(kind);
+  final FestivalGenre? _genre;
   final String icon; // 지도 핀 · 카드 그림 이름(widgets/festival_icons.dart)
   final String name;
   final String region; // 제주시 · 서귀포시
@@ -79,6 +113,7 @@ class Festival {
   const Festival({
     required this.id,
     required this.kind,
+    FestivalGenre? genre,
     required this.icon,
     required this.name,
     required this.region,
@@ -94,12 +129,15 @@ class Festival {
     this.tags = const [],
     this.image,
     this.indoor,
-  });
+  }) : _genre = genre;
 
-  factory Festival.fromJson(Map<String, dynamic> json) => Festival(
+  factory Festival.fromJson(Map<String, dynamic> json) {
+    // 서버가 새 분야를 더해도 앱이 죽지 않게, 모르는 분야는 축제로 봅니다.
+    final kind = FestivalKind.parse(json['kind'] as String?) ?? FestivalKind.festival;
+    return Festival(
         id: json['id'] as String,
-        // 서버가 새 분야를 더해도 앱이 죽지 않게, 모르는 분야는 축제로 봅니다.
-        kind: FestivalKind.parse(json['kind'] as String?) ?? FestivalKind.festival,
+        kind: kind,
+        genre: FestivalGenre.parse(json['genre'] as String?),
         icon: (json['icon'] ?? '') as String,
         name: json['name'] as String,
         region: (json['region'] ?? '') as String,
@@ -116,6 +154,7 @@ class Festival {
         image: FestivalImage.fromJson(json['image']),
         indoor: json['indoor'] as bool?,
       );
+  }
 }
 
 /// 상세의 공식 정보 표 한 줄(기간 · 시간 · 요금 …)

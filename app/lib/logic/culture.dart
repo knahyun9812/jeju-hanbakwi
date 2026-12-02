@@ -1,4 +1,4 @@
-// 홈 지도 아래 "분야별로 보기"(전시 · 팝업 · 축제 · 공연 · 스포츠 다섯 버튼)에 쓰는 계산.
+// 홈 지도 아래 "분야별로 보기"(전시·예술 ~ 팝업 아홉 칸)에 쓰는 계산.
 // 웹 web/src/lib/culture.ts · popups.ts 를 한 파일로 옮겼습니다.
 import '../models/festival.dart';
 import 'festivals.dart';
@@ -18,32 +18,40 @@ List<Festival> upcomingDated(List<Festival> festivals, String today, {int within
   return [...open, ...soon];
 }
 
-/// 그 분야에서 홈에 먼저 보여 줄 것들.
-///  - 팝업 · 전시 · 공연: 지금 열려 있는 것 → 한 달 안에 시작하는 것
-///  - 축제: 이번 달 · 다음 달에 열리는 축제(가까운 순)
-///  - 스포츠: 2달 안에 열리는 것만
-List<Festival> upcomingByKind(List<Festival> festivals, FestivalKind kind, String today) {
-  final ofKind = festivals.where((f) => f.kind == kind).toList();
-  if (kind != FestivalKind.festival && kind != FestivalKind.sport) return upcomingDated(ofKind, today);
+/// 그 칸에서 홈에 먼저 보여 줄 것들. 한 칸에 날짜가 정해진 행사와 해마다 열리는 행사가 섞일 수 있어
+/// (전통·역사 = 전시 + 축제) 날짜가 정해진 것을 먼저, 해마다 열리는 것을 뒤에 둡니다.
+///  - 날짜가 정해진 것: 지금 열려 있는 것 → 한 달 안에 시작하는 것
+///  - 해마다 열리는 것: 축제는 이번 달 · 다음 달, 스포츠는 2달 안(가까운 순)
+List<Festival> upcomingByGenre(List<Festival> festivals, FestivalGenre genre, String today) {
+  final ofGenre = festivals.where((f) => f.genre == genre).toList();
   final month = monthOf(today);
-  final within = kind == FestivalKind.sport ? sportWindowMonths : 1;
-  final picked = ofKind.where((f) => monthsUntil(f, month) <= within).toList();
+  final yearly = ofGenre
+      .where((f) => !isDated(f))
+      .where((f) => monthsUntil(f, month) <= (f.kind == FestivalKind.sport ? sportWindowMonths : 1))
+      .toList();
   // 가까운 순. 같은 달이면 원래 순서를 지킵니다.
-  final order = {for (var i = 0; i < picked.length; i++) picked[i].id: i};
-  picked.sort((a, b) {
+  final order = {for (var i = 0; i < yearly.length; i++) yearly[i].id: i};
+  yearly.sort((a, b) {
     final diff = monthsUntil(a, month) - monthsUntil(b, month);
     return diff != 0 ? diff : order[a.id]! - order[b.id]!;
   });
-  return picked;
+  return [...upcomingDated(ofGenre.where(isDated).toList(), today), ...yearly];
 }
 
-/// 분야별 개수(끝난 것 · 먼 스포츠는 빼고). 버튼 아래 숫자와 "전체 보기 n곳"에 씁니다.
-Map<FestivalKind, int> countByKind(List<Festival> festivals, String today) {
-  final counts = {for (final kind in FestivalKind.values) kind: 0};
+/// 칸마다 개수(끝난 것 · 먼 스포츠는 빼고). 버튼 아래 숫자와 "전체 보기 n곳"에 씁니다.
+Map<FestivalGenre, int> countByGenre(List<Festival> festivals, String today) {
+  final counts = {for (final genre in FestivalGenre.values) genre: 0};
   for (final f in festivals) {
-    if (!isEnded(f, today) && isShownNow(f, today)) counts[f.kind] = counts[f.kind]! + 1;
+    if (!isEnded(f, today) && isShownNow(f, today)) counts[f.genre] = counts[f.genre]! + 1;
   }
   return counts;
+}
+
+/// 지도 범례의 핀 모양별 개수: 해마다 열리는 것(동그라미) · 날짜가 정해진 것(둥근 네모). 끝난 것은 뺍니다.
+({int yearly, int dated}) countPinShapes(List<Festival> festivals, String today) {
+  final shown = festivals.where((f) => !isEnded(f, today) && isShownNow(f, today)).toList();
+  final dated = shown.where(isDated).length;
+  return (yearly: shown.length - dated, dated: dated);
 }
 
 /// 날짜가 정해진 행사의 상태 글: "진행 중 · 1.4까지" / "오늘 마지막 날" / "D-1 · 12.1 시작"

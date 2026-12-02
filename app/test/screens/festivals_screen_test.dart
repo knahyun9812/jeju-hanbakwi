@@ -1,6 +1,7 @@
 // 문화생활 탭을 가짜 서버로 그려 보는 화면 테스트: 불러오는 중 · 오류 · 결과 없음 · 카드 · 홈에서 온 요청
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_hanbakwi/brand.dart';
 import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/app_scope.dart';
 import 'package:jeju_hanbakwi/models/festival.dart';
@@ -32,10 +33,34 @@ void main() {
     expect(find.text('지금 열려 있어요'), findsOneWidget); // 전시 카드 표시
     expect(find.text('즐길 거리 유채 RUN'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('꽃 축제'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('꽃 축제'));
     await tester.pumpAndSettle();
     expect(find.text('겨울 전시'), findsNothing);
     expect(find.textContaining('곧 열리는 꽃 축제부터'), findsOneWidget);
+  });
+
+  testWidgets('표지 JEJU MOMENT · 목차 아홉 칸: 누르면 그 분야, 행사가 없는 칸은 안내', (tester) async {
+    await openFestivalsTab(tester, FakeApi(festivals: [show, canola]));
+    expect(find.text('JEJU'), findsOneWidget);
+    expect(find.text('MOMENT'), findsOneWidget);
+    expect(find.text(FestivalText.coverSubtitle), findsOneWidget);
+    expect(find.text('09'), findsOneWidget); // 01 ~ 09
+    expect(find.text('원데이클래스, 공예'), findsOneWidget);
+
+    await tester.tap(find.text('전시·예술'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('곧 열리는 전시·예술부터'), findsOneWidget);
+    expect(find.text('유채꽃축제'), findsNothing);
+
+    await tester.tap(find.text('전시·예술')); // 한 번 더 누르면 전체
+    await tester.pumpAndSettle();
+    expect(find.text('유채꽃축제'), findsOneWidget);
+
+    await tester.tap(find.text('문화공간'));
+    await tester.pumpAndSettle();
+    expect(find.text(FestivalText.genreNone('문화공간')), findsOneWidget);
   });
 
   testWidgets('맞는 것이 없으면 안내와 조건 지우기', (tester) async {
@@ -64,9 +89,9 @@ void main() {
   testWidgets('홈에서 보낸 요청(전시 · 이번 주말)으로 열린다', (tester) async {
     await openFestivalsTab(tester, FakeApi(festivals: [show, canola]));
     final shell = AppScope.of(tester.element(find.byType(FestivalsScreen))).shell;
-    shell.goFestivals(kind: FestivalKind.exhibition, when: 'weekend');
+    shell.goFestivals(genre: FestivalGenre.art, when: 'weekend');
     await tester.pumpAndSettle();
-    expect(find.textContaining('이번 주말 12.5(토) ~ 12.6(일)에 열리는 전시'), findsOneWidget);
+    expect(find.textContaining('이번 주말 12.5(토) ~ 12.6(일)에 열리는 전시·예술'), findsOneWidget);
     expect(find.text('유채꽃축제'), findsNothing);
     expect(find.text('겨울 전시'), findsOneWidget);
   });

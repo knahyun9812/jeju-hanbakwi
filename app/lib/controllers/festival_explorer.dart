@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../app_scope.dart';
+import '../logic/culture.dart';
 import '../logic/festivals.dart';
 import '../logic/when.dart';
 import '../models/festival.dart';
@@ -18,11 +19,14 @@ class FestivalExplorer extends ChangeNotifier {
 
   /// 지금 거르는 조건에 맞는 분류 칸 이름(없으면 "전체")
   String get category =>
-      festivalCategories.where((c) => c.kind == filter.kind && c.tag == filter.tag).firstOrNull?.label ?? '전체';
+      festivalCategories.where((c) => c.genre == filter.genre && c.tag == filter.tag).firstOrNull?.label ?? '전체';
 
   /// 고른 "언제"의 날짜들(언제든이면 null) · 목록 제목에 붙일 말
   List<String>? get days => daysFor(filter.when, today);
   String? get whenText => whenLabel(filter.when, today);
+
+  /// 목차의 칸마다 개수(끝난 것 빼고)
+  Map<FestivalGenre, int> get genreCounts => countByGenre(store.festivals, today);
 
   /// 조건에 맞는 것(곧 열리는 순)
   List<Festival> get festivals => filterFestivals(store.festivals, filter, today);
@@ -32,9 +36,9 @@ class FestivalExplorer extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 홈에서 보낸 요청(분야 · 언제 · 실내만 · 검색어)으로 처음부터 다시 거릅니다(웹의 주소 ?kind=…).
+  /// 홈에서 보낸 요청(분야 · 언제 · 실내만 · 검색어)으로 처음부터 다시 거릅니다(웹의 주소 ?genre=…).
   void apply(FestivalsRequest request) => _set(FestivalFilter(
-        kind: request.kind,
+        genre: request.genre,
         when: request.when,
         indoorOnly: request.indoorOnly,
         keyword: request.keyword,
@@ -42,7 +46,7 @@ class FestivalExplorer extends ChangeNotifier {
 
   void setCategory(String label) {
     final c = festivalCategories.firstWhere((c) => c.label == label, orElse: () => festivalCategories.first);
-    _set(filter.copyWith(kind: () => c.kind, tag: () => c.tag));
+    _set(filter.copyWith(genre: () => c.genre, tag: () => c.tag));
   }
 
   void setRegion(String region) => _set(filter.copyWith(region: region));

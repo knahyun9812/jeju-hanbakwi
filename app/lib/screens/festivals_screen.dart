@@ -9,13 +9,14 @@ import '../models/festival.dart';
 import '../theme.dart';
 import '../widgets/category_bar.dart';
 import '../widgets/festival_card.dart';
+import '../widgets/genre_index.dart';
 import '../widgets/info_site_links.dart';
 import '../widgets/search_panel.dart';
 import '../widgets/state_views.dart';
 import '../widgets/when_bar.dart';
 import 'festival_detail_screen.dart';
 
-/// 제주 문화생활 탭: 소개 → 세 칸 검색판 → 언제 갈까요 · 비 소식 → 분류 줄 → 카드 목록(곧 열리는 순) → 특산품 → 정보 사이트.
+/// 제주 문화생활 탭: 표지(JEJU MOMENT) → 목차(분야 아홉 칸) → 세 칸 검색판 → 언제 갈까요 · 비 소식 → 성격 줄(꽃 · 바다 …) → 카드 목록(곧 열리는 순) → 특산품 → 정보 사이트.
 /// 웹 app/festivals/page.tsx 와 같은 순서입니다. 홈에서 "전시 전체 보기" 등을 누르면 그 조건으로 열립니다.
 class FestivalsScreen extends StatefulWidget {
   const FestivalsScreen({super.key});
@@ -74,13 +75,17 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(FestivalText.eyebrow,
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.secondary)),
+                      const _Cover(),
+                      const SizedBox(height: 24),
+                      const Text(FestivalText.indexHeading,
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 3.6, color: AppColors.muted)),
                       const SizedBox(height: 8),
-                      const Text(FestivalText.title, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 8),
-                      const Text(FestivalText.description, style: TextStyle(color: AppColors.muted)),
-                      const SizedBox(height: 16),
+                      GenreIndex(
+                        counts: store.status == LoadStatus.ready ? explorer.genreCounts : null,
+                        selected: explorer.category,
+                        onSelect: explorer.setCategory,
+                      ),
+                      const SizedBox(height: 24),
                       SearchPanel(
                         region: filter.region,
                         keyword: filter.keyword,
@@ -159,7 +164,14 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
             child: Padding(
               padding: const EdgeInsets.all(32),
               child: Column(children: [
-                const Text(FestivalText.empty, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600)),
+                // 고른 분야에 모은 행사가 아예 없으면(문화공간 등) 조건 탓이 아니라고 알려 줍니다
+                Text(
+                  explorer.filter.genre != null && explorer.genreCounts[explorer.filter.genre] == 0
+                      ? FestivalText.genreNone(explorer.category)
+                      : FestivalText.empty,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: 12),
                 OutlinedButton(onPressed: explorer.reset, child: const Text('조건 지우기')),
               ]),
@@ -181,5 +193,34 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
           );
         });
     }
+  }
+}
+
+/// 표지: 큰 영문 제목 두 줄 · 감귤색 가는 선 · 한 줄 소개(웹 app/festivals/page.tsx 의 표지와 같음)
+class _Cover extends StatelessWidget {
+  const _Cover();
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 768;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 8),
+        for (final word in FestivalText.coverTitle.split(' '))
+          Text(word,
+              style: TextStyle(fontSize: wide ? 96 : 52, fontWeight: FontWeight.w900, height: 0.9, letterSpacing: wide ? -4 : -2)),
+        const SizedBox(height: 20),
+        Row(children: [
+          Container(width: 40, height: 1, color: AppColors.primary),
+          const SizedBox(width: 12),
+          const Flexible(
+            child: Text(FestivalText.coverSubtitle, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        const Text(FestivalText.description, style: TextStyle(fontSize: 14, color: AppColors.muted)),
+      ],
+    );
   }
 }
