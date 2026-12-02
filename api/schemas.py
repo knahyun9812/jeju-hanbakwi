@@ -50,6 +50,7 @@ class FestivalImage(BaseModel):
 class Festival(BaseModel):
     id: str
     kind: str                       # festival · popup · exhibition(전시) · performance(공연) · sport(스포츠)
+    genre: str = "festival"         # 분야별로 보기 칸: art · music · film · festival · hobby · space · nature · heritage · popup
     icon: str
     name: str
     region: str

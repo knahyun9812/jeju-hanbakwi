@@ -4,7 +4,10 @@ DB 에는 시작일 · 종료일만 저장하고, "몇 월에 열리는지"는 �
 네 분야는 kind 한 칸으로 나뉩니다.
   festival · sport               → 기간을 last_held(공공데이터의 올해 개최 기간)로. 해마다 다시 열림
   popup · exhibition · performance → 기간을 dates(열리는 기간)로, tags 맨 앞에 분야 이름("팝업" · "전시" · "공연")
+genre("분야별로 보기"의 칸)는 services/genre.py 가 정합니다.
 """
+
+from services.genre import genre_of
 
 # 날짜가 정해진(한 번 열리고 끝나는) 분야 → 태그로 붙일 이름. 분야를 더하면 여기에 한 줄 더합니다.
 DATED_KIND_TAGS = {"popup": "팝업", "exhibition": "전시", "performance": "공연"}
@@ -42,6 +45,7 @@ def to_festival(row: dict) -> dict:
     return {
         "id": row["id"],
         "kind": row["kind"],
+        "genre": genre_of(row),
         "icon": row["icon"],
         "name": row["name"],
         "region": row["region"],

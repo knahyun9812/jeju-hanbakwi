@@ -7,7 +7,7 @@ from services.festivals import months_between, to_festival
 from tests.fakes import make_festival_row
 
 FESTIVAL_KEYS = {
-    "id", "kind", "icon", "name", "region", "place", "lat", "lng", "months", "dates", "last_held",
+    "id", "kind", "genre", "icon", "name", "region", "place", "lat", "lng", "months", "dates", "last_held",
     "homepage", "summary", "highlights", "tags", "source", "indoor", "image",
 }
 

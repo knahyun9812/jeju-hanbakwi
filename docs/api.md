@@ -41,6 +41,7 @@
 {
   "id": "canola",
   "kind": "festival",
+  "genre": "festival",
   "icon": "flower",
   "name": "서귀포 유채꽃축제",
   "region": "서귀포시",
@@ -65,6 +66,10 @@
 ```
 
 - `kind`: `festival`(해마다 열리는 축제) · `popup`(한 번만 열리는 팝업) · `exhibition`(전시) · `performance`(공연) · `sport`(스포츠, 축제처럼 해마다 열려 `last_held` 를 씀. 007_sport_kind.sql · seed_sports.sql)
+- `genre`: 화면의 "분야별로 보기" 아홉 칸. `kind` 는 "기간을 어떻게 읽는지"(해마다 · 한 번), `genre` 는 "무엇을 하러 가는지"입니다. 서버가 `api/services/genre.py` 에서 정합니다.
+  - `art`(전시·예술) · `music`(공연·음악) · `film`(영화·영상) · `festival`(축제·행사) · `hobby`(체험·취미) · `space`(문화공간) · `nature`(자연·야외) · `heritage`(전통·역사) · `popup`(팝업)
+  - 정하는 순서: 팝업이면 `popup` → 이름 · 장소 · 태그의 낱말(영화제 · 시네마 → `film`, 4.3 · 민속 · 전통 → `heritage`, 만들기 · 공예 · 클래스 → `hobby`, 숲 · 요가 · 걷기 → `nature`, 서점 · 책방 → `space`) → 없으면 `kind` 그대로(전시 → `art`, 공연 → `music`, 축제 → `festival`, 스포츠 → `nature`).
+  - 잘못 나뉜 행사는 규칙을 늘리지 않고 `genre.py` 의 `GENRE_CORRECTIONS`(행사 id → genre)에 한 줄 더합니다.
 - `months`: 열리는 달(1~12). 서버가 기간에서 계산합니다. 해를 넘기면 `[12, 1]`.
 - 축제는 `dates` 가 `null`, `last_held` 에 공공데이터에 적힌 올해 개최 기간이 있습니다.
 - 팝업 · 전시 · 공연은 `dates` 가 열리는 기간, `last_held` 는 `null` 이고, `tags` 맨 앞에 분야 이름(`"팝업"` · `"전시"` · `"공연"`)이 붙습니다. 끝난 것을 숨기는 것은 화면이 오늘 날짜로 합니다.
