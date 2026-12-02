@@ -7,8 +7,8 @@ class AppColors {
   static const secondary = Color(0xFF0F766E); // 바다 틸: 태그, 링크
   static const ink = Color(0xFF1F2430); // 본문 글자
   static const muted = Color(0xFF6B7280); // 보조 글자
-  static const line = Color(0xFFE7E2DA); // 테두리
-  static const sand = Color(0xFFFAF7F2); // 페이지 바탕
+  static const line = Color(0xFFD5E6F0); // 테두리
+  static const sky = Color(0xFFEAF6FD); // 페이지 바탕: 맑은 하늘색(지도 바다보다 옅게)
   static const surface = Color(0xFFFFFFFF); // 카드 바탕
 
   // 홈 문화생활 지도 일러스트(웹 globals.css 의 --color-map-* 와 같은 값)
@@ -43,13 +43,13 @@ ThemeData buildTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.sand,
+    scaffoldBackgroundColor: AppColors.sky,
     // 글꼴은 앱에 함께 넣은 Pretendard 를 씁니다. (pubspec.yaml 의 fonts)
     fontFamily: 'Pretendard',
     // textTheme 은 따로 주지 않습니다. (기본 글자색은 위 colorScheme 의 onSurface 에서 옵니다)
     // Typography.xxx 를 넣으면 그 안의 Roboto 글꼴이 fontFamily 를 덮어써 한글 너비가 틀어집니다.
     appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.sand,
+      backgroundColor: AppColors.sky,
       foregroundColor: AppColors.ink,
       elevation: 0,
       scrolledUnderElevation: 0,
