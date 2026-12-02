@@ -23,6 +23,7 @@
   --color-map-land-top: #92c875; /* 한라산 둘레 */
   --color-map-edge: #7fb366; /* 해안선 */
   --color-map-mountain: #6f9b58; /* 한라산 봉우리 */
+  --color-map-me: #2f80ed; /* 지도 위 "내 위치" 파란 점 */
 
   --radius-card: 16px;
   --radius-pill: 999px;
@@ -144,4 +145,14 @@ body {
 /* 지도 바탕 = 바다색. 그림이 아직 안 그려졌을 때도 회색 대신 바다가 보입니다. */
 .leaflet-container.map-sea {
   background: var(--color-map-sea);
+}
+
+/* 지도 위 "내 위치" 파란 점(MyLocationLayer). 둘레의 옅은 원은 "대략 이쯤"이라는 뜻 */
+.map-me {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--color-map-me);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-map-me) 25%, transparent), 0 1px 4px rgb(0 0 0 / 0.3);
 }

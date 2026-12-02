@@ -2,6 +2,7 @@
 
 // 제주 문화생활 지도(Leaflet + 직접 그린 제주도 그림). 브라우저에서만 동작하므로 FestivalMapView 를 통해 불러옵니다.
 // 지도 타일(OpenStreetMap) 대신 JejuIllustration 을 위도 · 경도 범위에 펼쳐서, 핀은 그림 위 제자리에 꽂힙니다.
+// 처음엔 제주도 전체로 그리고, 내 위치가 제주 안이면 MyLocationLayer 가 그 주변으로 확대합니다.
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import Link from "next/link";
@@ -10,6 +11,7 @@ import { useEffect } from "react";
 import { MapContainer, Marker, Popup, SVGOverlay, useMap } from "react-leaflet";
 import { FESTIVAL_ICONS } from "./festivalIcons";
 import { HallasanMark, JejuIllustration } from "./JejuIllustration";
+import { MyLocationLayer } from "./MyLocationLayer";
 import { ART_BOUNDS, ART_HEIGHT, ART_WIDTH, DONG_ZOOM, HALLASAN, MAP_LABELS } from "@/lib/jejuArt";
 import { JEJU_BOUNDS, JEJU_MAX_BOUNDS, MAP_MAX_ZOOM, type FestivalPin, type PinStatus } from "@/lib/festivalMap";
 
@@ -100,6 +102,7 @@ export default function FestivalMap({ pins, className = "" }: { pins: FestivalPi
     >
       <LockZoomToJeju />
       <ShowDongsWhenZoomed />
+      <MyLocationLayer />
       <SVGOverlay bounds={ART_BOUNDS} attributes={{ viewBox: `0 0 ${ART_WIDTH} ${ART_HEIGHT}`, preserveAspectRatio: "none" }}>
         <JejuIllustration />
       </SVGOverlay>
