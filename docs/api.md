@@ -65,12 +65,14 @@
 }
 ```
 
-- `kind`: `festival`(해마다 열리는 축제) · `popup`(한 번만 열리는 팝업) · `exhibition`(전시) · `performance`(공연) · `sport`(스포츠, 축제처럼 해마다 열려 `last_held` 를 씀. 007_sport_kind.sql · seed_sports.sql)
+- `kind`: `festival`(해마다 열리는 축제) · `popup`(한 번만 열리는 팝업) · `exhibition`(전시) · `performance`(공연) · `sport`(스포츠, 축제처럼 해마다 열려 `last_held` 를 씀. 007_sport_kind.sql · seed_sports.sql) · `space`(문화공간: 서점 · 도서관 · 복합문화공간처럼 늘 열려 있는 곳. `dates` · `last_held` 가 모두 `null`, `months` 는 1~12 전부. 008_space_kind.sql · seed_spaces.sql)
 - `genre`: 화면의 "분야별로 보기" 아홉 칸. `kind` 는 "기간을 어떻게 읽는지"(해마다 · 한 번), `genre` 는 "무엇을 하러 가는지"입니다. 서버가 `api/services/genre.py` 에서 정합니다.
   - `art`(전시·예술) · `music`(공연·음악) · `film`(영화·영상) · `festival`(축제·행사) · `hobby`(체험·취미) · `space`(문화공간) · `nature`(자연·야외) · `heritage`(전통·역사) · `popup`(팝업)
   - 정하는 순서: 팝업이면 `popup` → 이름 · 장소 · 태그의 낱말(영화제 · 시네마 → `film`, 4.3 · 민속 · 전통 → `heritage`, 만들기 · 공예 · 클래스 → `hobby`, 숲 · 요가 · 걷기 → `nature`, 서점 · 책방 → `space`) → 없으면 `kind` 그대로(전시 → `art`, 공연 → `music`, 축제 → `festival`, 스포츠 → `nature`).
   - 잘못 나뉜 행사는 규칙을 늘리지 않고 `genre.py` 의 `GENRE_CORRECTIONS`(행사 id → genre)에 한 줄 더합니다.
 - `months`: 열리는 달(1~12). 서버가 기간에서 계산합니다. 해를 넘기면 `[12, 1]`.
+- 문화공간(`space`)은 기간이 없는 장소라 `dates` · `last_held` 가 `null` 이고 `genre` 는 `space` 입니다. 화면은 "상시 운영"으로 보여 주고 끝난 것으로 숨기지 않습니다. `highlights` 는 "쉬는 날 …" · "여는 시간 …" 같은 이용 안내이고, 상세 `info` 는 앞머리를 칸 이름(`쉬는 날` · `여는 시간`)으로 뗍니다. 목록에서는 행사 뒤에 이름 순으로 옵니다.
+- 문화공간 데이터는 키 없는 공공데이터(전국도서관표준데이터의 제주 공공 · 장애인도서관, 한국문화정보원 전국 아동서점, 제주놀다 행사 장소의 복합문화공간)에서 `api/tools/space_seed.py` 로 만든 `supabase/seed_spaces.sql` 입니다(008_space_kind.sql 다음에 실행).
 - 축제는 `dates` 가 `null`, `last_held` 에 공공데이터에 적힌 올해 개최 기간이 있습니다.
 - 팝업 · 전시 · 공연은 `dates` 가 열리는 기간, `last_held` 는 `null` 이고, `tags` 맨 앞에 분야 이름(`"팝업"` · `"전시"` · `"공연"`)이 붙습니다. 끝난 것을 숨기는 것은 화면이 오늘 날짜로 합니다.
 - 전시 · 공연은 제주특별자치도 OpenAPI(제주문예회관 · 제주돌문화공원 · 전시문화행사정보 「제주놀다」)에서 `api/tools/culture_seed.py`(+ `nolda_source.py`) 로 만든 `supabase/seed_culture.sql` 입니다. `region` 은 서귀포시도 있습니다. `image` 는 같은 API 가 주는 포스터의 작은 판(https, `license` = `공공데이터`, `page` = 공연장 공식 누리집)이고, 포스터가 없는 행사는 `null` 입니다.

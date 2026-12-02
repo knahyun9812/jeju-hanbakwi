@@ -4,6 +4,7 @@ DB 에는 시작일 · 종료일만 저장하고, "몇 월에 열리는지"는 �
 네 분야는 kind 한 칸으로 나뉩니다.
   festival · sport               → 기간을 last_held(공공데이터의 올해 개최 기간)로. 해마다 다시 열림
   popup · exhibition · performance → 기간을 dates(열리는 기간)로, tags 맨 앞에 분야 이름("팝업" · "전시" · "공연")
+  space(문화공간: 서점 · 도서관 …)  → 늘 열려 있는 장소라 기간이 없음(dates · last_held 모두 null, months 는 1~12)
 genre("분야별로 보기"의 칸)는 services/genre.py 가 정합니다.
 """
 
@@ -26,9 +27,16 @@ def months_between(start: str, end: str) -> list[int]:
     return months
 
 
+ALL_MONTHS = list(range(1, 13))
+
+
 def to_festival(row: dict) -> dict:
-    start, end = str(row["start_date"])[:10], str(row["end_date"])[:10]
-    period = {"start": start, "end": end}
+    always_open = row["kind"] == "space" or not row.get("start_date")
+    if always_open:
+        period, months = None, ALL_MONTHS
+    else:
+        start, end = str(row["start_date"])[:10], str(row["end_date"])[:10]
+        period, months = {"start": start, "end": end}, months_between(start, end)
     kind_tag = DATED_KIND_TAGS.get(row["kind"])
     is_dated = kind_tag is not None
     tags = list(row.get("tags") or [])
@@ -52,7 +60,7 @@ def to_festival(row: dict) -> dict:
         "place": row.get("place") or "",
         "lat": row["lat"],
         "lng": row["lng"],
-        "months": months_between(start, end),
+        "months": months,
         "dates": period if is_dated else None,
         "last_held": None if is_dated else period,
         "homepage": row.get("homepage"),
@@ -66,4 +74,8 @@ def to_festival(row: dict) -> dict:
 
 
 def list_festivals(repo) -> list[dict]:
-    return [to_festival(row) for row in repo.list_festivals()]
+    rows = repo.list_festivals()
+    # 문화공간은 시작 날짜가 없어 DB 가 id 순(book- → lib- → space-)으로 주므로, 서점만 몰려 보이지 않게 이름 순으로 섞습니다.
+    events = [row for row in rows if row["kind"] != "space"]
+    spaces = sorted((row for row in rows if row["kind"] == "space"), key=lambda row: row["name"])
+    return [to_festival(row) for row in events + spaces]

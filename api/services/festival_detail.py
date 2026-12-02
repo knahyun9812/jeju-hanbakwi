@@ -57,17 +57,28 @@ def venue_of(place: str) -> dict | None:
     return next((guide for name, guide in VENUE_GUIDES.items() if place.startswith(name)), None)
 
 
+SPACE_LABELS = ("쉬는 날", "여는 시간")
+
+
 def info_items(festival: dict) -> list[dict]:
-    """공식 정보 표: 기간 · 장소 · (시간 · 요금) · 소개 · 출처"""
+    """공식 정보 표: 기간(문화공간은 운영) · 장소 · (시간 · 요금 · 이용 안내) · 소개 · 출처"""
     period = festival["dates"] or festival["last_held"]
-    when = _short(period["start"]) if period["start"] == period["end"] else f"{_short(period['start'])} ~ {_short(period['end'])}"
-    items = [{"label": "올해 개최" if festival["kind"] in ANNUAL else "기간", "value": f"{period['start'][:4]}년 {when}"}]
+    if period is None:  # 문화공간(space): 기간이 없는 장소
+        items = [{"label": "운영", "value": "상시 운영"}]
+    else:
+        when = _short(period["start"]) if period["start"] == period["end"] else f"{_short(period['start'])} ~ {_short(period['end'])}"
+        items = [{"label": "올해 개최" if festival["kind"] in ANNUAL else "기간", "value": f"{period['start'][:4]}년 {when}"}]
     items.append({"label": "장소", "value": f"{festival['region']} · {festival['place']}".strip(" ·")})
     for text in festival["highlights"]:
         if festival["kind"] in ("exhibition", "performance"):
             # 전시 · 공연의 highlights 는 "시간 19:30" · "무료" · "5,000원" 같은 관람 안내
             label, value = ("시간", text[3:]) if text.startswith("시간 ") else ("요금", text)
             items.append({"label": label, "value": value})
+        elif festival["kind"] == "space":
+            # 문화공간의 highlights 는 "쉬는 날 매주 월요일" · "여는 시간 평일 09:00~18:00" 같은 이용 안내.
+            # 앞머리를 칸 이름으로 떼어 써서, 같은 이름의 칸이 두 번 나오지 않게 합니다.
+            label = next((head for head in SPACE_LABELS if text.startswith(head + " ")), None)
+            items.append({"label": label, "value": text[len(label) + 1:]} if label else {"label": "이용 안내", "value": text})
     if festival["summary"]:
         items.append({"label": "소개", "value": festival["summary"]})
     items.append({"label": "출처", "value": festival["source"] or "직접 입력"})
@@ -78,6 +89,9 @@ def data_tips(festival: dict, others: list[dict], today: str) -> list[str]:
     """공식 데이터로 계산한 꿀팁. others 는 다른 행사들(같은 장소 · 같은 기간을 찾을 때 씀)."""
     tips: list[str] = []
     kind = festival["kind"]
+    if kind == "space":
+        tips.append("기간이 정해진 행사가 아니라 늘 운영하는 곳이에요. 쉬는 날 · 여는 시간은 바뀔 수 있으니 가기 전에 공식 안내로 확인하세요.")
+        return tips
     if kind in ANNUAL:
         held = festival["last_held"]
         when = _short(held["start"]) if held["start"] == held["end"] else f"{_short(held['start'])} ~ {_short(held['end'])}"

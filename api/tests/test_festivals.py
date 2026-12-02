@@ -233,3 +233,28 @@ def test_nolda_intro_html_is_removed_but_title_brackets_stay():
     item = nolda_item("1", name="김다슬 개인전 <GLOW 빛나고있다>", intro="<p>빛을 그린 <b>그림</b></p>")
     row = nolda_source.to_rows([item], today="2026-12-01", until="2027-03-01")[0]
     assert row["name"] == "김다슬 개인전 <GLOW 빛나고있다>" and row["summary"] == "빛을 그린 그림"
+
+
+def test_space_has_no_period_and_is_open_every_month():
+    # 문화공간(서점 · 도서관 …)은 기간이 없는 장소: 날짜 칸이 비고, 1~12월 모두 열린 곳으로
+    row = {**make_festival_row("book", "space", None, None, []), "start_date": None, "end_date": None}
+    space = to_festival(row)
+    assert space["dates"] is None and space["last_held"] is None
+    assert space["months"] == list(range(1, 13))
+    assert space["genre"] == "space"
+    assert space["tags"] == []   # 날짜가 정해진 분야가 아니라 태그를 붙이지 않음
+
+
+def test_spaces_come_after_events_in_name_order():
+    # 문화공간은 DB 가 id 순(book- → lib-)으로 주지만, 화면에 서점만 몰리지 않게 이름 순으로 섞어 행사 뒤에 둡니다
+    from services.festivals import list_festivals
+
+    def space(fid, name):
+        return {**make_festival_row(fid, "space", None, None, []), "name": name}
+
+    class Repo:
+        def list_festivals(self):
+            return [space("book-1", "하늘서점"), space("lib-1", "가람도서관"),
+                    make_festival_row("show", "exhibition", "2026-12-01", "2026-12-20", [])]
+
+    assert [f["id"] for f in list_festivals(Repo())] == ["show", "lib-1", "book-1"]

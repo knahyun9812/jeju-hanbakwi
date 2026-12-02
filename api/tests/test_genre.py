@@ -55,3 +55,8 @@ def test_corrections_win(monkeypatch):
 def test_every_answer_is_a_known_genre():
     for kind in ["festival", "popup", "exhibition", "performance", "sport", "unknown"]:
         assert genre_of(row(kind, "아무 이름")) in GENRES
+
+
+def test_space_is_always_space():
+    # 문화공간은 이름에 "역사"가 있어도 문화공간 칸
+    assert genre_of(row("space", "제주 역사 도서관")) == "space"

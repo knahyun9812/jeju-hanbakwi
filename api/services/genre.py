@@ -5,7 +5,7 @@ genre 는 "무엇을 하러 가는지"를 따로 적습니다. 칸 이름은 doc
 
 정하는 순서
   1. GENRE_CORRECTIONS 에 적힌 행사 → 그 칸 (규칙이 틀린 곳은 규칙을 늘리지 말고 여기에 한 줄)
-  2. 팝업 → popup (팝업은 따로 한 칸)
+  2. 팝업 → popup (팝업은 따로 한 칸), 문화공간(장소) → space
   3. 이름 · 태그에 든 낱말 → GENRE_WORDS 의 위에서부터 처음 맞는 칸
   4. 아무 낱말도 없으면 kind 그대로 (KIND_GENRE)
 장소(place)는 보지 않습니다. "조랑말체험공원"처럼 장소 이름의 낱말에 끌려가지 않게 하려는 것입니다.
@@ -22,6 +22,7 @@ KIND_GENRE = {
     "festival": "festival",
     "sport": "nature",
     "popup": "popup",
+    "space": "space",
 }
 
 # 위에서부터 차례로 봅니다. "민속자연사박물관 … 시네마 천국"은 영화 쪽이 먼저라 film.
@@ -44,8 +45,8 @@ def genre_of(row: dict) -> str:
     if fixed:
         return fixed
     kind = row.get("kind")
-    if kind == "popup":
-        return "popup"
+    if kind in ("popup", "space"):
+        return kind  # 팝업 · 문화공간은 이름에 어떤 낱말이 있어도 그 칸
     text = " ".join([row.get("name") or "", *(row.get("tags") or [])])
     for genre, words in GENRE_WORDS:
         if words.search(text):

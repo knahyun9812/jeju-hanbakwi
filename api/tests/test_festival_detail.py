@@ -152,3 +152,15 @@ def test_sports_seed_rows():
         lat, lng = map(float, re.search(r"'서귀포시', '[^']*', ([\d.]+), ([\d.]+)", line).groups())
         assert 33.1 < lat < 33.6 and 126.1 < lng < 127.0
     assert "update public.festivals set kind = 'sport' where id = 'penguin-swim'" in sql
+
+
+def test_space_detail_says_always_open():
+    from services.festival_detail import data_tips, info_items
+    row = {**make_festival_row("book", "space", None, None, []), "highlights": ["쉬는 날 매주 월요일"]}
+    space = to_festival(row)
+    items = info_items(space)
+    assert items[0] == {"label": "운영", "value": "상시 운영"}
+    assert {"label": "쉬는 날", "value": "매주 월요일"} in items
+    assert data_tips(space, [], "2026-12-02") == [
+        "기간이 정해진 행사가 아니라 늘 운영하는 곳이에요. 쉬는 날 · 여는 시간은 바뀔 수 있으니 가기 전에 공식 안내로 확인하세요."
+    ]
