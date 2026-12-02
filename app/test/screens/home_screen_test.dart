@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/models/festival.dart';
 import 'package:jeju_hanbakwi/screens/festival_detail_screen.dart';
+import 'package:jeju_hanbakwi/brand.dart';
 import 'package:jeju_hanbakwi/widgets/festival_map.dart';
+import 'package:jeju_hanbakwi/widgets/jeju_art_layer.dart';
 
 import '../support.dart';
 
@@ -32,6 +34,12 @@ void main() {
     expect(find.text('12월 기준 · 핀을 누르면 이름과 기간이 보여요'), findsOneWidget);
     expect(find.byType(FestivalMap), findsOneWidget);
     expect(find.byType(PinMark), findsNWidgets(3)); // 축제 1 · 스포츠 1 · 전시 · 공연은 같은 자리라 공연장 핀 1
+    // 그림 지도: 읍면 이름 · 동지역 묶음 이름은 보이고, 동 이름은 확대 전이라 숨김. 경계 자료 출처
+    expect(find.byType(JejuArtLayer), findsOneWidget);
+    expect(find.text('애월읍'), findsOneWidget);
+    expect(find.text('제주시 동지역'), findsOneWidget);
+    expect(find.text('노형동'), findsNothing);
+    expect(find.text(FestivalText.mapSource), findsOneWidget);
     expect(find.text('겨울 전시'), findsOneWidget); // 분야별로 보기: 전시
     expect(find.text('진행 중 · 12.20까지'), findsOneWidget);
     expect(find.text('전시 1곳 전체 보기'), findsOneWidget);

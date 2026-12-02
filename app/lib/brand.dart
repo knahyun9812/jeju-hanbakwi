@@ -29,7 +29,10 @@ class FestivalText {
   static const mapHeading = '제주 문화생활 지도';
   static const mapHint = '핀을 누르면 이름과 기간이 보여요';
   static const mapNotice =
-      '축제 핀은 공공데이터의 개최지 좌표, 전시 · 공연은 공연장 · 미술관마다 핀 하나, 팝업 핀은 화면 확인용 샘플 위치입니다. 끝난 행사는 지도에서 빠집니다.';
+      '축제 핀은 공공데이터의 개최지 좌표, 전시 · 공연은 공연장 · 미술관마다 핀 하나, 팝업 핀은 화면 확인용 샘플 위치입니다. 끝난 행사는 지도에서 빠집니다. 크게 확대하면 동 경계와 이름이 보여요.';
+  // 경계 자료는 CC BY 4.0 이라 출처를 꼭 적어야 합니다(web/scripts/jeju_regions.py).
+  static const mapSource = '읍면동 경계: 통계청 SGIS(공공누리 제1유형) · 가공 vuski/admdongkor(CC BY 4.0)';
+  static const mapSourceUrl = 'https://github.com/vuski/admdongkor';
   static const kindHeading = '분야별로 보기';
   static String kindEmpty(String label) => '지금 열려 있거나 곧 열리는 $label이(가) 없어요.';
   static const loading = '문화생활 정보를 불러오는 중이에요...';

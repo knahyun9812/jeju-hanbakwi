@@ -10,6 +10,16 @@ class AppColors {
   static const line = Color(0xFFE7E2DA); // 테두리
   static const sand = Color(0xFFFAF7F2); // 페이지 바탕
   static const surface = Color(0xFFFFFFFF); // 카드 바탕
+
+  // 홈 문화생활 지도 일러스트(웹 globals.css 의 --color-map-* 와 같은 값)
+  static const mapSea = Color(0xFFCDEAF2); // 바다
+  static const mapWave = Color(0xFFFFFFFF); // 물결 무늬
+  static const mapBeach = Color(0xFFF7E8C3); // 섬 둘레 모래사장
+  static const mapLand = Color(0xFFC4E5A5); // 섬 낮은 곳
+  static const mapLandHigh = Color(0xFFABD78C); // 중산간
+  static const mapLandTop = Color(0xFF92C875); // 한라산 둘레
+  static const mapEdge = Color(0xFF7FB366); // 해안선
+  static const mapMountain = Color(0xFF6F9B58); // 한라산 봉우리
 }
 
 class AppRadius {

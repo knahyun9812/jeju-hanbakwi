@@ -42,9 +42,6 @@ class FestivalPin {
   });
 }
 
-/// 제주도 전체가 한 화면에 들어오는 범위(남서쪽 위도 · 경도, 북동쪽 위도 · 경도)
-const jejuBounds = (south: 33.15, west: 126.15, north: 33.57, east: 126.97);
-
 /// OpenStreetMap 에서 그 위치를 여는 주소(상세 화면의 "지도에서 보기")
 String osmUrl(double lat, double lng) => 'https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=17/$lat/$lng';
 

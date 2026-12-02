@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/culture_highlights.dart';
 import '../widgets/festival_map.dart';
 import '../widgets/info_site_links.dart';
+import '../widgets/open_link.dart';
 import '../widgets/state_views.dart';
 import '../widgets/weather_strip.dart';
 import 'festival_detail_screen.dart';
@@ -147,6 +148,12 @@ class _MapSection extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(FestivalText.mapNotice, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                // 경계 자료(CC BY 4.0) 출처 — 누르면 자료 저장소가 열립니다
+                LinkText(
+                  FestivalText.mapSource,
+                  onTap: () => openLink(context, FestivalText.mapSourceUrl),
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
                 const SizedBox(height: 16),
                 CultureHighlights(
                   festivals: store.festivals,

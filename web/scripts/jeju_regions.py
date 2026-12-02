@@ -1,4 +1,5 @@
-"""제주 읍면동 경계 → 홈 지도 일러스트용 경계선 · 이름표 좌표(web/src/lib/jejuRegions.ts) 만들기.
+"""제주 읍면동 경계 → 홈 지도 일러스트용 경계선 · 이름표 좌표 만들기.
+웹은 web/src/lib/jejuRegions.ts, 앱은 app/lib/logic/jeju_regions.dart (앱에는 손그림 해안선도 함께 넣어 한 곳에서 관리).
 
 왜 따로 만드나: 전국 행정동 경계 파일은 35MB 라 화면에 그대로 실을 수 없습니다.
 제주 43개 읍면동에서 "두 지역이 맞닿은 선"만 골라 점을 줄이면 수십 KB 로 작아집니다.
@@ -19,6 +20,7 @@ from collections import defaultdict
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[1] / "src" / "lib" / "jejuRegions.ts"
+DART_OUT = Path(__file__).resolve().parents[2] / "app" / "lib" / "logic" / "jeju_regions.dart"
 ART = Path(__file__).resolve().parents[1] / "src" / "lib" / "jejuArt.ts"  # 손그림 해안선(COASTLINE)을 여기서 읽음
 
 SKIP = {"추자면"}  # 본섬에서 50km 떨어져 지도 범위 밖
@@ -219,7 +221,39 @@ def main(src: str):
         "",
     ]
     OUT.write_text("\n".join(body), encoding="utf-8")
-    print(f"지역 {len(features)}곳, 경계선 읍면 {len(out_lines['eupmyeon'])}개 · 동 {len(out_lines['dong'])}개, 점 {points}개 → {OUT}")
+
+    # 앱(Dart)용: 같은 내용 + 손그림 해안선(웹 lib/jejuArt.ts 의 COASTLINE 을 옮김)
+    def dart_points(line):
+        return "[" + ", ".join(f"LatLng({lat}, {lng})" for lat, lng in line) + "]"
+
+    def dart_lines(lines):
+        return "[\n" + "".join(f"  {dart_points(l)},\n" for l in lines) + "]"
+
+    dart_labels = "".join(
+        f"  (name: '{l['name']}', at: LatLng({l['at'][0]}, {l['at'][1]}), dong: {'true' if l['dong'] else 'false'}),\n"
+        for l in labels
+    )
+    dart = [
+        "// 자동 생성 파일 — 직접 고치지 말고 web/scripts/jeju_regions.py 를 다시 실행하세요.",
+        "// 경계: 통계청 SGIS 행정동 경계(공공누리 제1유형)를 가공한 vuski/admdongkor (CC BY 4.0), ver20261001.",
+        "// 웹 web/src/lib/jejuRegions.ts 와 같은 자료입니다. 해안선은 웹 lib/jejuArt.ts 의 손그림을 옮긴 것입니다.",
+        "import 'package:latlong2/latlong.dart';",
+        "",
+        "/// 손그림 제주도 해안(제주항에서 시계 방향으로 37곳). 둥근 곡선으로 이어 그립니다.",
+        f"const jejuCoastline = {dart_points([(lat, lng) for lng, lat in coast])};",
+        "",
+        "/// 읍 · 면 · 시내(동 지역) 사이 경계선. 처음부터 보입니다.",
+        f"const eupmyeonLines = {dart_lines(out_lines['eupmyeon'])};",
+        "",
+        "/// 같은 시 안 동과 동 사이 경계선. 확대했을 때만 보입니다.",
+        f"const dongLines = {dart_lines(out_lines['dong'])};",
+        "",
+        "/// 읍면동 이름표 자리. dong 이면 확대했을 때만 보입니다.",
+        f"const regionLabels = [\n{dart_labels}];",
+        "",
+    ]
+    DART_OUT.write_text("\n".join(dart), encoding="utf-8")
+    print(f"지역 {len(features)}곳, 경계선 읍면 {len(out_lines['eupmyeon'])}개 · 동 {len(out_lines['dong'])}개, 점 {points}개 → {OUT} · {DART_OUT}")
 
 
 if __name__ == "__main__":
