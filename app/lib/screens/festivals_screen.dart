@@ -13,14 +13,12 @@ import '../widgets/info_site_links.dart';
 import '../widgets/search_panel.dart';
 import '../widgets/state_views.dart';
 import '../widgets/when_bar.dart';
+import 'festival_detail_screen.dart';
 
 /// 제주 문화생활 탭: 소개 → 세 칸 검색판 → 언제 갈까요 · 비 소식 → 분류 줄 → 카드 목록(곧 열리는 순) → 특산품 → 정보 사이트.
 /// 웹 app/festivals/page.tsx 와 같은 순서입니다. 홈에서 "전시 전체 보기" 등을 누르면 그 조건으로 열립니다.
 class FestivalsScreen extends StatefulWidget {
-  const FestivalsScreen({super.key, this.onOpen});
-
-  /// 카드를 눌렀을 때. 주지 않으면 상세 화면으로 갑니다(테스트에서 바꿔 끼움).
-  final void Function(BuildContext context, Festival festival)? onOpen;
+  const FestivalsScreen({super.key});
 
   @override
   State<FestivalsScreen> createState() => _FestivalsScreenState();
@@ -54,11 +52,6 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
     _shell?.removeListener(_applyRequest);
     _explorer?.dispose();
     super.dispose();
-  }
-
-  void _open(Festival festival) {
-    final onOpen = widget.onOpen;
-    if (onOpen != null) onOpen(context, festival);
   }
 
   @override
@@ -183,7 +176,7 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
             runSpacing: 32,
             children: [
               for (final f in festivals)
-                SizedBox(width: width, child: FestivalCard(festival: f, today: explorer.today, onOpen: () => _open(f))),
+                SizedBox(width: width, child: FestivalCard(festival: f, today: explorer.today, onOpen: () => FestivalDetailScreen.open(context, f.id))),
             ],
           );
         });

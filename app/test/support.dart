@@ -109,6 +109,30 @@ class FakeApi extends ApiClient {
     return festivals;
   }
 
+  /// 상세: festivals 안에 있는 id 면 공식 정보 · 꿀팁을 붙여 돌려주고, 없으면 404
+  bool failDetail = false;
+  AiTips aiTips = const AiTips(tips: ['일찍 가면 한적해요.'], status: 'cached');
+  bool failAi = false;
+
+  @override
+  Future<FestivalDetail> getFestivalDetail(String id) async {
+    if (failDetail) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    final f = festivals.where((f) => f.id == id).firstOrNull;
+    if (f == null) throw const ApiException('그런 행사가 없어요', statusCode: 404);
+    return FestivalDetail(
+      festival: f,
+      info: const [InfoItem('기간', '2026년 12.1 ~ 12.20'), InfoItem('요금', '무료')],
+      tips: const ['무료로 볼 수 있어요.'],
+      venue: const VenueGuide(name: '제주문예회관', address: '제주시 동광로 69', notes: ['버스: 문예회관 정류장'], page: 'https://x'),
+    );
+  }
+
+  @override
+  Future<AiTips> getAiTips(String id) async {
+    if (failAi) throw const ApiException('문제가 생겼어요.', statusCode: 500);
+    return aiTips;
+  }
+
   @override
   Future<Weather> getWeather() async {
     if (failWeather) throw const ApiException('지금은 이 기능을 쓸 수 없어요.', statusCode: 503);
