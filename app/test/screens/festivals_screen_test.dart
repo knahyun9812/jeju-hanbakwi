@@ -1,0 +1,78 @@
+// 문화생활 탭을 가짜 서버로 그려 보는 화면 테스트: 불러오는 중 · 오류 · 결과 없음 · 카드 · 홈에서 온 요청
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_hanbakwi/app.dart';
+import 'package:jeju_hanbakwi/app_scope.dart';
+import 'package:jeju_hanbakwi/models/festival.dart';
+import 'package:jeju_hanbakwi/screens/festivals_screen.dart';
+
+import '../support.dart';
+
+/// 앱을 띄우고 문화생활 탭으로 갑니다. 화면을 휴대폰보다 길게 잡아 카드가 여러 장 보이게 합니다.
+Future<void> openFestivalsTab(WidgetTester tester, FakeApi api) async {
+  tester.view.physicalSize = const Size(420, 3000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(JejuApp(api: api, clock: () => '2026-12-02'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('문화생활').last);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  final show = make('show', [12],
+      kind: FestivalKind.exhibition, name: '겨울 전시', indoor: true, dates: const DateRange('2026-12-01', '2026-12-20'));
+  final canola = make('canola', [4], name: '유채꽃축제', tags: ['꽃'], highlights: ['유채 RUN']);
+
+  testWidgets('카드 · 개수 · 분야 표시, 분류를 고르면 걸러진다', (tester) async {
+    await openFestivalsTab(tester, FakeApi(festivals: [show, canola]));
+    expect(find.text('겨울 전시'), findsOneWidget);
+    expect(find.text('유채꽃축제'), findsOneWidget);
+    expect(find.textContaining('2곳'), findsOneWidget);
+    expect(find.text('지금 열려 있어요'), findsOneWidget); // 전시 카드 표시
+    expect(find.text('즐길 거리 유채 RUN'), findsOneWidget);
+
+    await tester.tap(find.text('꽃 축제'));
+    await tester.pumpAndSettle();
+    expect(find.text('겨울 전시'), findsNothing);
+    expect(find.textContaining('곧 열리는 꽃 축제부터'), findsOneWidget);
+  });
+
+  testWidgets('맞는 것이 없으면 안내와 조건 지우기', (tester) async {
+    await openFestivalsTab(tester, FakeApi(festivals: [canola]));
+    // 칩 줄은 가로로 밀어야 보이므로 먼저 보이게 합니다.
+    await tester.ensureVisible(find.text('실내만 보기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('실내만 보기'));
+    await tester.pumpAndSettle();
+    expect(find.text('조건에 맞는 행사가 없어요. 조건을 줄여 보세요.'), findsOneWidget);
+    await tester.tap(find.text('조건 지우기'));
+    await tester.pumpAndSettle();
+    expect(find.text('유채꽃축제'), findsOneWidget);
+  });
+
+  testWidgets('서버가 꺼져 있으면 오류 안내, 다시 시도하면 목록', (tester) async {
+    final api = FakeApi(festivals: [canola], failFestivals: true);
+    await openFestivalsTab(tester, api);
+    expect(find.textContaining('불러오지 못했어요'), findsOneWidget);
+    api.failFestivals = false;
+    await tester.tap(find.text('다시 시도'));
+    await tester.pumpAndSettle();
+    expect(find.text('유채꽃축제'), findsOneWidget);
+  });
+
+  testWidgets('홈에서 보낸 요청(전시 · 이번 주말)으로 열린다', (tester) async {
+    await openFestivalsTab(tester, FakeApi(festivals: [show, canola]));
+    final shell = AppScope.of(tester.element(find.byType(FestivalsScreen))).shell;
+    shell.goFestivals(kind: FestivalKind.exhibition, when: 'weekend');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('이번 주말 12.5(토) ~ 12.6(일)에 열리는 전시'), findsOneWidget);
+    expect(find.text('유채꽃축제'), findsNothing);
+    expect(find.text('겨울 전시'), findsOneWidget);
+  });
+
+  testWidgets('비 오는 날엔 실내만 보기를 권한다', (tester) async {
+    await openFestivalsTab(tester, FakeApi(festivals: [show, canola], rainy: true));
+    expect(find.textContaining('비 소식이 있어요(강수 확률 90%)'), findsOneWidget);
+  });
+}
