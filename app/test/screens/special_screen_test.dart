@@ -1,6 +1,7 @@
 // 특별한 제주 탭을 가짜 서버로 그려 보는 화면 테스트
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/brand.dart';
 import 'package:jeju_hanbakwi/models/local_place.dart';
 import 'package:jeju_hanbakwi/screens/special_screen.dart';
@@ -85,5 +86,67 @@ void main() {
     await tester.tap(myth);
     await tester.pumpAndSettle();
     expect(find.text(SpecialText.empty), findsOneWidget);
+  });
+
+  testWidgets('칸 거르개: 오름 걷기 부담 · 올레 짧은 길, 칸을 바꾸면 「전체」로', (tester) async {
+    LocalPlace oreum(String id, String effort) => local(
+      id,
+      'oreum',
+      oreum: {'relative_m': 1, 'altitude_m': 1, 'effort': effort, 'parking': null, 'toilet': null},
+    );
+    LocalPlace olle(String id, num km) => local(
+      id,
+      'olle',
+      course: {'number': id, 'distance_km': km, 'hours': '3시간', 'start': '가', 'end': '나', 'island': false},
+    );
+    await openHome(
+      tester,
+      FakeApi(locals: [oreum('가오름', '가볍게'), oreum('땀오름', '땀 좀 나요'), olle('1', 15.1), olle('9', 7.5)]),
+    );
+    await openTab(tester, NavText.special);
+    await tester.tap(sectionChip('오름'));
+    await tester.pumpAndSettle();
+    expect(cardNames(tester), ['가오름', '땀오름']);
+    await tester.tap(find.widgetWithText(ChoiceChip, '땀 좀 나요'));
+    await tester.pumpAndSettle();
+    expect(cardNames(tester), ['땀오름']);
+    expect(find.text('오름  1곳'), findsOneWidget);
+
+    final olleChip = sectionChip('올레길');
+    await tester.ensureVisible(olleChip);
+    await tester.tap(olleChip);
+    await tester.pumpAndSettle();
+    expect(cardNames(tester), ['1', '9']); // 칸이 바뀌면 「전체」
+    expect(find.text('15.1km · 3시간 · 가 → 나'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, '짧은 길(10km 이하)'));
+    await tester.pumpAndSettle();
+    expect(cardNames(tester), ['9']);
+    expect(find.text(SpecialText.olleNote), findsOneWidget);
+  });
+
+  testWidgets('해수욕장: 여름(6~8월)에만 해수욕 철 띠', (tester) async {
+    tester.view.physicalSize = const Size(420, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final beach = local(
+      'b',
+      'beach',
+      beach: {'sand_m': 1, 'shower': true, 'parking': 1, 'visitors_last_year': 1, 'crowd': '한적해요'},
+    );
+    await tester.pumpWidget(
+      JejuApp(
+        api: FakeApi(locals: [beach]),
+        clock: () => '2026-07-15',
+        favoritesStorage: MemoryFavoritesStorage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openTab(tester, NavText.special);
+    await tester.tap(sectionChip('해수욕장'));
+    await tester.pumpAndSettle();
+    expect(find.text(SpecialText.beachSeason), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, '한적한 곳'), findsOneWidget);
   });
 }

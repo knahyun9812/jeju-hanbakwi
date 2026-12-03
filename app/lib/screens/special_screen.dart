@@ -15,8 +15,17 @@ import '../widgets/state_views.dart';
 /// 맨 위 여섯 칸 고르개 → (칸만의 띠) → 지도 한 장 + 카드 목록 → 자료 출처. 모든 칸이 같은 틀을 씁니다.
 /// 웹 app/special/page.tsx 와 같은 구성입니다. 고른 칸은 [ShellController.specialSection] 에 두어
 /// 상세의 「← 오일장」이 이 탭을 그 칸으로 열 수 있게 합니다.
-class SpecialScreen extends StatelessWidget {
+class SpecialScreen extends StatefulWidget {
   const SpecialScreen({super.key});
+
+  @override
+  State<SpecialScreen> createState() => _SpecialScreenState();
+}
+
+class _SpecialScreenState extends State<SpecialScreen> {
+  /// 고른 거르개와 그 거르개를 고른 칸. 칸이 바뀌면(칩 · 상세의 「← 오일장」) 「전체」로 되돌아갑니다.
+  String? _filter;
+  LocalSection? _filterSection;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +43,8 @@ class SpecialScreen extends StatelessWidget {
               final section = shell.specialSection;
               final ready = local.status == LoadStatus.ready;
               final today = local.today;
-              final inSection = local.inSection(section);
+              final filter = _filterSection == section ? _filter : null;
+              final inSection = applyFilter(local.inSection(section), section, filter);
               final shown = section == LocalSection.market ? sortMarkets(inSection, today) : inSection;
               final label = SpecialText.sections[section.name]!;
               return RefreshIndicator(
@@ -78,7 +88,7 @@ class SpecialScreen extends StatelessWidget {
                               ),
                             ],
                             LoadStatus.error => [ErrorView(message: SpecialText.loadError, onRetry: local.load)],
-                            LoadStatus.ready => _sectionBody(context, section, shown, today),
+                            LoadStatus.ready => _sectionBody(section, shown, today, filter),
                           },
                           const SizedBox(height: 24),
                           const Text(SpecialText.notice, style: TextStyle(fontSize: 12, color: AppColors.muted)),
@@ -96,11 +106,51 @@ class SpecialScreen extends StatelessWidget {
   }
 
   /// 칸 하나: (칸만의 띠) → 지도 → 카드 → 칸 안내
-  List<Widget> _sectionBody(BuildContext context, LocalSection section, List<LocalPlace> shown, String today) {
+  List<Widget> _sectionBody(LocalSection section, List<LocalPlace> shown, String today, String? filter) {
     const note = TextStyle(fontSize: 12, color: AppColors.muted);
+    final filters = sectionFilters[section]!;
+    final color = AppColors.local(section);
     return [
       if (section == LocalSection.market) ...[
         MarketTodayBand(markets: shown, today: today),
+        const SizedBox(height: 12),
+      ],
+      if (section == LocalSection.beach && isBeachSeason(today)) ...[
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.card)),
+          child: const Text(
+            SpecialText.beachSeason,
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (filters.isNotEmpty) ...[
+        // 칸 안 거르개: 맨 앞 「전체」 + 칸마다 다른 칩(옆으로 밀기)
+        Semantics(
+          label: SpecialText.filterLabel,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final (key, label) in [(null, SpecialText.all), for (final f in filters) (f.key, f.label)])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(label),
+                      selected: filter == key,
+                      selectedColor: color,
+                      onSelected: (_) => setState(() {
+                        _filter = key;
+                        _filterSection = section;
+                      }),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: 12),
       ],
       if (shown.isEmpty)

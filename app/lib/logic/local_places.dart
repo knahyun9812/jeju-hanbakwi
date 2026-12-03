@@ -77,3 +77,59 @@ List<FestivalPin> localPins(List<LocalPlace> places, String today) {
   // 큰 핀(오늘 서는 장)을 뒤로: 뒤에 그린 것이 위에 옵니다. sort 는 순서를 지키지 않을 수 있어 둘로 나눠 붙입니다.
   return [...pins.where((p) => !p.big), ...pins.where((p) => p.big)];
 }
+
+/// 칸 안의 작은 거르개 하나: 칩 이름과 맞는지 가리는 규칙
+class PlaceFilter {
+  final String key;
+  final String label;
+  final bool Function(LocalPlace place) match;
+  const PlaceFilter(this.key, this.label, this.match);
+}
+
+/// 향토음식 메뉴 묶음. 국은 "고기국수"까지 걸리지 않게 「국」 뒤에 「수」가 오지 않는 것만
+final _menuGroups = {
+  '갈치': RegExp('갈치'),
+  '고등어': RegExp('고등어'),
+  '국': RegExp('국(?!수)'),
+  '물회': RegExp('물회'),
+  '고기': RegExp('고기|돼지'),
+};
+
+/// 칸마다 거르개(맨 앞 「전체」는 화면이 붙임). 거르개가 없는 칸은 빈 목록. 웹 SECTION_FILTERS 와 같은 키 · 이름.
+final Map<LocalSection, List<PlaceFilter>> sectionFilters = {
+  LocalSection.market: const [],
+  // 걷기 부담은 서버가 비고(땅에서 꼭대기까지 높이)로 나눈 것: 50m 이하 · 150m 이하 · 그보다 높음
+  LocalSection.oreum: [
+    for (final effort in ['가볍게', '보통', '땀 좀 나요']) PlaceFilter(effort, effort, (p) => p.oreum?.effort == effort),
+  ],
+  // 붐빔 정도는 서버가 지난해 이용객 수로 나눈 것(5만 명 미만 = 한적해요)
+  LocalSection.beach: [PlaceFilter('quiet', '한적한 곳', (p) => p.beach?.crowd == '한적해요')],
+  LocalSection.olle: [
+    PlaceFilter('short', '짧은 길(10km 이하)', (p) => p.course != null && p.course!.distanceKm <= 10),
+    PlaceFilter('island', '섬 코스', (p) => p.course?.island == true), // 우도 · 가파도 · 추자도
+  ],
+  // 대표 메뉴 글이 가게마다 제각각("고등어(구이·조림)", "갈치조림")이라 낱말 묶음으로 거릅니다
+  LocalSection.food: [
+    for (final MapEntry(key: label, value: test) in _menuGroups.entries)
+      PlaceFilter(label, label, (p) => (p.menus ?? const []).any(test.hasMatch)),
+  ],
+  // 해녀 · 4·3 은 처음에는 칸 대신 이 안의 거르개로 둡니다(기획 7절). 서버 태그를 그대로 씀
+  LocalSection.myth: [
+    PlaceFilter('신화', '신화', (p) => p.tags.contains('신화')),
+    PlaceFilter('해녀', '해녀', (p) => p.tags.contains('해녀')),
+    PlaceFilter('4·3', '4·3', (p) => p.tags.contains('4·3')),
+    PlaceFilter('무료', '무료 관람', (p) => p.tags.contains('무료')),
+  ],
+};
+
+/// 고른 거르개로 거르기. key 가 null 이거나 그 칸에 없는 거르개면 그대로
+List<LocalPlace> applyFilter(List<LocalPlace> places, LocalSection section, String? key) {
+  final filter = sectionFilters[section]!.where((f) => f.key == key).firstOrNull;
+  return filter == null ? places : places.where(filter.match).toList();
+}
+
+/// 해수욕 철(6~8월)인지. 개장 기간은 해마다 공고로 바뀌어 데이터에 없으므로 달로만 봅니다.
+bool isBeachSeason(String today) {
+  final month = int.parse(today.substring(5, 7));
+  return month >= 6 && month <= 8;
+}
