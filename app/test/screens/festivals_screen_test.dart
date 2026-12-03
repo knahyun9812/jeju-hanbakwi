@@ -174,6 +174,7 @@ void main() {
     await openHome(tester, FakeApi(festivals: [show, canola]), favorites: storage);
     await openTab(tester, NavText.myList);
     expect(find.text(MyListText.empty), findsOneWidget);
+    expect(find.text(MyListText.mapHeading), findsNothing); // 담은 곳이 없으면 지도 없이 안내만
 
     await tester.tap(find.text(MyListText.browse)); // 문화생활 둘러보기 → 문화생활 탭
     await tester.pumpAndSettle();
@@ -186,6 +187,12 @@ void main() {
     expect(find.byType(MyListScreen), findsOneWidget);
     expect(find.text('${MyListText.count} 1곳'), findsOneWidget);
     expect(find.text('겨울 전시'), findsOneWidget);
+    // 담은 곳 지도가 생기고, 카드 목록보다 위에 있음
+    expect(find.text(MyListText.mapHeading), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text(MyListText.mapHeading)).dy,
+      lessThan(tester.getTopLeft(find.text('겨울 전시')).dy),
+    );
 
     await tester.tap(find.byTooltip(MyListText.remove)); // 한 번 더 누르면 뺌
     await tester.pumpAndSettle();

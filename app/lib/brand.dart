@@ -28,6 +28,9 @@ class MyListText {
   static const title = '나만의 리스트';
   static const hint = '하트를 누른 문화생활이 여기에 담겨요. 이 휴대폰에만 저장돼요.';
   static const count = '담은 곳';
+  // 담은 곳만 핀으로 꽂은 지도: 목록만으로는 어디에 있는지 한눈에 알기 어려워서(웹 brand.ts 와 같음)
+  static const mapHeading = '담은 곳 지도';
+  static const mapHint = '내가 하트를 누른 곳만 핀으로 보여요. 핀을 누르면 이름과 기간이 보여요.';
   static const empty = '아직 담은 곳이 없어요. 카드의 하트를 눌러 담아 보세요.';
   static const browse = '문화생활 둘러보기';
   static const add = '나만의 리스트에 담기';

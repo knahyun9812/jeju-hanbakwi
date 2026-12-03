@@ -5,11 +5,13 @@ import '../brand.dart';
 import '../controllers/culture_store.dart';
 import '../logic/favorites.dart';
 import '../theme.dart';
+import '../widgets/culture_map.dart';
 import '../widgets/deck_card.dart';
 import '../widgets/state_views.dart';
 import 'festival_detail_screen.dart';
 
 /// 나만의 리스트 탭: 하트를 누른 문화생활을 담은 순서대로(최근 것이 위) 큰 카드로 보여 줍니다(웹 app/my/page.tsx).
+/// 목록 위에는 담은 곳만 핀으로 꽂은 지도를 두어 어디에 있는지 한눈에 봅니다(홈 지도와 같은 [CultureMap]).
 /// 저장은 이 휴대폰에만 합니다. 끝나서 서버 목록에서 빠진 것은 몇 곳인지만 알려 줍니다.
 class MyListScreen extends StatelessWidget {
   const MyListScreen({super.key});
@@ -75,6 +77,16 @@ class MyListScreen extends StatelessWidget {
                                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                               ),
                               const SizedBox(height: 12),
+                              CultureMap(
+                                festivals: picked,
+                                today: store.today,
+                                onDetail: (id) => FestivalDetailScreen.open(context, id),
+                                // 공연장 핀의 「목록으로」는 문화생활 탭을 그 분야로 엽니다
+                                onGenre: scope.shell.goCulture,
+                                heading: MyListText.mapHeading,
+                                hint: MyListText.mapHint,
+                              ),
+                              const SizedBox(height: 24),
                               LayoutBuilder(
                                 builder: (context, constraints) {
                                   // 폭에 맞춰 1 · 2 · 3줄

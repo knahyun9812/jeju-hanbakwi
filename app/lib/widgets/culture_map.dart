@@ -10,7 +10,8 @@ import 'festival_map.dart';
 import 'open_link.dart';
 
 /// "제주 문화생활 지도": 제목 · 범례(색 = 분야, 크기 · 흐림 = 시기, 모양 = 축제/날짜가 정해진 것) → 지도 → 출처 안내.
-/// 어떤 행사를 핀으로 올릴지는 부르는 쪽이 정합니다(첫 화면은 어디로 · 무엇을 · 언제로 거른 것).
+/// 어떤 행사를 핀으로 올릴지는 부르는 쪽이 정합니다(첫 화면은 어디로 · 무엇을 · 언제로 거른 것, 나만의 리스트는 담은 것).
+/// 제목 · 안내 문구도 부르는 쪽이 바꿀 수 있습니다(나만의 리스트는 「담은 곳 지도」).
 /// 핀을 누르면 말풍선(상세 · 목록으로)이 올라옵니다. (웹 components/CultureMap.tsx)
 class CultureMap extends StatelessWidget {
   const CultureMap({
@@ -19,11 +20,15 @@ class CultureMap extends StatelessWidget {
     required this.today,
     required this.onDetail,
     required this.onGenre,
+    this.heading = FestivalText.mapHeading,
+    this.hint = FestivalText.mapHint,
   });
   final List<Festival> festivals;
   final String today;
   final ValueChanged<String> onDetail;
   final ValueChanged<FestivalGenre?> onGenre;
+  final String heading;
+  final String hint;
 
   @override
   Widget build(BuildContext context) {
@@ -37,11 +42,8 @@ class CultureMap extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(FestivalText.mapHeading, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        Text(
-          '${monthOf(today)}월 기준 · ${FestivalText.mapHint}',
-          style: const TextStyle(fontSize: 14, color: AppColors.muted),
-        ),
+        Text(heading, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        Text('${monthOf(today)}월 기준 · $hint', style: const TextStyle(fontSize: 14, color: AppColors.muted)),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
