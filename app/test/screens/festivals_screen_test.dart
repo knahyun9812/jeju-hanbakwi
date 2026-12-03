@@ -86,17 +86,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('표지: 새 소개 두 줄 아래로 거리 그림이 깔리고, 글과 크게 겹치지 않는다', (tester) async {
+  testWidgets('그림이 화면 위 · 가운데 · 아래로 나뉜다: 표지 뒤 하늘, 3 × 3 옆 사람, 맨 아래 땅', (tester) async {
     await openHome(tester, FakeApi(festivals: const []));
     for (final line in FestivalText.descriptionLines) {
       expect(find.text(line), findsOneWidget);
     }
-    expect(find.byType(CoverScene), findsOneWidget);
-    // 그림 윗부분(흐려지는 자리)만 글에 살짝 닿고, 그림 대부분은 소개 아래에 있음
-    final textBottom = tester.getBottomLeft(find.text(FestivalText.descriptionLines.last)).dy;
-    final scene = tester.getRect(find.byType(CoverScene));
-    expect(scene.top, greaterThan(textBottom - 40));
-    expect((scene.left, scene.width), (0, 420)); // 양옆 여백까지 꽉 = 화면 폭(420)
+    Rect part(CoverPart p) => tester.getRect(find.byWidgetPredicate((w) => w is CoverScene && w.part == p));
+    // 하늘: 표지 안(소개 글보다 위에서 시작), 오른쪽 끝까지
+    expect(part(CoverPart.sky).top, lessThan(tester.getTopLeft(find.text(FestivalText.descriptionLines.first)).dy));
+    expect(part(CoverPart.sky).right, 420);
+    // 사람: 「분야별로 보기」 제목 줄 오른쪽, 3 × 3 보다 위
+    final heading = tester.getRect(find.text(FestivalText.kindHeading));
+    expect(part(CoverPart.person).left, greaterThan(heading.left + 100));
+    expect(part(CoverPart.person).bottom, lessThanOrEqualTo(tester.getTopLeft(find.byType(GenreGrid)).dy));
+    // 땅: 카드 넘겨보기 버튼 아래, 양옆 여백까지 꽉 = 화면 폭(420)
+    final ground = part(CoverPart.ground);
+    expect(ground.top, greaterThan(tester.getBottomLeft(find.text(FestivalText.deckLink(null))).dy));
+    expect((ground.left, ground.width), (0, 420));
   });
 
   testWidgets('홈: 표지 → 어디로 → 지도 → 3 × 3 → 카드 넘겨보기, 분야를 고르면 그 분야 카드로', (tester) async {

@@ -103,28 +103,25 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
                           ),
                           const SizedBox(height: 24),
                         ],
-                        // 분야 아홉 칸(3 × 3): 누르면 지도와 아래 목록이 그 분야로, 한 번 더 누르면 전체로
-                        const Text(
-                          FestivalText.kindHeading,
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 12),
-                        GenreGrid(
-                          counts: store.status == LoadStatus.ready ? explorer.genreCounts : null,
-                          selected: filter.genre,
-                          onSelect: (g) => explorer.setCategory(g == filter.genre ? '전체' : genreLabel(g)),
-                        ),
-                        const SizedBox(height: 16),
-                        // 고른 분야가 있으면 그 분야 색 버튼으로, 없으면 먹색으로 문화생활 탭의 카드 묶음을 엽니다.
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: filter.genre == null ? AppColors.ink : AppColors.genre(filter.genre!),
-                            padding: const EdgeInsets.symmetric(vertical: 16),
+                        // 분야 아홉 칸(3 × 3): 누르면 지도와 아래 목록이 그 분야로, 한 번 더 누르면 전체로.
+                        // 옆에 걷는 사람(분야를 고르는 사람)이 섭니다.
+                        _WithPerson(
+                          grid: GenreGrid(
+                            counts: store.status == LoadStatus.ready ? explorer.genreCounts : null,
+                            selected: filter.genre,
+                            onSelect: (g) => explorer.setCategory(g == filter.genre ? '전체' : genreLabel(g)),
                           ),
-                          onPressed: () => AppScope.of(context).shell.goCulture(filter.genre),
-                          child: Text(
-                            FestivalText.deckLink(filter.genre == null ? null : genreLabel(filter.genre!)),
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          // 고른 분야가 있으면 그 분야 색 버튼으로, 없으면 먹색으로 문화생활 탭의 카드 묶음을 엽니다.
+                          button: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: filter.genre == null ? AppColors.ink : AppColors.genre(filter.genre!),
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                            ),
+                            onPressed: () => AppScope.of(context).shell.goCulture(filter.genre),
+                            child: Text(
+                              FestivalText.deckLink(filter.genre == null ? null : genreLabel(filter.genre!)),
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
                           ),
                         ),
                         if (store.status == LoadStatus.error) ...[
@@ -135,6 +132,9 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
                           const SizedBox(height: 24),
                           const LoadingView(message: FestivalText.loading),
                         ],
+                        // 맨 아래 땅: 바다 · 오름 · 길 · 나무 · 팝업 가게
+                        const SizedBox(height: 24),
+                        const _Ground(),
                       ],
                     ),
                   ),
@@ -149,8 +149,8 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
 }
 
 /// 표지: 로고(JEJU MOMENT, 웹의 머리줄 자리) → 감귤색 가는 선 → 큰 한글 제목 두 줄 → 소개 두 줄.
-/// 뒤에는 제주 거리 그림([CoverScene])이 바탕처럼 깔립니다. 휴대폰은 글 아래로 양옆 여백까지 꽉 채우고,
-/// 넓은 화면은 오른쪽 뒤에 크게 둡니다(웹 app/page.tsx 의 표지와 같음).
+/// 뒤 오른쪽 위에 하늘 그림([CoverScene.sky]: 해 · 구름 · 팡파레)이 옅게 깔립니다(웹 app/page.tsx 의 표지와 같음).
+/// 화면 전체가 하나의 세상: 맨 위 하늘 → 가운데 지도 → 3 × 3 옆 사람 → 맨 아래 땅.
 class _Cover extends StatelessWidget {
   const _Cover();
 
@@ -163,8 +163,7 @@ class _Cover extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final sceneWidth = wide ? math.min(640.0, width * 0.7) : width + _gutter * 2;
-        final sceneHeight = sceneWidth * CoverScene.height / CoverScene.width;
+        final skyWidth = wide ? math.min(560.0, width * 0.55) : (width + _gutter) * 0.85;
         final text = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -195,26 +194,95 @@ class _Cover extends StatelessWidget {
               Text(line, style: const TextStyle(fontSize: 14, color: AppColors.muted)),
           ],
         );
+        // 하늘 그림은 글 뒤(먼저 그림)에, 로고 아래 높이부터. 휴대폰은 오른쪽 여백까지 닿게 합니다.
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            // 휴대폰: 글 아래에 그림 자리만큼 비워 두고(윗부분 흐림만 글에 살짝 겹침), 넓은 화면: 그림 높이만큼은 확보.
-            // 첫 배치에서 폭이 0 으로 올 때도 있어 빈 자리가 음수가 되지 않게 0 에서 멈춥니다.
-            Padding(
-              padding: EdgeInsets.only(bottom: wide ? 0 : math.max(0, sceneHeight - 24)),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: width, minHeight: wide ? sceneHeight : 0),
-                child: text,
-              ),
-            ),
             Positioned(
-              left: wide ? null : -_gutter,
+              top: 30,
               right: wide ? 0 : -_gutter,
-              bottom: wide ? 0 : -_gutter,
-              width: wide ? sceneWidth : null,
-              child: const IgnorePointer(child: CoverScene()),
+              width: skyWidth,
+              child: const IgnorePointer(child: CoverScene.sky()),
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(minWidth: width),
+              child: text,
             ),
           ],
+        );
+      },
+    );
+  }
+}
+
+/// 분야 3 × 3 과 그 옆에 선 걷는 사람([CoverScene.person]). 휴대폰은 제목 줄 오른쪽에 작게,
+/// 넓은 화면은 3 × 3 오른쪽에 크게 둡니다(웹 app/page.tsx 와 같음).
+class _WithPerson extends StatelessWidget {
+  const _WithPerson({required this.grid, required this.button});
+  final Widget grid;
+  final Widget button;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 768;
+    const heading = Text(FestivalText.kindHeading, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700));
+    const person = IgnorePointer(child: CoverScene.person());
+    if (wide) {
+      return Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [heading, const SizedBox(height: 12), grid, const SizedBox(height: 16), button],
+            ),
+          ),
+          const SizedBox(width: 16),
+          const SizedBox(width: 200, child: person),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: heading),
+            SizedBox(width: 96, child: person),
+          ],
+        ),
+        const SizedBox(height: 12),
+        grid,
+        const SizedBox(height: 16),
+        button,
+      ],
+    );
+  }
+}
+
+/// 맨 아래 땅([CoverScene.ground]): 양옆 여백까지 꽉 채워 화면 끝에 닿게 합니다.
+class _Ground extends StatelessWidget {
+  const _Ground();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth + _Cover._gutter * 2;
+        const ground = CoverScene.ground();
+        return SizedBox(
+          height: math.max(0, width / ground.aspectRatio),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: -_Cover._gutter,
+                right: -_Cover._gutter,
+                top: 0,
+                child: const IgnorePointer(child: ground),
+              ),
+            ],
+          ),
         );
       },
     );
