@@ -52,6 +52,30 @@ export function placeLine(place: LocalPlace, today: string | null): string {
   return place.summary;
 }
 
+/** 칸 안의 작은 거르개 하나: 칩 이름과 맞는지 가리는 규칙 */
+export type PlaceFilter = { key: string; label: string; match: (place: LocalPlace) => boolean };
+
+/** 칸마다 거르개(맨 앞 「전체」는 화면이 붙임). 거르개가 없는 칸은 빈 목록 */
+export const SECTION_FILTERS: Record<LocalSection, PlaceFilter[]> = {
+  market: [],
+  // 걷기 부담은 서버가 비고(땅에서 꼭대기까지 높이)로 나눈 것: 50m 이하 · 150m 이하 · 그보다 높음
+  oreum: ["가볍게", "보통", "땀 좀 나요"].map((effort) => ({
+    key: effort,
+    label: effort,
+    match: (p: LocalPlace) => p.oreum?.effort === effort,
+  })),
+  beach: [],
+  olle: [],
+  food: [],
+  myth: [],
+};
+
+/** 고른 거르개로 거르기. key 가 null 이거나 그 칸에 없는 거르개면 그대로 */
+export function applyFilter(places: LocalPlace[], section: LocalSection, key: string | null): LocalPlace[] {
+  const filter = SECTION_FILTERS[section].find((f) => f.key === key);
+  return filter ? places.filter(filter.match) : places;
+}
+
 /** 상세 화면 주소 */
 export function localDetailHref(id: string): string {
   return `/special/${encodeURIComponent(id)}`;

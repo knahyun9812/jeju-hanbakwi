@@ -3,7 +3,7 @@
 // 특별한 제주 탭: 늘 그 자리에 있는 제주다운 곳(오일장 · 오름 · 해수욕장 · 올레길 · 향토음식 · 신화와 박물관).
 // 맨 위 여섯 칸 고르개 → (칸만의 띠) → 지도 한 장 + 카드 목록 → 자료 출처. 모든 칸이 같은 틀을 씁니다.
 // 칸은 주소의 ?section= 으로 받습니다(상세의 「← 오일장」이 이 주소로 옴). 없으면 오일장.
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { LoadState } from "@/components/LoadState";
 import { LocalMap } from "@/components/LocalMap";
@@ -13,7 +13,8 @@ import { useJejuToday } from "@/hooks/useJejuToday";
 import { useLocalPlaces } from "@/hooks/useLocalPlaces";
 import type { LocalPlace, LocalSection } from "@/lib/api";
 import { SPECIAL_TEXT } from "@/lib/brand";
-import { countBySection, isOpenToday, parseSection, sectionColor, sortMarkets } from "@/lib/localPlaces";
+import { chip } from "@/components/ui";
+import { applyFilter, countBySection, isOpenToday, parseSection, SECTION_FILTERS, sectionColor, sortMarkets } from "@/lib/localPlaces";
 
 // useSearchParams 는 주소를 읽을 때까지 기다려야 해서 Suspense 안에서 씁니다(Next.js 규칙).
 export default function SpecialJejuPage() {
@@ -26,14 +27,17 @@ export default function SpecialJejuPage() {
 
 function SpecialFromUrl() {
   const section = parseSection(useSearchParams().get("section"));
-  return <SpecialView section={section} />;
+  // 칸이 바뀌면(key) 거르개를 「전체」로 되돌립니다.
+  return <SpecialView key={section} section={section} />;
 }
 
 function SpecialView({ section }: { section: LocalSection }) {
   const { places, status, retry } = useLocalPlaces();
   const today = useJejuToday();
-  const inSection = places.filter((p) => p.section === section);
+  const [filter, setFilter] = useState<string | null>(null);
+  const inSection = applyFilter(places.filter((p) => p.section === section), section, filter);
   const shown = section === "market" ? sortMarkets(inSection, today) : inSection;
+  const filters = SECTION_FILTERS[section];
   const label = SPECIAL_TEXT.sections[section];
 
   return (
@@ -54,6 +58,21 @@ function SpecialView({ section }: { section: LocalSection }) {
         ) : (
           <>
             {section === "market" && <MarketTodayBand markets={shown} today={today} />}
+            {filters.length > 0 && (
+              <div role="group" aria-label={SPECIAL_TEXT.filterLabel} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+                {[{ key: null, label: SPECIAL_TEXT.all }, ...filters].map(({ key, label: text }) => (
+                  <button
+                    key={text}
+                    type="button"
+                    aria-pressed={filter === key}
+                    onClick={() => setFilter(key)}
+                    className={chip(filter === key)}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+            )}
             {shown.length === 0 ? (
               <p className="rounded-card border border-dashed border-line bg-surface p-8 text-center font-semibold">
                 {SPECIAL_TEXT.empty}
@@ -70,6 +89,7 @@ function SpecialView({ section }: { section: LocalSection }) {
               </>
             )}
             {section === "market" && <p className="text-xs text-muted">{SPECIAL_TEXT.marketNote}</p>}
+            {section === "oreum" && <p className="text-xs text-muted">{SPECIAL_TEXT.oreumNote}</p>}
           </>
         )}
       </section>

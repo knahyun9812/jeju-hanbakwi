@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LocalPlace } from "./api";
-import { countBySection, isOpenToday, localPins, parseSection, placeLine, sortMarkets } from "./localPlaces";
+import { applyFilter, countBySection, isOpenToday, localPins, parseSection, placeLine, SECTION_FILTERS, sortMarkets } from "./localPlaces";
 
 /** 시험용 한 곳. 필요한 칸만 바꿔 씁니다. */
 function place(over: Partial<LocalPlace>): LocalPlace {
@@ -69,5 +69,21 @@ describe("오일장", () => {
   });
   it("오일장이 아니면 한 줄은 소개", () => {
     expect(placeLine(place({ section: "oreum", summary: "작은 오름" }), "2026-12-03")).toBe("작은 오름");
+  });
+});
+
+describe("칸 거르개", () => {
+  const oreum = (id: string, effort: string) =>
+    place({ id, section: "oreum", oreum: { relative_m: 1, altitude_m: 1, effort, parking: null, toilet: null } });
+  const list = [oreum("a", "가볍게"), oreum("b", "보통"), oreum("c", "땀 좀 나요"), oreum("d", "보통")];
+
+  it("오름: 걷기 부담으로", () => {
+    expect(SECTION_FILTERS.oreum.map((f) => f.label)).toEqual(["가볍게", "보통", "땀 좀 나요"]);
+    expect(applyFilter(list, "oreum", "보통").map((p) => p.id)).toEqual(["b", "d"]);
+    expect(applyFilter(list, "oreum", "땀 좀 나요").map((p) => p.id)).toEqual(["c"]);
+  });
+  it("「전체」(null) · 그 칸에 없는 거르개는 그대로", () => {
+    expect(applyFilter(list, "oreum", null)).toHaveLength(4);
+    expect(applyFilter(list, "market", "보통")).toHaveLength(4);
   });
 });
