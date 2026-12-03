@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../config.dart';
 import '../models/festival.dart';
+import '../models/local_place.dart';
 import '../models/weather.dart';
 
 /// 서버가 돌려준 오류(또는 서버에 닿지 못한 상황)를 한국어 메시지로 담습니다.
@@ -31,8 +32,8 @@ class ApiClient {
   final String baseUrl;
 
   ApiClient({http.Client? client, String? baseUrl})
-      : _client = client ?? http.Client(),
-        baseUrl = baseUrl ?? Config.apiUrl;
+    : _client = client ?? http.Client(),
+      baseUrl = baseUrl ?? Config.apiUrl;
 
   /// GET /festivals — 제주 문화생활 전체(시작 날짜 순). 거르기 · 정렬은 앱이 오늘 날짜로 합니다.
   Future<List<Festival>> getFestivals() async {
@@ -50,6 +51,23 @@ class ApiClient {
 
   /// GET /weather — 제주시 · 서귀포시 오늘부터 4일 날씨. 날씨 서비스가 멈추면 503 ApiException.
   Future<Weather> getWeather() async => Weather.fromJson(await _get('/weather') as Map<String, dynamic>);
+
+  /// GET /local — 특별한 제주 전체(칸 순서 → 이름 순). [section] 을 주면 그 칸만. 모르는 칸의 곳은 건너뜁니다.
+  Future<List<LocalPlace>> getLocalPlaces({LocalSection? section}) async {
+    final query = section == null ? '' : '?section=${section.name}';
+    final json = await _get('/local$query') as Map<String, dynamic>;
+    return [
+      for (final item in json['items'] as List)
+        if (LocalPlace.fromJson(item as Map<String, dynamic>) case final place?) place,
+    ];
+  }
+
+  /// GET /local/{id} — 특별한 제주 한 곳. 없으면 404 ApiException.
+  Future<LocalPlace> getLocalPlace(String id) async {
+    final place = LocalPlace.fromJson(await _get('/local/${Uri.encodeComponent(id)}') as Map<String, dynamic>);
+    if (place == null) throw const ApiException('그런 곳이 없어요', statusCode: 404);
+    return place;
+  }
 
   // ---- 공통 처리 ----
 

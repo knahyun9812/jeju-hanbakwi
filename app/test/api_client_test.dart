@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/config.dart';
 import 'package:jeju_hanbakwi/models/festival.dart';
+import 'package:jeju_hanbakwi/models/local_place.dart';
 
 import 'support.dart';
 
@@ -71,7 +72,12 @@ void main() {
             {'label': '올해 개최', 'value': '2026년 4.4 ~ 4.5'},
           ],
           'tips': ['무료로 볼 수 있어요.'],
-          'venue': {'name': '제주문예회관', 'address': '제주시 동광로 69', 'notes': ['버스: 문예회관 정류장'], 'page': 'https://x'},
+          'venue': {
+            'name': '제주문예회관',
+            'address': '제주시 동광로 69',
+            'notes': ['버스: 문예회관 정류장'],
+            'page': 'https://x',
+          },
         });
       }),
     );
@@ -83,18 +89,26 @@ void main() {
 
     await expectLater(
       api.getFestivalDetail('nope'),
-      throwsA(isA<ApiException>().having((e) => e.isNotFound, '404', isTrue).having((e) => e.message, '문구', '그런 행사가 없어요')),
+      throwsA(
+        isA<ApiException>().having((e) => e.isNotFound, '404', isTrue).having((e) => e.message, '문구', '그런 행사가 없어요'),
+      ),
     );
   });
 
   test('AI 꿀팁 · 날씨', () async {
     final api = ApiClient(
       baseUrl: 'http://api',
-      client: MockClient((request) async => switch (request.url.path) {
-            '/festivals/canola/ai-tips' => jsonResponse({'tips': ['일찍 가세요'], 'status': 'cached', 'model': 'gemini'}),
-            '/weather' => jsonResponse(weatherJson(rainy: true)),
-            _ => jsonResponse({}, 404),
+      client: MockClient(
+        (request) async => switch (request.url.path) {
+          '/festivals/canola/ai-tips' => jsonResponse({
+            'tips': ['일찍 가세요'],
+            'status': 'cached',
+            'model': 'gemini',
           }),
+          '/weather' => jsonResponse(weatherJson(rainy: true)),
+          _ => jsonResponse({}, 404),
+        },
+      ),
     );
     final ai = await api.getAiTips('canola');
     expect(ai.tips, ['일찍 가세요']);
@@ -104,11 +118,84 @@ void main() {
     expect(weather.areas.single.days.single.rainProb, 90);
   });
 
+  test('GET /local · /local/{id}: 칸마다 다른 필드, 모르는 칸은 건너뜀, 없는 id 는 404', () async {
+    final urls = <String>[];
+    final api = ApiClient(
+      baseUrl: 'http://api',
+      client: MockClient((request) async {
+        urls.add('${request.url.path}?${request.url.query}');
+        if (request.url.path == '/local/nope') return jsonResponse({'detail': '그런 곳이 없어요'}, 404);
+        if (request.url.path == '/local/olle-1') {
+          return jsonResponse(
+            localJson(
+              id: 'olle-1',
+              section: 'olle',
+              course: {
+                'number': '1',
+                'distance_km': 15.1,
+                'hours': '4~5시간',
+                'start': '시흥초등학교',
+                'end': '광치기해변',
+                'island': false,
+              },
+            ),
+          );
+        }
+        return jsonResponse({
+          'items': [
+            localJson(marketDays: [2, 7], nextMarketDay: '2026-12-07'),
+            localJson(
+              id: 'oreum-a',
+              section: 'oreum',
+              oreum: {'relative_m': 51, 'altitude_m': 301.4, 'effort': '보통', 'parking': null, 'toilet': null},
+            ),
+            localJson(
+              id: 'beach-a',
+              section: 'beach',
+              beach: {'sand_m': 610, 'shower': true, 'parking': 125, 'visitors_last_year': 87087, 'crowd': '보통'},
+            ),
+            localJson(id: 'food-a', section: 'food', menus: ['성게국', '보말국']),
+            localJson(id: 'new-a', section: 'karaoke'),
+          ],
+          'total': 5,
+        });
+      }),
+    );
+    final items = await api.getLocalPlaces(section: LocalSection.market);
+    expect(urls.last, '/local?section=market');
+    expect(items.map((p) => p.section), [
+      LocalSection.market,
+      LocalSection.oreum,
+      LocalSection.beach,
+      LocalSection.food,
+    ]);
+    expect(items[0].marketDays, [2, 7]);
+    expect(items[0].nextMarketDay, '2026-12-07');
+    expect(items[0].info.single.value, '2 · 7일');
+    expect(items[0].course, isNull);
+    expect(items[1].oreum!.effort, '보통');
+    expect(items[1].oreum!.parking, isNull);
+    expect(items[2].beach!.parking, 125);
+    expect(items[3].menus, ['성게국', '보말국']);
+
+    final olle = await api.getLocalPlace('olle-1');
+    expect(olle.course!.distanceKm, 15.1);
+    expect(olle.course!.end, '광치기해변');
+    await expectLater(
+      api.getLocalPlace('nope'),
+      throwsA(isA<ApiException>().having((e) => e.isNotFound, '404', isTrue)),
+    );
+  });
+
   test('서버가 꺼져 있으면 한국어 안내를 담은 ApiException', () async {
     final api = ApiClient(baseUrl: 'http://api', client: MockClient((_) async => throw const SocketLikeError()));
     await expectLater(
       api.getFestivals(),
-      throwsA(isA<ApiException>().having((e) => e.statusCode, '상태', isNull).having((e) => e.message, '문구', contains('연결할 수 없어요'))),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.statusCode, '상태', isNull)
+            .having((e) => e.message, '문구', contains('연결할 수 없어요')),
+      ),
     );
   });
 

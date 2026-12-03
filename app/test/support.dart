@@ -2,6 +2,7 @@
 import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/controllers/favorites_controller.dart';
 import 'package:jeju_hanbakwi/models/festival.dart';
+import 'package:jeju_hanbakwi/models/local_place.dart';
 import 'package:jeju_hanbakwi/models/weather.dart';
 
 /// 테스트용 문화생활 한 곳. 기간(dates)이 있으면 팝업, 없으면 축제가 기본입니다.
@@ -94,10 +95,105 @@ Map<String, dynamic> weatherJson({bool rainy = false, String today = '2026-12-02
   ],
 };
 
+/// 서버가 주는 모양(docs/api.md 의 LocalPlace) 그대로의 JSON. 칸에 맞는 필드만 넘겨 쓰세요.
+Map<String, dynamic> localJson({
+  String id = 'market-jeju-city',
+  String section = 'market',
+  String name = '제주시민속오일시장',
+  String summary = '2 · 7일에 서는 제주에서 가장 큰 오일장',
+  List<String> tags = const ['주차장'],
+  List<int>? marketDays,
+  String? nextMarketDay,
+  Map<String, dynamic>? course,
+  Map<String, dynamic>? oreum,
+  Map<String, dynamic>? beach,
+  List<String>? menus,
+  double lat = 33.497,
+  double lng = 126.475,
+}) => {
+  'id': id,
+  'section': section,
+  'icon': 'store',
+  'name': name,
+  'region': '제주시',
+  'address': '제주특별자치도 제주시 오일장서길 26',
+  'lat': lat,
+  'lng': lng,
+  'summary': summary,
+  'tags': tags,
+  'info': [
+    {'label': '장날', 'value': '2 · 7일'},
+  ],
+  'homepage': null,
+  'source': '공공데이터',
+  'market_days': marketDays,
+  'next_market_day': nextMarketDay,
+  'course': course,
+  'oreum': oreum,
+  'beach': beach,
+  'menus': menus,
+};
+
+/// 테스트용 특별한 제주 한 곳(JSON 을 거쳐 서버 모양과 똑같이 만듭니다)
+LocalPlace local(
+  String id,
+  String section, {
+  String? name,
+  List<String> tags = const [],
+  List<int>? marketDays,
+  Map<String, dynamic>? course,
+  Map<String, dynamic>? oreum,
+  Map<String, dynamic>? beach,
+  List<String>? menus,
+  String summary = '소개 한 줄',
+}) => LocalPlace.fromJson(
+  localJson(
+    id: id,
+    section: section,
+    name: name ?? id,
+    summary: summary,
+    tags: tags,
+    marketDays: marketDays,
+    course: course,
+    oreum: oreum,
+    beach: beach,
+    menus: menus,
+  ),
+)!;
+
 /// 서버 없이 화면 · 컨트롤러를 시험하는 가짜 ApiClient. 불린 횟수를 기록합니다.
 class FakeApi extends ApiClient {
-  FakeApi({this.festivals = const [], this.rainy = false, this.failFestivals = false, this.failWeather = false})
-    : super(baseUrl: 'http://fake');
+  FakeApi({
+    this.festivals = const [],
+    this.rainy = false,
+    this.failFestivals = false,
+    this.failWeather = false,
+    this.locals = const [],
+    this.failLocals = false,
+  }) : super(baseUrl: 'http://fake');
+
+  /// 특별한 제주(GET /local)
+  List<LocalPlace> locals;
+  bool failLocals;
+  int localCalls = 0;
+
+  @override
+  Future<List<LocalPlace>> getLocalPlaces({LocalSection? section}) async {
+    localCalls++;
+    if (failLocals) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    return [
+      for (final p in locals)
+        if (section == null || p.section == section) p,
+    ];
+  }
+
+  @override
+  Future<LocalPlace> getLocalPlace(String id) async {
+    if (failLocals) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    final p = locals.where((p) => p.id == id).firstOrNull;
+    if (p == null) throw const ApiException('그런 곳이 없어요', statusCode: 404);
+    return p;
+  }
 
   List<Festival> festivals;
   bool rainy;
