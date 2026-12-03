@@ -47,7 +47,7 @@ class _JejuAppState extends State<JejuApp> {
         title: Brand.name,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        // 탭 세 개: 홈 · 문화생활 · 나만의 리스트. 카드 · 핀을 누르면 상세 화면을 위에 엽니다.
+        // 탭 네 개: 홈 · 문화생활 · 특별한 제주 · 나만의 리스트. 카드 · 핀을 누르면 상세 화면을 위에 엽니다.
         home: const HomeShell(),
       ),
     );

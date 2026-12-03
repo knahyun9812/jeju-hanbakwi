@@ -8,11 +8,54 @@ class Brand {
   static const description = '전시 · 공연 · 축제 · 팝업 · 문화공간을 지도에서 한눈에 찾아보세요.';
 }
 
-/// 아래 탭(앱) · 위쪽 메뉴(웹) 세 곳(웹 brand.ts 의 NAV_ITEMS 와 같은 이름)
+/// 아래 탭(앱) · 위쪽 메뉴(웹) 네 곳(웹 brand.ts 의 NAV_ITEMS 와 같은 이름)
 class NavText {
   static const home = '홈';
   static const culture = '문화생활';
+  static const special = '특별한 제주';
   static const myList = '나만의 리스트';
+}
+
+/// 특별한 제주 탭 · 상세 문구(웹 SPECIAL_TEXT 와 같은 글)
+class SpecialText {
+  static const title = '특별한 제주';
+  static const hint = '오일장 · 오름 · 해수욕장 · 올레길 · 향토음식 · 신화와 박물관. 언제 가도 그 자리에 있는 제주를 모았어요.';
+
+  /// 맨 위 칩 여섯 칸 이름(순서는 models/local_place.dart 의 LocalSection)
+  static const sections = {
+    'market': '오일장',
+    'oreum': '오름',
+    'beach': '해수욕장',
+    'olle': '올레길',
+    'food': '향토음식',
+    'myth': '신화와 박물관',
+  };
+  static const mapHint = '핀을 누르면 이름이 보여요';
+  static const all = '전체';
+  static String count(int n) => '$n곳';
+  static const empty = '조건에 맞는 곳이 없어요. 거르개를 「전체」로 바꿔 보세요.';
+  static const loading = '특별한 제주를 불러오는 중이에요...';
+  static const loadError = '특별한 제주를 불러오지 못했어요.';
+  // 오일장
+  static String marketToday(List<String> names) => '오늘 열리는 장 ${names.length}곳 · ${names.join(' · ')}';
+  static const marketNone = '오늘은 열리는 오일장이 없어요. 카드에서 다음 장날을 확인하세요.';
+  static const marketDays = '장날';
+  static const filterLabel = '거르기';
+  static const beachSeason = '지금은 해수욕 철이에요. 해수욕장은 보통 7~8월에 열고, 올해 일정은 제주도 공고로 확인하세요.';
+  static const beachNote = '해수욕장은 보통 7~8월에 열어요. 개장 기간은 해마다 공고로 바뀌어요. 붐빔 정도는 지난해 이용객 수로 나눴어요.';
+  static const olleNote = '지도 핀은 코스 출발점이에요. 추자도 코스(18-1 · 18-2)는 본섬 북쪽 먼 바다라 지도 밖에 있어요.';
+  static const oreumNote = '자연휴식년으로 출입을 막는 오름이 해마다 바뀌어요. 가기 전에 제주도 안내를 확인하세요.';
+  static const marketNote = '날짜 끝자리로 서는 장이에요(2 · 7일장 → 2 · 7 · 12 · 17 · 22 · 27일). 설 · 추석에는 쉬는 장이 있어요.';
+  // 상세
+  static String back(String section) => '← $section';
+  static const infoHeading = '정보';
+  static const homepage = '공식 안내 보기';
+  static const mapLink = '지도에서 보기';
+  static const notFound = '찾는 곳이 없어요. 주소가 바뀌었을 수 있어요.';
+  static const detailLoading = '정보를 불러오는 중이에요...';
+  static const localHeading = '특별한 제주';
+  static const notice =
+      '공공데이터포털(전국전통시장표준데이터 · 제주 오름 요약설명 · 서귀포시 이용가능 오름 · 해수욕장현황 · 올레코스현황 · 향토음식업소 지정 현황 · 전국박물관미술관정보표준데이터)에서 모았어요. 운영 정보는 바뀔 수 있으니 가기 전에 확인하세요.';
 }
 
 /// 문화생활 탭(분야별 카드 넘겨보기) 문구(웹 CULTURE_TEXT)

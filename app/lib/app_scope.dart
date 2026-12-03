@@ -5,12 +5,13 @@ import 'controllers/culture_store.dart';
 import 'controllers/favorites_controller.dart';
 import 'models/festival.dart';
 
-/// 탭 이동을 맡는 작은 컨트롤러: 홈 · 문화생활 · 나만의 리스트(웹의 머리줄 메뉴 /, /culture, /my).
+/// 탭 이동을 맡는 작은 컨트롤러: 홈 · 문화생활 · 특별한 제주 · 나만의 리스트(웹의 머리줄 메뉴 /, /culture, /special, /my).
 /// 홈 3 × 3 아래 버튼 · 지도 핀 · 상세의 「← 공연·음악 카드」가 [goCulture] 로 문화생활 탭을 그 분야로 엽니다.
 class ShellController extends ChangeNotifier {
   static const homeTab = 0;
   static const cultureTab = 1;
-  static const myTab = 2;
+  static const specialTab = 2;
+  static const myTab = 3; // 나만의 리스트는 맨 오른쪽 자리를 지킵니다(기획 4절)
 
   int tab = homeTab;
 

@@ -1,4 +1,4 @@
-// 탭 세 개(홈 · 문화생활 · 나만의 리스트)를 가짜 서버로 그려 보는 화면 테스트
+// 탭(홈 · 문화생활 · 나만의 리스트)을 가짜 서버로 그려 보는 화면 테스트
 // 홈: 표지 → 조건 → 지도 → 3 × 3 → 카드 넘겨보기 버튼 / 문화생활: 분야 줄 · 카드 넘기기 / 나만의 리스트: 하트로 담기
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,10 +57,10 @@ void main() {
   );
   final canola = make('canola', [4], name: '유채꽃축제', tags: ['꽃']);
 
-  testWidgets('아래 탭 세 개, 첫 탭은 홈(로고 JEJU MOMENT)', (tester) async {
+  testWidgets('아래 탭 네 개, 첫 탭은 홈(로고 JEJU MOMENT)', (tester) async {
     await openHome(tester, FakeApi(festivals: const []));
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationDestination), findsNWidgets(3));
+    expect(find.byType(NavigationDestination), findsNWidgets(4));
     expect(find.byType(FestivalsScreen), findsOneWidget);
     expect(find.text(Brand.name), findsOneWidget);
   });
