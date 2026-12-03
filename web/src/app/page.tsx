@@ -1,6 +1,6 @@
 "use client";
 
-// 홈: 표지(제주에서 보내는 특별한 순간) → 어디로 · 무엇을 · 언제 + 날씨 → 지도(고른 조건대로 핀) → 분야 아홉 칸(3 × 3).
+// 홈: 표지(제주에서 보내는 특별한 순간 + 제주 거리 그림) → 어디로 · 무엇을 · 언제 + 날씨 → 지도(고른 조건대로 핀) → 분야 아홉 칸(3 × 3).
 // 3 × 3 칸을 누르면 지도가 그 분야로 걸러지고, 아래 버튼으로 문화생활 탭(/culture)에서 그 분야 카드를 넘겨 봅니다.
 // 카드 목록은 홈에 두지 않습니다(문화생활 탭 · 나만의 리스트 탭이 맡음).
 // 주소의 ?genre=art 처럼 분야를 받아 처음부터 그 분야만 지도에 보여 줍니다(예전 /festivals 주소).
@@ -9,6 +9,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight } from "lucide-react";
+import { CoverScene } from "@/components/CoverScene";
 import { CultureMap } from "@/components/CultureMap";
 import { GenreGrid } from "@/components/GenreGrid";
 import { FestivalSearchPanel } from "@/components/FestivalSearchPanel";
@@ -59,18 +60,28 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
 
   return (
     <div className="space-y-8">
-      {/* 표지: 감귤색 가는 선 · 큰 한글 제목(두 줄) · 한 줄 소개 (잡지 표지처럼 여백을 넉넉히).
+      {/* 표지: 감귤색 가는 선 · 큰 한글 제목(두 줄) · 소개 두 줄. 뒤에는 제주 거리 그림이 바탕처럼 깔립니다.
+          휴대폰은 글 아래로 그림이 이어지고(양옆 여백까지 꽉 채움), 넓은 화면은 오른쪽 뒤에 크게 깔립니다.
           영문 이름 JEJU MOMENT 는 머리줄 로고에만 둡니다. */}
-      <section className="space-y-5 pt-6 md:pt-10">
-        <span className="block h-0.5 w-12 bg-primary" aria-hidden="true" />
-        <h1 className="text-[2.6rem] font-black leading-[1.1] tracking-[-0.04em] md:text-7xl">
-          {FESTIVAL_TEXT.coverLines.map((line) => (
-            <span key={line} className="block">
-              {line}
-            </span>
-          ))}
-        </h1>
-        <p className="max-w-xl text-sm text-muted md:text-base">{FESTIVAL_TEXT.description}</p>
+      <section className="relative pb-64 pt-6 md:min-h-[440px] md:pb-10 md:pt-10">
+        <CoverScene className="pointer-events-none absolute -inset-x-4 -bottom-4 w-[calc(100%+2rem)] md:left-auto md:right-0 md:w-[640px] md:max-w-[70%]" />
+        <div className="relative max-w-2xl space-y-5">
+          <span className="block h-0.5 w-12 bg-primary" aria-hidden="true" />
+          <h1 className="text-[2.6rem] font-black leading-[1.1] tracking-[-0.04em] md:text-7xl">
+            {FESTIVAL_TEXT.coverLines.map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
+          </h1>
+          <p className="text-sm text-muted md:text-base">
+            {FESTIVAL_TEXT.descriptionLines.map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
+          </p>
+        </div>
       </section>
 
       <section className="space-y-4">

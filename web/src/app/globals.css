@@ -55,6 +55,68 @@ body {
   font-family: var(--font-sans);
 }
 
+/*
+  표지 바탕 거리 그림: 상자로 떼어 놓지 않고 가장자리를 투명하게 흐려 하늘색 바탕에 녹입니다.
+  위아래 · 양옆 흐림 두 겹을 겹쳐(intersect) 네 가장자리가 모두 스며들게 합니다.
+*/
+.cover-scene {
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0%, #000 22%, #000 72%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, transparent 0%, #000 22%, #000 72%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/*
+  표지 거리 그림 움직임: 음표는 둥실둥실, 축제 팡파레는 톡톡 터지듯.
+  transform-box 를 fill-box 로 두어 SVG 안에서도 제 자리를 기준으로 움직입니다.
+  "동작 줄이기"를 켠 기기에서는 멈춰 둡니다(접근성).
+*/
+.cover-scene .cover-float,
+.cover-scene .cover-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.cover-scene .cover-float {
+  animation: cover-float 2.4s ease-in-out infinite;
+}
+.cover-scene .cover-pop {
+  animation: cover-pop 1.8s ease-in-out infinite;
+}
+.cover-scene .cover-delay-1 {
+  animation-delay: 0.6s;
+}
+.cover-scene .cover-delay-2 {
+  animation-delay: 1.2s;
+}
+@keyframes cover-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-8deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(6deg);
+  }
+}
+@keyframes cover-pop {
+  0%,
+  100% {
+    transform: scale(1) rotate(-6deg);
+  }
+  50% {
+    transform: scale(1.12) rotate(4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover-scene .cover-float,
+  .cover-scene .cover-pop {
+    animation: none;
+  }
+}
+
 /* 키보드로 이동할 때 포커스가 항상 보이게 합니다(접근성). */
 :focus-visible {
   outline: 3px solid var(--color-secondary);
