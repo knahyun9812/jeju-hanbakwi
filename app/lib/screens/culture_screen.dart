@@ -57,79 +57,83 @@ class _CultureScreenState extends State<CultureScreen> {
     final store = explorer.store;
     final shell = _shell!;
     return Scaffold(
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: Listenable.merge([store, explorer]),
-          builder: (context, _) {
-            final genre = shell.cultureGenre;
-            final label = genreLabel(genre);
-            final ready = store.status == LoadStatus.ready;
-            final festivals = ready ? explorer.festivals : const <Festival>[];
-            return RefreshIndicator(
-              onRefresh: store.load,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                children: [
-                  CenteredBody(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Text(CultureText.title, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
-                        const SizedBox(height: 4),
-                        const Text(CultureText.hint, style: TextStyle(fontSize: 14, color: AppColors.muted)),
-                        const SizedBox(height: 16),
-                        GenreTabs(
-                          selected: genre,
-                          counts: ready ? explorer.genreCounts : null,
-                          onSelect: shell.goCulture,
-                        ),
-                        const SizedBox(height: 20),
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(text: CultureText.deckTitle(label)),
-                              if (ready)
-                                TextSpan(
-                                  text: '  ${festivals.length}곳',
-                                  style: const TextStyle(color: AppColors.muted),
+      // 바탕: 홈과 같은 그라데이션(위 귤빛 → 하늘 → 아래 연초록)
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: AppColors.skyGradient),
+        child: SafeArea(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([store, explorer]),
+            builder: (context, _) {
+              final genre = shell.cultureGenre;
+              final label = genreLabel(genre);
+              final ready = store.status == LoadStatus.ready;
+              final festivals = ready ? explorer.festivals : const <Festival>[];
+              return RefreshIndicator(
+                onRefresh: store.load,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  children: [
+                    CenteredBody(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(CultureText.title, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                          const SizedBox(height: 4),
+                          const Text(CultureText.hint, style: TextStyle(fontSize: 14, color: AppColors.muted)),
+                          const SizedBox(height: 16),
+                          GenreTabs(
+                            selected: genre,
+                            counts: ready ? explorer.genreCounts : null,
+                            onSelect: shell.goCulture,
+                          ),
+                          const SizedBox(height: 20),
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(text: CultureText.deckTitle(label)),
+                                if (ready)
+                                  TextSpan(
+                                    text: '  ${festivals.length}곳',
+                                    style: const TextStyle(color: AppColors.muted),
+                                  ),
+                              ],
+                            ),
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.genre(genre)),
+                          ),
+                          const SizedBox(height: 12),
+                          switch (store.status) {
+                            LoadStatus.loading => const Padding(
+                              padding: EdgeInsets.all(32),
+                              child: LoadingView(message: FestivalText.loading),
+                            ),
+                            LoadStatus.error => ErrorView(message: FestivalText.loadError, onRetry: store.load),
+                            LoadStatus.ready when festivals.isEmpty => Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(32),
+                                child: Text(
+                                  FestivalText.genreNone(label),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(fontWeight: FontWeight.w600),
                                 ),
-                            ],
-                          ),
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.genre(genre)),
-                        ),
-                        const SizedBox(height: 12),
-                        switch (store.status) {
-                          LoadStatus.loading => const Padding(
-                            padding: EdgeInsets.all(32),
-                            child: LoadingView(message: FestivalText.loading),
-                          ),
-                          LoadStatus.error => ErrorView(message: FestivalText.loadError, onRetry: store.load),
-                          LoadStatus.ready when festivals.isEmpty => Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(32),
-                              child: Text(
-                                FestivalText.genreNone(label),
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(fontWeight: FontWeight.w600),
                               ),
                             ),
-                          ),
-                          // 분야가 바뀌면 첫 장부터 다시 보이게 key 를 분야로 둡니다.
-                          LoadStatus.ready => CardDeck(
-                            key: ValueKey(genre),
-                            festivals: festivals,
-                            color: AppColors.genre(genre),
-                          ),
-                        },
-                        const SizedBox(height: 24),
-                        const Text(FestivalText.notice, style: TextStyle(fontSize: 12, color: AppColors.muted)),
-                      ],
+                            // 분야가 바뀌면 첫 장부터 다시 보이게 key 를 분야로 둡니다.
+                            LoadStatus.ready => CardDeck(
+                              key: ValueKey(genre),
+                              festivals: festivals,
+                              color: AppColors.genre(genre),
+                            ),
+                          },
+                          const SizedBox(height: 24),
+                          const Text(FestivalText.notice, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );

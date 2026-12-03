@@ -61,14 +61,7 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
                 children: [
                   // 바탕: 위 귤빛(해) → 가운데 하늘 → 아래 연초록(오름 · 땅). 화면 전체를 하나의 세상처럼 이어 줍니다.
                   DecoratedBox(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [AppColors.skyTop, AppColors.sky, AppColors.sky, AppColors.skyBottom],
-                        stops: [0, 0.3, 0.7, 1],
-                      ),
-                    ),
+                    decoration: const BoxDecoration(gradient: AppColors.skyGradient),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                       child: CenteredBody(

@@ -20,93 +20,97 @@ class MyListScreen extends StatelessWidget {
     final store = scope.store;
     final favorites = scope.favorites;
     return Scaffold(
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: Listenable.merge([store, favorites]),
-          builder: (context, _) {
-            final picked = pickFavorites(store.festivals, favorites.ids);
-            final gone = favorites.ids.length - picked.length;
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-              children: [
-                CenteredBody(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text(MyListText.title, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
-                      const SizedBox(height: 4),
-                      const Text(MyListText.hint, style: TextStyle(fontSize: 14, color: AppColors.muted)),
-                      const SizedBox(height: 16),
-                      switch (store.status) {
-                        LoadStatus.loading => const Padding(
-                          padding: EdgeInsets.all(32),
-                          child: LoadingView(message: FestivalText.loading),
-                        ),
-                        LoadStatus.error => ErrorView(message: FestivalText.loadError, onRetry: store.load),
-                        LoadStatus.ready when picked.isEmpty => Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(32),
-                            child: Column(
-                              children: [
-                                const Icon(Icons.favorite_border, size: 40, color: AppColors.muted),
-                                const SizedBox(height: 12),
-                                const Text(
-                                  MyListText.empty,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(fontWeight: FontWeight.w600),
-                                ),
-                                const SizedBox(height: 16),
-                                FilledButton(
-                                  onPressed: () => scope.shell.goTab(ShellController.cultureTab),
-                                  child: const Text(MyListText.browse),
-                                ),
-                              ],
+      // 바탕: 홈과 같은 그라데이션(위 귤빛 → 하늘 → 아래 연초록)
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: AppColors.skyGradient),
+        child: SafeArea(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([store, favorites]),
+            builder: (context, _) {
+              final picked = pickFavorites(store.festivals, favorites.ids);
+              final gone = favorites.ids.length - picked.length;
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                children: [
+                  CenteredBody(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(MyListText.title, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 4),
+                        const Text(MyListText.hint, style: TextStyle(fontSize: 14, color: AppColors.muted)),
+                        const SizedBox(height: 16),
+                        switch (store.status) {
+                          LoadStatus.loading => const Padding(
+                            padding: EdgeInsets.all(32),
+                            child: LoadingView(message: FestivalText.loading),
+                          ),
+                          LoadStatus.error => ErrorView(message: FestivalText.loadError, onRetry: store.load),
+                          LoadStatus.ready when picked.isEmpty => Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(32),
+                              child: Column(
+                                children: [
+                                  const Icon(Icons.favorite_border, size: 40, color: AppColors.muted),
+                                  const SizedBox(height: 12),
+                                  const Text(
+                                    MyListText.empty,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(fontWeight: FontWeight.w600),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  FilledButton(
+                                    onPressed: () => scope.shell.goTab(ShellController.cultureTab),
+                                    child: const Text(MyListText.browse),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                        LoadStatus.ready => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              '${MyListText.count} ${picked.length}곳',
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                            ),
-                            const SizedBox(height: 12),
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                // 폭에 맞춰 1 · 2 · 3줄
-                                const gap = 16.0;
-                                final columns = (constraints.maxWidth / 340).floor().clamp(1, 3);
-                                final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-                                return Wrap(
-                                  spacing: gap,
-                                  runSpacing: gap,
-                                  children: [
-                                    for (final f in picked)
-                                      SizedBox(
-                                        width: width,
-                                        child: DeckCard(
-                                          festival: f,
-                                          onOpen: () => FestivalDetailScreen.open(context, f.id),
+                          LoadStatus.ready => Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                '${MyListText.count} ${picked.length}곳',
+                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                              ),
+                              const SizedBox(height: 12),
+                              LayoutBuilder(
+                                builder: (context, constraints) {
+                                  // 폭에 맞춰 1 · 2 · 3줄
+                                  const gap = 16.0;
+                                  final columns = (constraints.maxWidth / 340).floor().clamp(1, 3);
+                                  final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+                                  return Wrap(
+                                    spacing: gap,
+                                    runSpacing: gap,
+                                    children: [
+                                      for (final f in picked)
+                                        SizedBox(
+                                          width: width,
+                                          child: DeckCard(
+                                            festival: f,
+                                            onOpen: () => FestivalDetailScreen.open(context, f.id),
+                                          ),
                                         ),
-                                      ),
-                                  ],
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      },
-                      if (store.status == LoadStatus.ready && gone > 0) ...[
-                        const SizedBox(height: 12),
-                        Text(MyListText.gone(gone), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        },
+                        if (store.status == LoadStatus.ready && gone > 0) ...[
+                          const SizedBox(height: 12),
+                          Text(MyListText.gone(gone), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

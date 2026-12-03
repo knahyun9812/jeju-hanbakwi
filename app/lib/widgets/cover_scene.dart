@@ -8,7 +8,7 @@ import '../theme.dart';
 /// 홈 화면을 하나의 세상처럼 꾸미는 바탕 그림. 한곳에 몰지 않고 세 조각으로 나눠 화면 위 · 가운데 · 아래에 깝니다.
 ///  - [CoverScene.sky] (표지, 맨 위): 해 · 구름(날씨), 축제 팡파레 · 전시 팔레트 · 영화 슬레이트
 ///  - [CoverScene.person] (분야 3 × 3 옆): 책(문화공간)을 들고 걷는 사람과 떠다니는 음표(공연·음악). 분야를 고르는 사람
-///  - [CoverScene.ground] (맨 아래): 바다 · 오름 · 길, 길가의 나무(자연·야외) · 팝업 가게
+///  - [CoverScene.ground] (맨 아래): 바다 · 오름 · 구불구불한 올레길(파랑 · 주황 리본), 나무(자연·야외) · 팝업 가게
 /// 웹 components/CoverScene.tsx 와 같은 좌표(340 × 230)를 쓰고, 조각마다 보이는 칸만 잘라 보여 줍니다.
 ///
 /// 그림은 흐리지 않고 또렷하게 두고, 홈 바탕색 그라데이션(위 귤빛 → 하늘 → 아래 연초록)이 세상을 이어 줍니다.
@@ -136,10 +136,11 @@ class _CoverSceneState extends State<CoverScene> with SingleTickerProviderStateM
       // 길가: 팝업 가게 간판 · 나무
       CoverPart.ground => [
         // 팝업 가게는 다른 물건처럼 아이콘 하나로
-        at(262, 124, Icons.storefront, 36, AppColors.genre(FestivalGenre.popup)),
+        // 바다 위로 보이지 않게 오름 앞(땅 위)에 둡니다
+        at(222, 124, Icons.storefront, 36, AppColors.genre(FestivalGenre.popup)),
         at(8, 124, Icons.park, 38, AppColors.genre(FestivalGenre.nature)),
         at(52, 134, Icons.forest, 30, AppColors.genre(FestivalGenre.nature)),
-        at(200, 134, Icons.park, 30, AppColors.genre(FestivalGenre.nature)),
+        at(174, 134, Icons.park, 30, AppColors.genre(FestivalGenre.nature)),
       ],
     };
   }
@@ -173,7 +174,7 @@ class _CoverSceneState extends State<CoverScene> with SingleTickerProviderStateM
   }
 }
 
-/// 도형 부분: 하늘 조각은 해, 사람 조각은 걷는 사람, 땅 조각은 바다 · 오름 · 길
+/// 도형 부분: 하늘 조각은 해, 사람 조각은 걷는 사람, 땅 조각은 바다 · 오름 · 올레길
 class _ScenePainter extends CustomPainter {
   const _ScenePainter(this.part);
   final CoverPart part;
@@ -196,12 +197,30 @@ class _ScenePainter extends CustomPainter {
       Rect.fromCenter(center: const Offset(195, 160), width: 150, height: 116),
       fill(AppColors.mapLandHigh),
     );
-    canvas.drawRect(const Rect.fromLTWH(-40, 160, 420, 70), fill(AppColors.line));
-    final dash = Paint()
-      ..color = AppColors.surface
-      ..strokeWidth = 3;
-    for (var x = -40.0; x < 380; x += 34) {
-      canvas.drawLine(Offset(x, 196), Offset(x + 18, 196), dash);
+    canvas.drawRect(const Rect.fromLTWH(-40, 160, 420, 70), fill(AppColors.mapLand));
+    // 올레길: 반듯한 도로 대신 구불구불한 흙길(웹 path 의 C · S 곡선과 같은 점)
+    final olle = Path()
+      ..moveTo(-40, 214)
+      ..cubicTo(30, 214, 60, 186, 130, 190)
+      ..cubicTo(200, 194, 230, 218, 300, 200)
+      ..cubicTo(370, 182, 360, 186, 380, 186)
+      ..lineTo(420, 186);
+    canvas.drawPath(
+      olle,
+      Paint()
+        ..color = AppColors.ollePath
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 12
+        ..strokeCap = StrokeCap.round,
+    );
+    // 올레길 표시: 길가 기둥에 묶은 파랑 · 주황 리본
+    final pole = Paint()
+      ..color = AppColors.ink
+      ..strokeWidth = 1.5;
+    for (final (x, y) in const [(96.0, 186.0), (316.0, 180.0)]) {
+      canvas.drawLine(Offset(x, y), Offset(x, y - 18), pole);
+      canvas.drawRect(Rect.fromLTWH(x, y - 18, 9, 3), fill(AppColors.olleBlue));
+      canvas.drawRect(Rect.fromLTWH(x, y - 14, 9, 3), fill(AppColors.primary));
     }
   }
 

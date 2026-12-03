@@ -10,8 +10,18 @@ class AppColors {
   static const ink = Color(0xFF1F2430); // 본문 글자
   static const muted = Color(0xFF6B7280); // 보조 글자
   static const line = Color(0xFFD5E6F0); // 테두리
-  static const skyTop = Color(0xFFFFF1E0); // 홈 바탕 그라데이션 맨 위: 옅은 귤빛
-  static const skyBottom = Color(0xFFE6F4DC); // 홈 바탕 그라데이션 맨 아래: 옅은 연초록
+  static const skyTop = Color(0xFFFFF1E0); // 바탕 그라데이션 맨 위: 옅은 귤빛
+  static const skyBottom = Color(0xFFE6F4DC); // 바탕 그라데이션 맨 아래: 옅은 연초록
+  static const ollePath = Color(0xFFF1DFB8); // 맨 아래 그림의 올레길(흙길)
+  static const olleBlue = Color(0xFF1D8FD8); // 올레길 리본 파랑(주황은 primary)
+
+  /// 탭 바탕: 위 귤빛(해) → 가운데 하늘 → 아래 연초록(오름 · 땅). 웹 globals.css 의 body 와 같음
+  static const skyGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [skyTop, sky, sky, skyBottom],
+    stops: [0, 0.3, 0.7, 1],
+  );
   static const sky = Color(0xFFEAF6FD); // 페이지 바탕: 맑은 하늘색(지도 바다보다 옅게)
   static const surface = Color(0xFFFFFFFF); // 카드 바탕
 
