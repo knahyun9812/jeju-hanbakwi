@@ -1,9 +1,11 @@
 "use client";
 
 // 나만의 리스트 탭: 하트를 누른 문화생활을 최근에 담은 순으로 보여 줍니다(카드는 문화생활 탭과 같은 분야 색 카드).
+// 목록 위에는 담은 곳만 핀으로 꽂은 지도를 두어 어디에 있는지 한눈에 봅니다(홈 지도와 같은 CultureMap).
 // 담은 id 는 이 브라우저에 있고(useFavorites), 행사 내용은 서버(GET /festivals)에서 받아 맞춰 봅니다.
 import Link from "next/link";
 import { Heart } from "lucide-react";
+import { CultureMap } from "@/components/CultureMap";
 import { DeckCard } from "@/components/DeckCard";
 import { LoadState } from "@/components/LoadState";
 import { useFavorites } from "@/hooks/useFavorites";
@@ -41,6 +43,14 @@ export default function MyListPage() {
           <h2 className="text-lg font-bold">
             {MY_LIST_TEXT.count} <span className="text-muted">{items.length}곳</span>
           </h2>
+          {items.length > 0 && (
+            <CultureMap
+              festivals={items}
+              today={today}
+              heading={MY_LIST_TEXT.mapHeading}
+              hint={MY_LIST_TEXT.mapHint}
+            />
+          )}
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((festival) => (
               <DeckCard key={festival.id} festival={festival} today={today} />

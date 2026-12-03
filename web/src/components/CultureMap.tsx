@@ -1,7 +1,8 @@
 "use client";
 
 // "제주 문화생활 지도": 제목 · 범례(색 = 분야, 크기 · 흐림 = 시기, 모양 = 축제/날짜가 정해진 것) → 제주도 전체 지도에 핀 → 출처 안내.
-// 어떤 행사를 핀으로 올릴지는 부르는 쪽이 정합니다(첫 화면은 어디로 · 무엇을 · 언제로 거른 것).
+// 어떤 행사를 핀으로 올릴지는 부르는 쪽이 정합니다(첫 화면은 어디로 · 무엇을 · 언제로 거른 것, 나만의 리스트는 담은 것).
+// 제목 · 안내 문구도 부르는 쪽이 바꿀 수 있습니다(나만의 리스트는 「담은 곳 지도」).
 import { Fish, Store } from "lucide-react";
 import { FestivalMapView } from "./FestivalMapView";
 import { countByGenre, countPinShapes } from "@/lib/culture";
@@ -9,9 +10,14 @@ import { festivalPins } from "@/lib/festivalMap";
 import { GENRES, monthOf, type Festival } from "@/lib/festivals";
 import { FESTIVAL_TEXT } from "@/lib/brand";
 
-type Props = { festivals: Festival[]; today: string | null };
+type Props = { festivals: Festival[]; today: string | null; heading?: string; hint?: string };
 
-export function CultureMap({ festivals, today }: Props) {
+export function CultureMap({
+  festivals,
+  today,
+  heading = FESTIVAL_TEXT.mapHeading,
+  hint = FESTIVAL_TEXT.mapHint,
+}: Props) {
   const pins = festivalPins(festivals, today);
   // 범례 숫자는 핀 수가 아니라 행사 수(전시 · 공연은 공연장 핀 하나에 여러 건이 묶여 있음)
   const shapes = today === null ? null : countPinShapes(festivals, today);
@@ -23,9 +29,9 @@ export function CultureMap({ festivals, today }: Props) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold">{FESTIVAL_TEXT.mapHeading}</h2>
+          <h2 className="text-lg font-bold">{heading}</h2>
           <p className="text-sm text-muted">
-            {today === null ? FESTIVAL_TEXT.mapHint : `${monthOf(today)}월 기준 · ${FESTIVAL_TEXT.mapHint}`}
+            {today === null ? hint : `${monthOf(today)}월 기준 · ${hint}`}
           </p>
         </div>
         {/* 핀 설명: 색은 분야, 모양은 축제(동그라미) · 팝업 · 전시 · 공연(둥근 네모). 날짜를 아직 모르면 개수 없이 보여 줍니다. */}
