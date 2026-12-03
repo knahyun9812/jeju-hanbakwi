@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { getLocalPlace, getLocalPlaces, NotFoundError, toFestival, type ApiFestival } from "./api";
+import { askHelp, fetchHelpUsage, getLocalPlace, getLocalPlaces, NotFoundError, toFestival, UnauthorizedError, type ApiFestival } from "./api";
 
 const base: ApiFestival = {
   id: "canola",
@@ -66,6 +66,41 @@ describe("특별한 제주 (GET /local · /local/{id})", () => {
     await expect(getLocalPlace("nope")).rejects.toBeInstanceOf(NotFoundError);
     vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }));
     await expect(getLocalPlaces()).rejects.toThrow("서버 응답 500");
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("도움말 AI (POST /help/ask · GET /help/usage)", () => {
+  it("토큰은 Authorization, 본인 키는 X-Gemini-Key 로만 보냄", async () => {
+    let seen: RequestInit | undefined;
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+      seen = init;
+      return Response.json({ answer: "a", status: "ok", free_left: 2 });
+    });
+    const result = await askHelp("후기는요?", "tok", "AIza1");
+    const headers = seen?.headers as Record<string, string>;
+    expect(result.status).toBe("ok");
+    expect(headers.Authorization).toBe("Bearer tok");
+    expect(headers["X-Gemini-Key"]).toBe("AIza1");
+    expect(JSON.parse(String(seen?.body))).toEqual({ question: "후기는요?" });
+    vi.unstubAllGlobals();
+  });
+  it("키가 없으면 X-Gemini-Key 를 붙이지 않음", async () => {
+    let headers: Record<string, string> = {};
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+      headers = init?.headers as Record<string, string>;
+      return Response.json({ free_limit: 3, free_left: 3 });
+    });
+    expect((await fetchHelpUsage("tok")).free_left).toBe(3);
+    expect("X-Gemini-Key" in headers).toBe(false);
+    vi.unstubAllGlobals();
+  });
+  it("401 은 UnauthorizedError, 500 은 Error", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 401 }));
+    await expect(askHelp("q", "old")).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(fetchHelpUsage("old")).rejects.toBeInstanceOf(UnauthorizedError);
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }));
+    await expect(askHelp("q", "tok")).rejects.not.toBeInstanceOf(UnauthorizedError);
     vi.unstubAllGlobals();
   });
 });

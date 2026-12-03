@@ -190,7 +190,7 @@ export const LOCATION_TEXT = {
  * 도움말 챗봇(모든 화면 오른쪽 아래 떠 있는 버튼) 목차 · 정해 둔 답.
  * 없는 기능을 있는 것처럼 안내하지 않으려고 답마다 status 를 붙입니다.
  * ready = 지금 있어요 · partial = 일부만 있어요 · soon = 준비 중이에요.
- * 자유 질문(AI)은 api/ 서버 작업 뒤에 붙입니다(AGENTS.md: 화면에서 Gemini 를 직접 부르지 않음).
+ * 자유 질문(AI)은 api/ 서버의 POST /help/ask 를 거칩니다(AGENTS.md: 화면에서 Gemini 를 직접 부르지 않음).
  */
 export const HELP_TEXT = {
   open: "도움말 챗봇 열기",
@@ -200,7 +200,34 @@ export const HELP_TEXT = {
   again: "다른 것도 궁금하면 골라 주세요.",
   backToTopics: "처음 목차로",
   go: "바로 가기",
-  aiSoon: "직접 묻는 AI 답변은 준비 중이에요. 지금은 목차에서 골라 주세요.",
+  // 패널 아래 「AI 자유 질문」. 서버 POST /help/ask 의 status 마다 문구를 둡니다(docs/api.md).
+  ai: {
+    placeholder: "목차에 없는 것을 직접 물어보세요 (200자까지)",
+    send: "보내기",
+    sending: "AI 가 답을 찾는 중이에요…",
+    label: "AI 답변 · 참고용",
+    login: "구글로 로그인하고 AI 에게 묻기",
+    loginWhy: "AI 질문은 구글 로그인한 분께 하루 3번 무료예요. 나만의 리스트는 로그인 없이 그대로 써요.",
+    loginOff: "로그인 설정이 아직 없어요. web/.env.local 에 Supabase 주소와 공개 키를 넣으면 쓸 수 있어요.",
+    checking: "로그인 확인 중…",
+    logout: "로그아웃",
+    freeLeft: (n: number) => `오늘 무료 ${n}번 남음`,
+    ownKeyInUse: "내 Gemini 키로 묻는 중",
+    tooLong: "200자까지 쓸 수 있어요.",
+    limit: "오늘 무료 3번을 다 썼어요. 내일 0시에 다시 3번 생겨요. 지금 더 물으려면 내 Gemini 키를 넣어 주세요.",
+    badKey: "넣은 Gemini 키가 맞지 않아요. 키를 확인해서 다시 넣어 주세요.",
+    unavailable: "지금은 AI 가 답하기 어려워요. 목차에서 골라 주세요.",
+    relogin: "로그인이 풀렸어요. 다시 로그인해 주세요.",
+    offline: "서버에 닿지 않아요. 잠시 뒤 다시 보내거나 목차에서 골라 주세요.",
+    keyTitle: "내 Gemini 키 넣기",
+    keyHow: "Google AI Studio(aistudio.google.com)의 「Get API key」에서 무료로 받을 수 있어요.",
+    keyGet: "키 받으러 가기",
+    keyGetUrl: "https://aistudio.google.com/apikey",
+    keyNote: "키는 이 브라우저에만 저장돼요. 서버는 그 질문에만 쓰고 저장하지 않아요.",
+    keyPlaceholder: "AIza 로 시작하는 키",
+    keySave: "저장",
+    keyClear: "키 지우기",
+  },
   status: { ready: "지금 있어요", partial: "일부만 있어요", soon: "준비 중이에요" },
   topics: [
     {

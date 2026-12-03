@@ -57,3 +57,24 @@ describe("HELP_TEXT 목차", () => {
     );
   });
 });
+
+describe("AI 질문 줄", () => {
+  it("ok 면 내 질문 + AI 답(참고용 표시)", () => {
+    const thread = helpThread([{ ask: "주차는요?", outcome: "ok", answer: "공식 안내로 확인해 주세요." }]);
+    expect(thread.slice(1)).toEqual([
+      { from: "me", text: "주차는요?" },
+      { from: "bot", text: "공식 안내로 확인해 주세요.", ai: true },
+    ]);
+  });
+  it("limit · unavailable · 401 · 서버 꺼짐은 정해 둔 안내", () => {
+    const outcomes = ["limit", "bad_key", "unavailable", "relogin", "offline"] as const;
+    const texts = outcomes.map((outcome) => helpThread([{ ask: "q", outcome }])[2].text);
+    expect(texts).toEqual([HELP_TEXT.ai.limit, HELP_TEXT.ai.badKey, HELP_TEXT.ai.unavailable, HELP_TEXT.ai.relogin, HELP_TEXT.ai.offline]);
+  });
+  it("ok 인데 답이 비면 unavailable 안내", () => {
+    expect(helpThread([{ ask: "q", outcome: "ok", answer: "" }])[2].text).toBe(HELP_TEXT.ai.unavailable);
+  });
+  it("AI 질문은 보고 있던 목차를 바꾸지 않음", () => {
+    expect(currentTopic([{ topic: "faq" }, { ask: "q", outcome: "ok", answer: "a" }])).toBe("faq");
+  });
+});

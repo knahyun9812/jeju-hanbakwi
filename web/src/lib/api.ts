@@ -144,3 +144,43 @@ export async function getLocalPlace(id: string, signal?: AbortSignal): Promise<L
   if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
   return response.json();
 }
+
+// ---------------------------------------------------------------- 도움말 AI 자유 질문 (docs/api.md 의 /help/ask · /help/usage)
+
+/** POST /help/ask 의 답. ok 일 때만 answer 가 있고, free_left 는 이 요청 뒤 오늘 남은 무료 횟수. */
+export type HelpAskStatus = "ok" | "limit" | "bad_key" | "unavailable";
+export type HelpAskResult = { answer: string; status: HelpAskStatus; free_left: number };
+export type HelpUsage = { free_limit: number; free_left: number };
+
+/** 로그인 토큰이 없거나 낡았을 때(401). 화면은 다시 로그인을 안내합니다. */
+export class UnauthorizedError extends Error {}
+
+function helpHeaders(token: string, ownKey?: string | null): HeadersInit {
+  // 본인 키는 이 요청의 헤더로만 보냅니다. 서버는 저장하지 않습니다.
+  return {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+    ...(ownKey && { "X-Gemini-Key": ownKey }),
+  };
+}
+
+/** POST /help/ask — 401 이면 UnauthorizedError, 그 밖의 오류 · 서버 꺼짐은 Error. */
+export async function askHelp(question: string, token: string, ownKey?: string | null, signal?: AbortSignal): Promise<HelpAskResult> {
+  const response = await fetch(`${API_URL}/help/ask`, {
+    method: "POST",
+    headers: helpHeaders(token, ownKey),
+    body: JSON.stringify({ question }),
+    signal,
+  });
+  if (response.status === 401) throw new UnauthorizedError("401");
+  if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
+  return response.json();
+}
+
+/** GET /help/usage — 오늘 남은 무료 횟수. 401 이면 UnauthorizedError. */
+export async function fetchHelpUsage(token: string, signal?: AbortSignal): Promise<HelpUsage> {
+  const response = await fetch(`${API_URL}/help/usage`, { headers: helpHeaders(token), signal });
+  if (response.status === 401) throw new UnauthorizedError("401");
+  if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
+  return response.json();
+}

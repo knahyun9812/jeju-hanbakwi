@@ -1,11 +1,13 @@
 "use client";
 
 // 도움말 챗봇: 모든 화면 오른쪽 아래 떠 있는 버튼 → 누르면 대화 패널.
-// 정해 둔 답(lib/brand.ts 의 HELP_TEXT)만 보여 줍니다. 휴대폰 폭에서는 아래에서 올라오는 창, 넓은 화면에서는 버튼 위 작은 창.
+// 정해 둔 답(lib/brand.ts 의 HELP_TEXT)과, 아래 칸(HelpAiBox)에서 직접 물은 AI 답을 한 줄에 보여 줍니다. 휴대폰 폭에서는 아래에서 올라오는 창, 넓은 화면에서는 버튼 위 작은 창.
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { BotMessageSquare, X } from "lucide-react";
+import { useHelpAi } from "@/hooks/useHelpAi";
 import { useHelpBot } from "@/hooks/useHelpBot";
+import { HelpAiBox } from "./HelpAiBox";
 import { HELP_TEXT } from "@/lib/brand";
 import type { HelpStatus } from "@/lib/helpBot";
 
@@ -18,13 +20,14 @@ const STATUS_CLASS: Record<HelpStatus, string> = {
 
 export function HelpBot() {
   const bot = useHelpBot();
+  const ai = useHelpAi(bot.open, bot.addTurn);
   const listRef = useRef<HTMLDivElement>(null);
   const { open, close } = bot;
 
   // 새 말풍선이 생기면 맨 아래로(대화창처럼)
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
-  }, [bot.thread, open]);
+  }, [bot.thread, open, ai.sending]);
 
   // Esc 로 닫기
   useEffect(() => {
@@ -60,6 +63,11 @@ export function HelpBot() {
                 </p>
               ) : (
                 <div key={i} className="w-fit max-w-[90%] space-y-1.5 rounded-card bg-sky px-3 py-2 text-sm">
+                  {m.ai && (
+                    <span className="inline-block rounded-pill bg-secondary/10 px-2 py-0.5 text-xs font-bold text-secondary">
+                      {HELP_TEXT.ai.label}
+                    </span>
+                  )}
                   {m.status && (
                     <span className={`inline-block rounded-pill px-2 py-0.5 text-xs font-bold ${STATUS_CLASS[m.status]}`}>
                       {HELP_TEXT.status[m.status]}
@@ -73,6 +81,9 @@ export function HelpBot() {
                   )}
                 </div>
               ),
+            )}
+            {ai.sending && (
+              <p className="w-fit animate-pulse rounded-card bg-sky px-3 py-2 text-sm text-muted">{HELP_TEXT.ai.sending}</p>
             )}
           </div>
 
@@ -91,7 +102,7 @@ export function HelpBot() {
                 </button>
               ))}
             </div>
-            <p className="text-xs text-muted">{HELP_TEXT.aiSoon}</p>
+            <HelpAiBox ai={ai} />
           </div>
         </section>
       )}
