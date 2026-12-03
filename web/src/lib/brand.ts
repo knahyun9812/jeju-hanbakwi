@@ -78,6 +78,16 @@ export const MY_LIST_TEXT = {
   remove: "나만의 리스트에서 빼기",
   saved: "담았어요",
   gone: (n: number) => `끝나서 목록에서 빠진 ${n}곳은 보이지 않아요.`,
+  // 가고 싶은 곳(하트) · 다녀온 곳(날짜와 함께 기록)을 나눠 봅니다.
+  wishTab: "가고 싶은 곳",
+  visitedTab: "다녀온 곳",
+  visitDate: "다녀온 날",
+  visit: "다녀왔어요",
+  visitedOn: (day: string) => `${day}에 다녀왔어요`,
+  undo: "되돌리기",
+  visitedEmpty: "아직 다녀온 곳이 없어요. 가고 싶은 곳에서 날짜를 고르고 '다녀왔어요'를 눌러 보세요.",
+  visitedMapHeading: "다녀온 곳 지도",
+  visitedMapHint: "다녀왔어요를 누른 곳만 핀으로 보여요.",
 };
 
 // 제주 문화생활(전시 · 팝업 · 축제 · 공연) 화면 문구
