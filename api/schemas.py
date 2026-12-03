@@ -101,8 +101,19 @@ class HelpQuestion(BaseModel):
 
 
 class HelpAnswer(BaseModel):
-    answer: str   # AI 가 도움말 지식만 근거로 만든 답. unavailable 이면 빈 글자
-    status: str   # ok · unavailable(키 없음 · 실패)
+    answer: str     # AI 가 도움말 지식만 근거로 만든 답. ok 가 아니면 빈 글자
+    status: str     # ok · limit(무료 다 씀) · bad_key(본인 키 거절) · unavailable(서버 키 없음 · 실패)
+    free_left: int  # 오늘 남은 무료 횟수
+
+
+class HelpUsage(BaseModel):
+    free_limit: int
+    free_left: int
+
+
+class User(BaseModel):
+    id: str               # Supabase 가 확인해 준 사용자 ID (화면이 보낸 값이 아님)
+    email: str | None = None
 
 
 class FestivalList(BaseModel):

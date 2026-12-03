@@ -3,14 +3,19 @@
 - 근거는 data/help_knowledge.md 하나뿐입니다. 없는 기능을 있다고 말하지 않게 지식에 「아직 없어요」도 적어 둡니다.
 - 질문과 답은 저장하지 않습니다(사용자 질문은 개인 정보가 섞일 수 있어서).
 - 키가 없거나 AI 가 실패하면 status="unavailable" 로 빈 답을 돌려줍니다(화면은 목차로 안내).
+- 서버 키는 로그인 사용자마다 하루 3번. 그 뒤로는 사용자 본인 키(요청 헤더, 저장 안 함)로만 묻습니다.
 """
 
 import json
 from functools import lru_cache
 from pathlib import Path
 
+import httpx
+
 KNOWLEDGE_PATH = Path(__file__).parent.parent / "data" / "help_knowledge.md"
 MAX_ANSWER_LEN = 400  # 패널이 작아서 긴 답은 자릅니다
+FREE_PER_DAY = 3  # 서버 키(우리 돈)로 로그인 사용자마다 하루에 무료로 답하는 횟수
+BAD_KEY_CODES = {400, 401, 403}
 
 
 @lru_cache
@@ -47,13 +52,43 @@ def parse_answer(text: str) -> str:
 
 
 def answer_question(question: str, api_key: str, model: str, ask) -> dict:
-    """ask 는 Gemini 에 묻는 함수(ai_tips.ask_gemini). 테스트에서 가짜로 바꿉니다."""
+    """ask 는 Gemini 에 묻는 함수(ai_tips.ask_gemini). 테스트에서 가짜로 바꿉니다.
+
+    status: ok · bad_key(키를 Gemini 가 거절) · unavailable(키 없음 · 과부하 · 시간 초과 · 이상한 답)
+    """
     if not api_key:
         return {"answer": "", "status": "unavailable"}
     try:
         answer = parse_answer(ask(build_prompt(question, load_knowledge()), api_key, model))
+    except httpx.HTTPStatusError as error:
+        # 400 · 401 · 403 은 키가 틀렸거나 권한이 없는 것. 그 밖(429 · 503 …)은 잠깐의 실패로 봅니다
+        status = "bad_key" if error.response.status_code in BAD_KEY_CODES else "unavailable"
+        return {"answer": "", "status": status}
     except Exception:  # noqa: BLE001 — AI 가 멈추거나 오류여도 서버는 죽지 않고 안내만 합니다
         answer = ""
     if not answer:
         return {"answer": "", "status": "unavailable"}
     return {"answer": answer, "status": "ok"}
+
+
+def free_left(repo, user_id: str, day: str) -> int:
+    return max(0, FREE_PER_DAY - repo.get_help_usage(user_id, day))
+
+
+def ask_help(repo, user_id: str, question: str, day: str, server_key: str, own_key: str, model: str, ask) -> dict:
+    """무료 횟수를 확인하고 묻습니다. day 는 한국 날짜(YYYY-MM-DD), user_id 는 서버가 확인한 로그인 사용자.
+
+    - 본인 키가 있으면 그 키로 묻고 무료 횟수는 줄이지 않습니다(본인 키는 저장하지 않음).
+    - 본인 키가 없으면 서버 키로, 하루 FREE_PER_DAY 번까지. 답을 받은 경우(ok)만 셉니다.
+    """
+    left = free_left(repo, user_id, day)
+    if own_key:
+        return {**answer_question(question, own_key, model, ask), "free_left": left}
+    if left <= 0:
+        return {"answer": "", "status": "limit", "free_left": 0}
+    result = answer_question(question, server_key, model, ask)
+    if result["status"] == "bad_key":
+        result = {"answer": "", "status": "unavailable"}  # 서버 키 문제는 사용자 탓이 아니므로
+    if result["status"] == "ok":
+        left = max(0, FREE_PER_DAY - repo.add_help_usage(user_id, day))
+    return {**result, "free_left": left}

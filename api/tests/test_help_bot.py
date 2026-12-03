@@ -1,18 +1,34 @@
-"""도움말 챗봇 AI: POST /help/ask. 진짜 Gemini 는 부르지 않고 가짜로 바꿔 끼웁니다."""
+"""도움말 챗봇 AI: POST /help/ask · GET /help/usage. 진짜 Gemini 와 로그인은 가짜로 바꿔 끼웁니다."""
 
 import json
 
+import httpx
+import pytest
+
 import main
+from auth import get_current_user
 from config import settings
 from routers.help import get_help_asker
+from schemas import User
 from services.help_bot import build_prompt, load_knowledge, parse_answer
+from services.festival_detail import korea_today
+
+OK = json.dumps({"answer": "후기 작성 기능은  아직 준비 중이에요."}, ensure_ascii=False)
+Q = {"question": "후기는 어디서 써요?"}
 
 
-def use_fake(answer=None, error=None):
+@pytest.fixture
+def login(client):
+    """로그인한 사용자 u1 인 척합니다."""
+    main.app.dependency_overrides[get_current_user] = lambda: User(id="u1")
+    return client
+
+
+def use_fake(answer=OK, error=None):
     calls = []
 
     def fake_ask(prompt, key, model):
-        calls.append(prompt)
+        calls.append((prompt, key))
         if error:
             raise error
         return answer
@@ -21,33 +37,81 @@ def use_fake(answer=None, error=None):
     return calls
 
 
-# ---------------------------------------------------------------- 주소
-
-def test_unavailable_without_key(client):
-    calls = use_fake(json.dumps({"answer": "쓰이면 안 돼요"}))
-    body = client.post("/help/ask", json={"question": "후기는 어디서 써요?"}).json()
-    assert body == {"answer": "", "status": "unavailable"}
-    assert calls == []                            # 키가 없으면 AI 를 부르지도 않음
+def http_error(code):
+    request = httpx.Request("POST", "https://example.test")
+    return httpx.HTTPStatusError("x", request=request, response=httpx.Response(code, request=request))
 
 
-def test_ok_answer_from_fake_ai(client, monkeypatch):
-    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
-    calls = use_fake(json.dumps({"answer": "후기 작성 기능은  아직 준비 중이에요."}, ensure_ascii=False))
-    body = client.post("/help/ask", json={"question": "  후기는 어디서 써요?  "}).json()
-    assert body == {"answer": "후기 작성 기능은 아직 준비 중이에요.", "status": "ok"}
-    assert "<<<\n후기는 어디서 써요?\n>>>" in calls[0]  # 앞뒤 빈칸을 뺀 질문이 들어감
-    assert "## 아직 없어요" in calls[0]                  # 근거 지식이 함께 들어감
+# ---------------------------------------------------------------- 로그인
+
+def test_login_required(client):
+    calls = use_fake()
+    assert client.post("/help/ask", json=Q).status_code == 401
+    assert client.post("/help/ask", json=Q, headers={"Authorization": "Bearer wrong-token"}).status_code == 401
+    assert client.get("/help/usage").status_code == 401
+    assert calls == []                            # 로그인 없이는 AI 를 부르지 않음
 
 
-def test_ai_failure_or_bad_shape_is_unavailable(client, monkeypatch):
-    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
-    use_fake(error=TimeoutError())
-    assert client.post("/help/ask", json={"question": "주차 돼요?"}).json()["status"] == "unavailable"
+# ---------------------------------------------------------------- 무료 3번 · 본인 키
+
+def test_free_three_per_day_then_limit(login, repo, monkeypatch):
+    monkeypatch.setattr(settings, "gemini_api_key", "server-key")
+    calls = use_fake()
+    assert login.get("/help/usage").json() == {"free_limit": 3, "free_left": 3}
+    lefts = [login.post("/help/ask", json=Q).json()["free_left"] for _ in range(3)]
+    assert lefts == [2, 1, 0]
+    body = login.post("/help/ask", json=Q).json()
+    assert body == {"answer": "", "status": "limit", "free_left": 0}
+    assert len(calls) == 3                        # 네 번째는 AI 를 부르지 않음
+    assert repo.help_usage == {("u1", korea_today()): 3}
+    repo.help_usage[("u1", "2000-01-01")] = 3     # 다른 날 횟수는 오늘에 영향 없음
+    assert login.get("/help/usage").json()["free_left"] == 0
+
+
+def test_own_key_after_limit_is_not_counted(login, repo, monkeypatch):
+    monkeypatch.setattr(settings, "gemini_api_key", "server-key")
+    repo.help_usage[("u1", korea_today())] = 3
+    calls = use_fake()
+    body = login.post("/help/ask", json=Q, headers={"X-Gemini-Key": " my-key "}).json()
+    assert body == {"answer": "후기 작성 기능은 아직 준비 중이에요.", "status": "ok", "free_left": 0}
+    assert calls[0][1] == "my-key"                # 서버 키가 아니라 본인 키로 물음
+    assert repo.help_usage[("u1", korea_today())] == 3
+
+
+def test_own_key_works_without_server_key(login):
+    use_fake()
+    body = login.post("/help/ask", json=Q, headers={"X-Gemini-Key": "my-key"}).json()
+    assert body["status"] == "ok" and body["free_left"] == 3
+
+
+def test_bad_own_key(login):
+    use_fake(error=http_error(400))
+    assert login.post("/help/ask", json=Q, headers={"X-Gemini-Key": "wrong"}).json()["status"] == "bad_key"
+
+
+def test_server_key_problems_are_unavailable_and_not_counted(login, repo, monkeypatch):
+    calls = use_fake()
+    assert login.post("/help/ask", json=Q).json() == {"answer": "", "status": "unavailable", "free_left": 3}
+    assert calls == []                            # 서버 키가 없으면 AI 를 부르지도 않음
+    monkeypatch.setattr(settings, "gemini_api_key", "server-key")
+    for error in [http_error(503), http_error(403), TimeoutError()]:
+        use_fake(error=error)
+        assert login.post("/help/ask", json=Q).json()["status"] == "unavailable"
     use_fake("그냥 글자")
-    assert client.post("/help/ask", json={"question": "주차 돼요?"}).json() == {"answer": "", "status": "unavailable"}
+    assert login.post("/help/ask", json=Q).json()["status"] == "unavailable"
+    assert repo.help_usage == {}                  # 실패는 무료 횟수를 줄이지 않음
 
 
-def test_question_length_is_checked(client):
+def test_prompt_gets_trimmed_question_and_knowledge(login, monkeypatch):
+    monkeypatch.setattr(settings, "gemini_api_key", "server-key")
+    calls = use_fake()
+    login.post("/help/ask", json={"question": "  후기는 어디서 써요?  "})
+    assert "<<<\n후기는 어디서 써요?\n>>>" in calls[0][0]  # 앞뒤 빈칸을 뺀 질문이 들어감
+    assert "## 아직 없어요" in calls[0][0]                  # 근거 지식이 함께 들어감
+
+
+def test_question_length_is_checked(login):
+    client = login
     assert client.post("/help/ask", json={"question": ""}).status_code == 422
     assert client.post("/help/ask", json={"question": "   "}).status_code == 422
     assert client.post("/help/ask", json={"question": "가" * 201}).status_code == 422

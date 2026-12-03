@@ -12,6 +12,8 @@
   save_ai_tips(festival_id, tips, model) → 저장
   list_local_places(section) → 특별한 제주 행 목록 (칸 안 순서 → 이름 순)
   get_local_place(place_id) → 한 행 또는 None
+  get_help_usage(user_id, day) → 그날 서버 키로 쓴 도움말 AI 횟수
+  add_help_usage(user_id, day) → 한 번 더 센 뒤 횟수
 """
 
 from functools import lru_cache
@@ -74,6 +76,19 @@ class SupabaseRepo:
 
     def save_ai_tips(self, festival_id: str, tips: list[str], model: str):
         self.db.table("festival_ai_tips").upsert({"festival_id": festival_id, "tips": tips, "model": model}).execute()
+
+    # ---------- 도움말 AI 무료 횟수 (010_help_ai_usage.sql) — 항상 user_id 조건 ----------
+    def get_help_usage(self, user_id: str, day: str) -> int:
+        result = (
+            self.db.table("help_ai_usage").select("count").eq("user_id", user_id).eq("day", day).limit(1).execute()
+        )
+        return result.data[0]["count"] if result.data else 0
+
+    def add_help_usage(self, user_id: str, day: str) -> int:
+        """한 번 더 셉니다. → 더한 뒤 횟수. (읽고 쓰기라 동시에 여러 번 오면 한두 번 덜 셀 수 있음)"""
+        count = self.get_help_usage(user_id, day) + 1
+        self.db.table("help_ai_usage").upsert({"user_id": user_id, "day": day, "count": count}).execute()
+        return count
 
 
 def get_repo() -> SupabaseRepo:

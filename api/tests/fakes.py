@@ -97,6 +97,14 @@ class FakeRepo:
         self.festivals = [dict(row) for row in FESTIVAL_ROWS]
         self.local_places = [dict(row) for row in LOCAL_ROWS]
         self.ai_tips = {}
+        self.help_usage = {}   # (user_id, day) → 횟수
+
+    def get_help_usage(self, user_id, day):
+        return self.help_usage.get((user_id, day), 0)
+
+    def add_help_usage(self, user_id, day):
+        self.help_usage[(user_id, day)] = self.get_help_usage(user_id, day) + 1
+        return self.help_usage[(user_id, day)]
 
     def list_local_places(self, section=None):
         rows = [r for r in self.local_places if section in (None, r["section"])]
