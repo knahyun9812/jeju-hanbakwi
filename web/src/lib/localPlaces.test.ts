@@ -134,3 +134,14 @@ describe("향토음식", () => {
     expect(applyFilter(list, "food", "고등어").map((p) => p.id)).toEqual(["c"]);
   });
 });
+
+describe("신화와 박물관", () => {
+  const spot = (id: string, tags: string[]) => place({ id, section: "myth", tags });
+  const list = [spot("samseong", ["신화"]), spot("haenyeo", ["해녀"]), spot("peace", ["4·3", "무료"]), spot("museum", ["역사", "무료"])];
+  it("신화 · 해녀 · 4·3 · 무료 관람", () => {
+    expect(applyFilter(list, "myth", "신화").map((p) => p.id)).toEqual(["samseong"]);
+    expect(applyFilter(list, "myth", "해녀").map((p) => p.id)).toEqual(["haenyeo"]);
+    expect(applyFilter(list, "myth", "4·3").map((p) => p.id)).toEqual(["peace"]);
+    expect(applyFilter(list, "myth", "무료").map((p) => p.id)).toEqual(["peace", "museum"]);
+  });
+});

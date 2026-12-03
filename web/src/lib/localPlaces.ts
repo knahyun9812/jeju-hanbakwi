@@ -90,7 +90,13 @@ export const SECTION_FILTERS: Record<LocalSection, PlaceFilter[]> = {
     label,
     match: (p: LocalPlace) => (p.menus ?? []).some((menu) => test.test(menu)),
   })),
-  myth: [],
+  // 해녀 · 4·3 은 처음에는 칸 대신 이 안의 거르개로 둡니다(기획 7절). 서버 태그를 그대로 씀
+  myth: [
+    { key: "신화", label: "신화", match: (p: LocalPlace) => p.tags.includes("신화") },
+    { key: "해녀", label: "해녀", match: (p: LocalPlace) => p.tags.includes("해녀") },
+    { key: "4·3", label: "4·3", match: (p: LocalPlace) => p.tags.includes("4·3") },
+    { key: "무료", label: "무료 관람", match: (p: LocalPlace) => p.tags.includes("무료") },
+  ],
 };
 
 /** 고른 거르개로 거르기. key 가 null 이거나 그 칸에 없는 거르개면 그대로 */
