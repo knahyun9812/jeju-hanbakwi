@@ -40,7 +40,8 @@ class MyListText {
 class FestivalText {
   // 표지: 큰 한글 제목(줄마다 끊어 둠) + 한 줄 소개. 잡지 표지처럼 짧게 둡니다(웹 brand.ts 와 같음).
   static const coverLines = ['제주에서 보내는', '특별한 순간'];
-  static const description = '전시와 공연, 영화와 축제, 체험과 숲, 제주의 옛이야기까지. 지금 제주에서 열리는 문화생활을 아홉 갈래로 모았어요.';
+  // 문화생활은 늘 일상에 있다는 뜻으로, 도민의 일상과 여행자의 여행을 함께 담았습니다(줄마다 끊어 둠).
+  static const descriptionLines = ['매일의 일상에도, 한 번의 여행에도.', '제주에서의 문화생활을 가까이 만나 보세요.'];
 
   static const mapHeading = '제주 문화생활 지도';
   static const mapHint = '핀을 누르면 이름과 기간이 보여요';

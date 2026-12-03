@@ -8,6 +8,7 @@ import 'package:jeju_hanbakwi/models/festival.dart';
 import 'package:jeju_hanbakwi/screens/culture_screen.dart';
 import 'package:jeju_hanbakwi/screens/festivals_screen.dart';
 import 'package:jeju_hanbakwi/screens/my_list_screen.dart';
+import 'package:jeju_hanbakwi/widgets/cover_scene.dart';
 import 'package:jeju_hanbakwi/widgets/genre_grid.dart';
 import 'package:jeju_hanbakwi/widgets/genre_tabs.dart';
 
@@ -19,6 +20,9 @@ Future<void> openHome(WidgetTester tester, FakeApi api, {MemoryFavoritesStorage?
   tester.view.physicalSize = const Size(420, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  // 표지 그림의 음표 · 팡파레는 계속 움직여서, "동작 줄이기"를 켠 기기처럼 멈춰 두고 그립니다(pumpAndSettle 이 끝나도록).
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.pumpWidget(
     JejuApp(api: api, clock: () => '2026-12-02', favoritesStorage: favorites ?? MemoryFavoritesStorage()),
   );
@@ -59,6 +63,40 @@ void main() {
     expect(find.byType(NavigationDestination), findsNWidgets(3));
     expect(find.byType(FestivalsScreen), findsOneWidget);
     expect(find.text(Brand.name), findsOneWidget);
+  });
+
+  testWidgets('첫 배치에서 화면 폭이 0 이어도(안드로이드 시작 직후) 표지 · 카드 묶음이 죽지 않는다', (tester) async {
+    tester.view.physicalSize = Size.zero;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(
+      JejuApp(
+        api: FakeApi(
+          festivals: [
+            make('show', [12], kind: FestivalKind.exhibition),
+          ],
+        ),
+        clock: () => '2026-12-02',
+        favoritesStorage: MemoryFavoritesStorage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('표지: 새 소개 두 줄 아래로 거리 그림이 깔리고, 글과 크게 겹치지 않는다', (tester) async {
+    await openHome(tester, FakeApi(festivals: const []));
+    for (final line in FestivalText.descriptionLines) {
+      expect(find.text(line), findsOneWidget);
+    }
+    expect(find.byType(CoverScene), findsOneWidget);
+    // 그림 윗부분(흐려지는 자리)만 글에 살짝 닿고, 그림 대부분은 소개 아래에 있음
+    final textBottom = tester.getBottomLeft(find.text(FestivalText.descriptionLines.last)).dy;
+    final scene = tester.getRect(find.byType(CoverScene));
+    expect(scene.top, greaterThan(textBottom - 40));
+    expect((scene.left, scene.width), (0, 420)); // 양옆 여백까지 꽉 = 화면 폭(420)
   });
 
   testWidgets('홈: 표지 → 어디로 → 지도 → 3 × 3 → 카드 넘겨보기, 분야를 고르면 그 분야 카드로', (tester) async {

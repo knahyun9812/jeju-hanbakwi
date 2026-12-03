@@ -176,6 +176,8 @@ class _CardDeckState extends State<CardDeck> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
+        // 첫 배치에서 폭이 0 으로 올 때가 있어(카드 비율을 0 으로 나눌 수 없음) 그때는 비워 둡니다.
+        if (width <= 0) return const SizedBox.shrink();
         // 넓은 화면에서도 카드 한 장은 420 정도로(웹과 같은 크기)
         final cardWidth = math.min(width * 0.88, 420.0);
         final pages = _controllerFor(cardWidth / width);

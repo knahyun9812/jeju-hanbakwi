@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
@@ -7,6 +9,7 @@ import '../controllers/festival_explorer.dart';
 import '../logic/festivals.dart';
 import '../models/festival.dart';
 import '../theme.dart';
+import '../widgets/cover_scene.dart';
 import '../widgets/culture_map.dart';
 import '../widgets/genre_grid.dart';
 import '../widgets/search_panel.dart';
@@ -145,36 +148,75 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
   }
 }
 
-/// 표지: 로고(JEJU MOMENT, 웹의 머리줄 자리) → 감귤색 가는 선 → 큰 한글 제목 두 줄 → 한 줄 소개.
+/// 표지: 로고(JEJU MOMENT, 웹의 머리줄 자리) → 감귤색 가는 선 → 큰 한글 제목 두 줄 → 소개 두 줄.
+/// 뒤에는 제주 거리 그림([CoverScene])이 바탕처럼 깔립니다. 휴대폰은 글 아래로 양옆 여백까지 꽉 채우고,
+/// 넓은 화면은 오른쪽 뒤에 크게 둡니다(웹 app/page.tsx 의 표지와 같음).
 class _Cover extends StatelessWidget {
   const _Cover();
+
+  /// 바깥 ListView 의 양옆 여백. 그림은 이만큼 밖으로 넓혀 화면 끝까지 닿게 합니다.
+  static const _gutter = 16.0;
 
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 768;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          Brand.name,
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: -0.5, color: AppColors.primary),
-        ),
-        const SizedBox(height: 28),
-        Container(width: 48, height: 2, color: AppColors.primary),
-        const SizedBox(height: 20),
-        for (final line in FestivalText.coverLines)
-          Text(
-            line,
-            style: TextStyle(
-              fontSize: wide ? 72 : 40,
-              fontWeight: FontWeight.w900,
-              height: 1.15,
-              letterSpacing: wide ? -3 : -1.5,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final sceneWidth = wide ? math.min(640.0, width * 0.7) : width + _gutter * 2;
+        final sceneHeight = sceneWidth * CoverScene.height / CoverScene.width;
+        final text = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              Brand.name,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.5,
+                color: AppColors.primary,
+              ),
             ),
-          ),
-        const SizedBox(height: 16),
-        const Text(FestivalText.description, style: TextStyle(fontSize: 14, color: AppColors.muted)),
-      ],
+            const SizedBox(height: 28),
+            Container(width: 48, height: 2, color: AppColors.primary),
+            const SizedBox(height: 20),
+            for (final line in FestivalText.coverLines)
+              Text(
+                line,
+                style: TextStyle(
+                  fontSize: wide ? 72 : 40,
+                  fontWeight: FontWeight.w900,
+                  height: 1.15,
+                  letterSpacing: wide ? -3 : -1.5,
+                ),
+              ),
+            const SizedBox(height: 16),
+            for (final line in FestivalText.descriptionLines)
+              Text(line, style: const TextStyle(fontSize: 14, color: AppColors.muted)),
+          ],
+        );
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // 휴대폰: 글 아래에 그림 자리만큼 비워 두고(윗부분 흐림만 글에 살짝 겹침), 넓은 화면: 그림 높이만큼은 확보.
+            // 첫 배치에서 폭이 0 으로 올 때도 있어 빈 자리가 음수가 되지 않게 0 에서 멈춥니다.
+            Padding(
+              padding: EdgeInsets.only(bottom: wide ? 0 : math.max(0, sceneHeight - 24)),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: width, minHeight: wide ? sceneHeight : 0),
+                child: text,
+              ),
+            ),
+            Positioned(
+              left: wide ? null : -_gutter,
+              right: wide ? 0 : -_gutter,
+              bottom: wide ? 0 : -_gutter,
+              width: wide ? sceneWidth : null,
+              child: const IgnorePointer(child: CoverScene()),
+            ),
+          ],
+        );
+      },
     );
   }
 }
