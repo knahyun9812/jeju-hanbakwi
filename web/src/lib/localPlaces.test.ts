@@ -66,6 +66,7 @@ describe("오일장", () => {
       ["m-jm", true],
     ]);
     expect(pins[0].color).toBe("var(--local-market)");
+    expect(pins[0].links).toEqual([{ label: "자세히 보기", href: "/special/m-jj" }]);
   });
   it("오일장이 아니면 한 줄은 소개", () => {
     expect(placeLine(place({ section: "oreum", summary: "작은 오름" }), "2026-12-03")).toBe("작은 오름");

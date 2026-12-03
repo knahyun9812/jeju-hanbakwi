@@ -8,17 +8,26 @@ import { FestivalMapView } from "./FestivalMapView";
 import { countByGenre, countPinShapes } from "@/lib/culture";
 import { festivalPins } from "@/lib/festivalMap";
 import { GENRES, monthOf, type Festival } from "@/lib/festivals";
+import type { FestivalPin } from "@/lib/festivalMap";
 import { FESTIVAL_TEXT } from "@/lib/brand";
 
-type Props = { festivals: Festival[]; today: string | null; heading?: string; hint?: string };
+type Props = {
+  festivals: Festival[];
+  today: string | null;
+  heading?: string;
+  hint?: string;
+  /** 행사 말고 더 꽂을 핀(나만의 리스트에 담은 특별한 제주). 범례 개수에는 넣지 않습니다. */
+  extraPins?: FestivalPin[];
+};
 
 export function CultureMap({
   festivals,
   today,
   heading = FESTIVAL_TEXT.mapHeading,
   hint = FESTIVAL_TEXT.mapHint,
+  extraPins = [],
 }: Props) {
-  const pins = festivalPins(festivals, today);
+  const pins = [...festivalPins(festivals, today), ...extraPins];
   // 범례 숫자는 핀 수가 아니라 행사 수(전시 · 공연은 공연장 핀 하나에 여러 건이 묶여 있음)
   const shapes = today === null ? null : countPinShapes(festivals, today);
   const genreCounts = today === null ? null : countByGenre(festivals, today);

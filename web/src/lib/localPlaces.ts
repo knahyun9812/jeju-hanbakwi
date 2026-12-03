@@ -132,7 +132,7 @@ export function localPins(places: LocalPlace[], today: string | null): FestivalP
       icon: p.icon,
       genre: "nature", // 색은 아래 color 가 정함(분야 없음)
       status: "always",
-      links: [],
+      links: [{ label: "자세히 보기", href: localDetailHref(p.id) }],
       color: sectionColor(p.section),
       big: isOpenToday(p, today),
     }),

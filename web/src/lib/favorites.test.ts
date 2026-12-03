@@ -28,3 +28,10 @@ describe("pickFavorites", () => {
     expect(pickFavorites([f("a"), f("b"), f("c")], ["c", "gone", "a"]).map((x) => x.id)).toEqual(["c", "a"]);
   });
 });
+
+describe("pickFavorites 특별한 제주", () => {
+  it("문화생활과 특별한 제주를 한 목록에 담아도 각자 제 것만 찾는다", () => {
+    const local = [{ id: "market-1", name: "오일장" }];
+    expect(pickFavorites(local, ["a", "market-1"]).map((x) => x.name)).toEqual(["오일장"]);
+  });
+});

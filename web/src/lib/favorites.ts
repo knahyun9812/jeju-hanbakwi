@@ -23,8 +23,11 @@ export function toggleFavorite(ids: string[], id: string): string[] {
   return ids.includes(id) ? ids.filter((x) => x !== id) : [id, ...ids];
 }
 
-/** 담은 순서대로 행사 찾기. 서버 목록에 없는 id(끝나서 빠진 것)는 건너뜁니다. */
-export function pickFavorites(festivals: Festival[], ids: string[]): Festival[] {
+/**
+ * 담은 순서대로 찾기. 서버 목록에 없는 id(끝나서 빠진 것)는 건너뜁니다.
+ * 문화생활(Festival)과 특별한 제주(LocalPlace)가 같은 목록에 담기므로 id 만 보고 찾습니다.
+ */
+export function pickFavorites<T extends Pick<Festival, "id">>(festivals: T[], ids: string[]): T[] {
   const byId = new Map(festivals.map((f) => [f.id, f]));
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
