@@ -10,7 +10,6 @@ from auth import get_current_user
 from config import settings
 from repo import get_repo
 from schemas import HelpAnswer, HelpQuestion, HelpUsage, User
-from services import ai_tips as ai_service
 from services import help_bot as help_service
 from services.festival_detail import korea_today
 
@@ -18,8 +17,8 @@ router = APIRouter(tags=["도움말"])
 
 
 def get_help_asker():
-    """AI 에 묻는 함수. 테스트에서는 가짜로 바꿔 끼웁니다(진짜 Gemini 를 부르지 않게)."""
-    return ai_service.ask_gemini
+    """AI 에 묻는 함수(Google 검색 근거 켬). 테스트에서는 가짜로 바꿔 끼웁니다(진짜 Gemini 를 부르지 않게)."""
+    return help_service.ask_gemini_search
 
 
 @router.post("/help/ask", response_model=HelpAnswer)
