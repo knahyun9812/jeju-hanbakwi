@@ -2,7 +2,7 @@
 
 // 내 캘린더: 한 달 칸에 가고 싶은 곳의 행사 기간(띠) · 갈 날(주황 점) · 다녀온 날(체크)을 찍고,
 // 날짜를 누르면 아래에 그날의 곳 목록을 보여 줍니다. 계산은 lib/calendar.ts 의 순수 함수가 합니다.
-// 띠는 칸마다 같은 높이(줄)에 그려서 여러 날에 걸친 기간이 이어져 보이게 합니다. 칸이 좁아 3줄까지만 그리고 나머지는 "+n".
+// 띠는 한 주 안에서 칸마다 같은 높이(줄)에 그려서 여러 날에 걸친 기간이 이어져 보이게 합니다. 칸이 좁아 3줄까지만 그리고 나머지는 "+n".
 import { useState } from "react";
 import Link from "next/link";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
@@ -31,7 +31,6 @@ export function MyCalendar({ input, links, today }: Props) {
   if (!month) return null; // 오늘을 아직 모름(서버에서 그리는 중)
 
   const selected = picked.day ?? (today && monthOf(today) === month ? today : null);
-  const bands = periodBands(month, input);
   const items = selected ? dayItems(selected, input) : [];
   const go = (n: number) => setPicked({ month: shiftMonth(month, n), day: null });
 
@@ -92,11 +91,13 @@ export function MyCalendar({ input, links, today }: Props) {
           </div>
           {monthGrid(month).map((week, row) => (
             <div key={row} className="grid grid-cols-7">
-              {week.map((day, col) => {
+              {week.map((day, col, days) => {
                 if (!day) return <span key={col} className="border-t border-line" />;
                 const here = dayItems(day, input);
                 const plan = here.some((i) => i.type === "plan");
                 const visit = here.some((i) => i.type === "visit");
+                const inWeek = days.filter((d): d is string => d !== null);
+                const bands = periodBands(inWeek[0], inWeek[inWeek.length - 1], input); // 주마다 줄 나누기
                 const dayBands = bands.filter((b) => b.start <= day && day <= b.end);
                 const hidden = dayBands.filter((b) => b.lane >= MAX_LANES).length;
                 const counts = (["visit", "plan", "period"] as const)

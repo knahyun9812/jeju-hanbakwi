@@ -70,12 +70,12 @@ export function dayItems(day: string, input: CalendarInput): DayItem[] {
 export type PeriodBand = { id: string; name: string; start: string; end: string; lane: number };
 
 /**
- * 그 달에 걸친 행사 기간 띠. 일찍 시작하는 것부터 비어 있는 가장 위 줄에 놓아
+ * from ~ to(달력의 한 주)에 걸친 행사 기간 띠. 일찍 시작하는 것부터 비어 있는 가장 위 줄에 놓아
  * 여러 날에 걸친 띠가 칸마다 같은 높이로 이어지게 합니다.
+ * 주마다 따로 나누는 까닭: 달 전체로 나누면 앞 주의 띠가 끝난 뒤에도 아래 줄에 밀린 띠가 "+n" 으로 숨어 버려서요.
  */
-export function periodBands(month: string, input: CalendarInput): PeriodBand[] {
-  const first = `${month}-01`;
-  const last = addDays(`${shiftMonth(month, 1)}-01`, -1);
+export function periodBands(from: string, to: string, input: CalendarInput): PeriodBand[] {
+  const [first, last] = [from, to];
   const wish = new Set(input.wish);
   const periods = input.places
     .filter((p) => wish.has(p.id) && p.dates && p.dates.start <= last && first <= p.dates.end)

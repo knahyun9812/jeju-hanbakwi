@@ -52,12 +52,18 @@ describe("dayItems", () => {
 });
 
 describe("periodBands", () => {
-  it("그 달에 걸친 기간만, 겹치지 않으면 같은 줄을 다시 쓴다", () => {
-    expect(periodBands("2026-12", input)).toEqual([
+  it("그 기간에 걸친 것만, 겹치지 않으면 같은 줄을 다시 쓴다", () => {
+    expect(periodBands("2026-12-01", "2026-12-31", input)).toEqual([
       { id: "show", name: "겨울 전시", start: "2026-11-28", end: "2026-12-10", lane: 0 },
       { id: "pop", name: "팝업", start: "2026-12-05", end: "2026-12-06", lane: 1 },
       { id: "late", name: "늦은 공연", start: "2026-12-11", end: "2027-01-03", lane: 0 },
     ]);
-    expect(periodBands("2027-02", input)).toEqual([]);
+    expect(periodBands("2027-02-01", "2027-02-28", input)).toEqual([]);
+  });
+  it("주마다 나누면 앞에서 끝난 띠의 줄을 비워 위로 올린다", () => {
+    // 12.13 ~ 19 주: 겨울 전시 · 팝업은 끝났으니 늦은 공연이 맨 위 줄
+    expect(periodBands("2026-12-13", "2026-12-19", input)).toEqual([
+      { id: "late", name: "늦은 공연", start: "2026-12-11", end: "2027-01-03", lane: 0 },
+    ]);
   });
 });
