@@ -221,6 +221,33 @@ class HelpText {
   static const backToTopics = '처음 목차로';
   static const go = '바로 가기';
 
+  // 시트 아래 「AI 자유 질문」(웹 HELP_TEXT.ai 와 같은 글). 서버 POST /help/ask 의 status 마다 문구를 둡니다(docs/api.md).
+  static const aiPlaceholder = '목차에 없는 것을 직접 물어보세요 (200자까지)';
+  static const aiSend = '보내기';
+  static const aiSending = 'AI 가 답을 찾는 중이에요…';
+  static const aiLabel = 'AI 답변 · 참고용';
+  static const aiLogin = '구글로 로그인하고 AI 에게 묻기';
+  static const aiLoginWhy = 'AI 질문은 구글 로그인한 분께 하루 3번 무료예요. 나만의 리스트는 로그인 없이 그대로 써요.';
+  static const aiLoginOff = '로그인 설정이 아직 없어요. app/env.json 에 Supabase 주소와 공개 키를 넣으면 쓸 수 있어요.';
+  static const aiChecking = '로그인 확인 중…';
+  static const aiLogout = '로그아웃';
+  static String aiFreeLeft(int n) => '오늘 무료 $n번 남음';
+  static const aiOwnKeyInUse = '내 Gemini 키로 묻는 중';
+  static const aiTooLong = '200자까지 쓸 수 있어요.';
+  static const aiLimit = '오늘 무료 3번을 다 썼어요. 내일 0시에 다시 3번 생겨요. 지금 더 물으려면 내 Gemini 키를 넣어 주세요.';
+  static const aiBadKey = '넣은 Gemini 키가 맞지 않아요. 키를 확인해서 다시 넣어 주세요.';
+  static const aiUnavailable = '지금은 AI 가 답하기 어려워요. 목차에서 골라 주세요.';
+  static const aiRelogin = '로그인이 풀렸어요. 다시 로그인해 주세요.';
+  static const aiOffline = '서버에 닿지 않아요. 잠시 뒤 다시 보내거나 목차에서 골라 주세요.';
+  static const aiKeyTitle = '내 Gemini 키 넣기';
+  static const aiKeyHow = 'Google AI Studio(aistudio.google.com)의 「Get API key」에서 무료로 받을 수 있어요.';
+  static const aiKeyGet = '키 받으러 가기';
+  static const aiKeyGetUrl = 'https://aistudio.google.com/apikey';
+  static const aiKeyNote = '키는 이 기기에만 저장돼요. 서버는 그 질문에만 쓰고 저장하지 않아요.';
+  static const aiKeyPlaceholder = 'AIza 로 시작하는 키';
+  static const aiKeySave = '저장';
+  static const aiKeyClear = '키 지우기';
+
   static String status(HelpStatus s) => switch (s) {
     HelpStatus.ready => '지금 있어요',
     HelpStatus.partial => '일부만 있어요',

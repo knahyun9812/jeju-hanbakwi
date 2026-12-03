@@ -17,6 +17,7 @@ flutter run -d chrome --dart-define-from-file=env.json       # 크롬
 ## 설정 값 (`env.json`)
 
 - `API_URL`: 서버(FastAPI) 주소. 안드로이드 에뮬레이터에서는 `http://10.0.2.2:8000`, 크롬에서는 `http://localhost:8000` 을 씁니다. (크롬에서 `10.0.2.2` 가 적혀 있으면 알아서 `localhost` 로 바꿉니다.)
+- `SUPABASE_URL` · `SUPABASE_ANON_KEY`: 도움말 AI 질문의 구글 로그인용 Supabase 주소 · 공개 키(비밀 키 아님). 비워 두면 로그인만 꺼집니다. Supabase 의 Redirect URLs 에 `com.goldmagnet.jeju_hanbakwi://login-callback` 을 등록해야 앱으로 돌아옵니다.
 
 ## 검사 명령
 

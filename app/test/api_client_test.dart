@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/config.dart';
+import 'package:jeju_hanbakwi/logic/help_ai.dart';
 import 'package:jeju_hanbakwi/models/festival.dart';
 import 'package:jeju_hanbakwi/models/local_place.dart';
 
@@ -204,6 +205,66 @@ void main() {
     expect(resolveApiUrl('', isWeb: false), 'http://10.0.2.2:8000');
     expect(resolveApiUrl('http://10.0.2.2:8000/', isWeb: true), 'http://localhost:8000');
     expect(resolveApiUrl('https://api.example.com/', isWeb: false), 'https://api.example.com');
+  });
+
+  group('도움말 AI', () {
+    test('POST /help/ask: 토큰 · 본인 키 헤더 · 질문 본문 → 결과', () async {
+      late http.Request sent;
+      final api = ApiClient(
+        baseUrl: 'http://api',
+        client: MockClient((request) async {
+          sent = request;
+          return jsonResponse({'answer': '준비 중이에요.', 'status': 'ok', 'free_left': 2});
+        }),
+      );
+      final result = await api.askHelp('후기는요?', token: 'tok', ownKey: 'AIzaX');
+      expect(sent.method, 'POST');
+      expect(sent.url.path, '/help/ask');
+      expect(sent.headers['Authorization'], 'Bearer tok');
+      expect(sent.headers['X-Gemini-Key'], 'AIzaX');
+      expect(jsonDecode(sent.body), {'question': '후기는요?'});
+      expect(result.outcome, HelpAiOutcome.ok);
+      expect(result.answer, '준비 중이에요.');
+      expect(result.freeLeft, 2);
+    });
+    test('본인 키가 없으면 X-Gemini-Key 를 보내지 않고, limit 은 그대로 읽음', () async {
+      late http.Request sent;
+      final api = ApiClient(
+        baseUrl: 'http://api',
+        client: MockClient((request) async {
+          sent = request;
+          return jsonResponse({'answer': '', 'status': 'limit', 'free_left': 0});
+        }),
+      );
+      final result = await api.askHelp('q', token: 'tok');
+      expect(sent.headers.containsKey('X-Gemini-Key'), isFalse);
+      expect(result.outcome, HelpAiOutcome.limit);
+    });
+    test('401 이면 isUnauthorized, 서버가 꺼져 있으면 statusCode 없음', () async {
+      final api401 = ApiClient(
+        baseUrl: 'http://api',
+        client: MockClient((_) async => jsonResponse({'detail': '로그인'}, 401)),
+      );
+      await expectLater(
+        api401.askHelp('q', token: 't'),
+        throwsA(isA<ApiException>().having((e) => e.isUnauthorized, '401', true)),
+      );
+      final down = ApiClient(baseUrl: 'http://api', client: MockClient((_) async => throw Exception('꺼짐')));
+      await expectLater(
+        down.askHelp('q', token: 't'),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', null)),
+      );
+    });
+    test('GET /help/usage → 남은 무료 횟수', () async {
+      final api = ApiClient(
+        baseUrl: 'http://api',
+        client: MockClient((request) async {
+          expect(request.headers['Authorization'], 'Bearer tok');
+          return jsonResponse({'free_limit': 3, 'free_left': 1});
+        }),
+      );
+      expect(await api.getHelpUsage(token: 'tok'), 1);
+    });
   });
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../brand.dart';
+import '../controllers/help_ai_controller.dart';
 import '../controllers/help_bot_controller.dart';
 import '../widgets/help_bot.dart';
 import 'culture_screen.dart';
@@ -24,15 +25,24 @@ class _HomeShellState extends State<HomeShell> {
 
   final _help = HelpBotController();
 
+  /// AI 결과는 같은 대화 줄에 쌓습니다. AppScope 가 필요해 처음 그릴 때 만듭니다.
+  late final _ai = HelpAiController(
+    api: AppScope.of(context).api,
+    login: AppScope.of(context).login,
+    keys: AppScope.of(context).geminiKeys,
+    onTurn: _help.choose,
+  );
+
   @override
   void dispose() {
+    _ai.dispose();
     _help.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final helpButton = HelpBotButton(controller: _help);
+    final helpButton = HelpBotButton(controller: _help, ai: _ai);
     final shell = AppScope.of(context).shell;
     final wide = MediaQuery.sizeOf(context).width >= 768;
     return ListenableBuilder(

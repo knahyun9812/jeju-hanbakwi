@@ -10,7 +10,8 @@ class HelpBotController extends ChangeNotifier {
   List<HelpMessage> get thread => helpThread(_picks);
   List<HelpChoice> get choices => helpChoices(_picks);
 
-  void choose(HelpPick pick) {
+  /// 목차 고르기(HelpPick) · AI 질문 결과(HelpAiTurn) 모두 여기로 쌓습니다.
+  void choose(HelpEntry pick) {
     _picks.add(pick);
     notifyListeners();
   }

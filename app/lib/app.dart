@@ -6,6 +6,8 @@ import 'app_scope.dart';
 import 'brand.dart';
 import 'controllers/culture_store.dart';
 import 'controllers/favorites_controller.dart';
+import 'controllers/help_ai_controller.dart';
+import 'controllers/login_controller.dart';
 import 'controllers/plans_controller.dart';
 import 'controllers/visited_controller.dart';
 import 'controllers/local_store.dart';
@@ -21,6 +23,8 @@ class JejuApp extends StatefulWidget {
     this.favoritesStorage,
     this.visitedStorage,
     this.plansStorage,
+    this.loginGate,
+    this.geminiKeyStorage,
   });
   final ApiClient api;
   final String Function()? clock;
@@ -29,6 +33,10 @@ class JejuApp extends StatefulWidget {
   final FavoritesStorage? favoritesStorage;
   final VisitedStorage? visitedStorage;
   final PlansStorage? plansStorage;
+
+  /// 없으면 Supabase 구글 로그인 · 이 휴대폰에 본인 키 저장(테스트는 가짜)
+  final LoginGate? loginGate;
+  final GeminiKeyStorage? geminiKeyStorage;
 
   @override
   State<JejuApp> createState() => _JejuAppState();
@@ -44,6 +52,7 @@ class _JejuAppState extends State<JejuApp> {
   late final VisitedController _visited = VisitedController(storage: widget.visitedStorage ?? PhoneVisitedStorage())
     ..load();
   late final PlansController _plans = PlansController(storage: widget.plansStorage ?? PhonePlansStorage())..load();
+  late final LoginController _login = LoginController(widget.loginGate ?? SupabaseLoginGate());
 
   @override
   void dispose() {
@@ -52,6 +61,7 @@ class _JejuAppState extends State<JejuApp> {
     _favorites.dispose();
     _visited.dispose();
     _plans.dispose();
+    _login.dispose();
     _shell.dispose();
     super.dispose();
   }
@@ -66,6 +76,8 @@ class _JejuAppState extends State<JejuApp> {
       visited: _visited,
       plans: _plans,
       local: _local,
+      login: _login,
+      geminiKeys: widget.geminiKeyStorage ?? PhoneGeminiKeyStorage(),
       child: MaterialApp(
         title: Brand.name,
         debugShowCheckedModeBanner: false,

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'api/api_client.dart';
 import 'controllers/culture_store.dart';
 import 'controllers/favorites_controller.dart';
+import 'controllers/help_ai_controller.dart';
+import 'controllers/login_controller.dart';
 import 'controllers/plans_controller.dart';
 import 'controllers/visited_controller.dart';
 import 'controllers/local_store.dart';
@@ -57,6 +59,8 @@ class AppScope extends InheritedWidget {
     required this.visited,
     required this.plans,
     required this.local,
+    required this.login,
+    required this.geminiKeys,
     required super.child,
   });
 
@@ -73,6 +77,12 @@ class AppScope extends InheritedWidget {
 
   /// 특별한 제주 자료(특별한 제주 탭 · 나만의 리스트가 함께 씀)
   final LocalStore local;
+
+  /// 구글 로그인(도움말 AI 질문에만 씀)
+  final LoginController login;
+
+  /// 도움말 AI 의 본인 Gemini 키 저장소(이 휴대폰)
+  final GeminiKeyStorage geminiKeys;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();

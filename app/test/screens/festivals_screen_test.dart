@@ -14,6 +14,8 @@ import 'package:jeju_hanbakwi/widgets/genre_tabs.dart';
 
 import 'package:jeju_hanbakwi/logic/visited.dart';
 
+import 'package:jeju_hanbakwi/controllers/help_ai_controller.dart';
+import 'package:jeju_hanbakwi/controllers/login_controller.dart';
 import '../support.dart';
 
 /// 앱을 띄웁니다(첫 탭은 홈). 화면을 휴대폰보다 길게 잡아 아래쪽까지 한 번에 보이게 합니다.
@@ -24,6 +26,8 @@ Future<void> openHome(
   MemoryFavoritesStorage? favorites,
   MemoryVisitedStorage? visited,
   MemoryPlansStorage? plans,
+  LoginGate? login,
+  GeminiKeyStorage? geminiKeys,
 }) async {
   tester.view.physicalSize = const Size(420, 3000);
   tester.view.devicePixelRatio = 1;
@@ -38,6 +42,9 @@ Future<void> openHome(
       favoritesStorage: favorites ?? MemoryFavoritesStorage(),
       visitedStorage: visited ?? MemoryVisitedStorage(),
       plansStorage: plans ?? MemoryPlansStorage(),
+      // 도움말 AI: 기본은 로그인 설정 없음 · 키는 메모리(휴대폰 저장소를 건드리지 않게)
+      loginGate: login ?? _NoLogin(),
+      geminiKeyStorage: geminiKeys ?? MemoryGeminiKeyStorage(),
     ),
   );
   await tester.pumpAndSettle();
@@ -301,4 +308,18 @@ void main() {
     await openHome(tester, FakeApi(festivals: [show, canola], rainy: true));
     expect(find.textContaining('비 소식이 있어요(강수 확률 90%)'), findsOneWidget);
   });
+}
+
+/// 로그인 설정이 없는 상태(env.json 에 Supabase 값이 없을 때와 같음)
+class _NoLogin implements LoginGate {
+  @override
+  bool get configured => false;
+  @override
+  String? get token => null;
+  @override
+  Stream<String?> get tokenChanges => const Stream.empty();
+  @override
+  Future<void> signIn() async {}
+  @override
+  Future<void> signOut() async {}
 }

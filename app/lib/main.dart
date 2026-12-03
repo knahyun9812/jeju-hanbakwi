@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'api/api_client.dart';
 import 'app.dart';
+import 'controllers/login_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -10,6 +11,8 @@ Future<void> main() async {
   // 한글 글꼴을 먼저 다 불러온 뒤 화면을 그립니다.
   // 글꼴이 늦게 오면 첫 화면의 칩 · 버튼 너비가 잘못 계산되어 글자가 잘립니다(웹 실행에서 발생).
   await _loadFonts();
+  // 구글 로그인 준비(저장된 로그인도 되살림). env.json 에 Supabase 값이 없으면 건너뜁니다.
+  await SupabaseLoginGate.init();
 
   runApp(JejuApp(api: ApiClient()));
 }

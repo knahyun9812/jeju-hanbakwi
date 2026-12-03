@@ -1,6 +1,7 @@
 // 도움말 챗봇 대화 줄 테스트(웹 lib/helpBot.test.ts 와 같은 경우)
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/brand.dart';
+import 'package:jeju_hanbakwi/logic/help_ai.dart';
 import 'package:jeju_hanbakwi/logic/help_bot.dart';
 
 void main() {
@@ -60,5 +61,42 @@ void main() {
           if (q.status == HelpStatus.soon) q.q,
     ];
     expect(soon, containsAll(['후기는 어떻게 써요?', '관광지 순환버스 정보가 있나요?', '인기 · 신규 추천이 있나요?']));
+  });
+
+  group('AI 질문 줄', () {
+    test('ok 면 내 질문 + AI 답(참고용 표시)', () {
+      final thread = helpThread([const HelpAiTurn('주차는요?', HelpAiOutcome.ok, '공식 안내로 확인해 주세요.')]);
+      expect(thread[1].fromMe, isTrue);
+      expect(thread[1].text, '주차는요?');
+      expect(thread[2].text, '공식 안내로 확인해 주세요.');
+      expect(thread[2].ai, isTrue);
+    });
+    test('limit · bad_key · unavailable · 401 · 서버 꺼짐은 정해 둔 안내', () {
+      const outcomes = [
+        HelpAiOutcome.limit,
+        HelpAiOutcome.badKey,
+        HelpAiOutcome.unavailable,
+        HelpAiOutcome.relogin,
+        HelpAiOutcome.offline,
+      ];
+      final texts = [
+        for (final o in outcomes) helpThread([HelpAiTurn('q', o)])[2].text,
+      ];
+      expect(texts, [
+        HelpText.aiLimit,
+        HelpText.aiBadKey,
+        HelpText.aiUnavailable,
+        HelpText.aiRelogin,
+        HelpText.aiOffline,
+      ]);
+    });
+    test('ok 인데 답이 비면 unavailable 안내', () {
+      final last = helpThread([const HelpAiTurn('q', HelpAiOutcome.ok, '')])[2];
+      expect(last.text, HelpText.aiUnavailable);
+      expect(last.ai, isFalse);
+    });
+    test('AI 질문은 보고 있던 목차를 바꾸지 않음', () {
+      expect(currentTopic([const HelpPick('faq'), const HelpAiTurn('q', HelpAiOutcome.ok, 'a')]), 'faq');
+    });
   });
 }

@@ -7,6 +7,12 @@ class Config {
 
   /// API 서버 주소. 고르는 규칙은 아래 [resolveApiUrl] 에 있습니다.
   static String get apiUrl => resolveApiUrl(_apiUrl, isWeb: kIsWeb);
+
+  /// 구글 로그인(도움말 AI 질문)에만 쓰는 Supabase 주소 · 공개(anon) 키. 비밀 키가 아니라 앱에 들어가도 됩니다.
+  /// 둘 중 하나라도 비면 로그인이 꺼지고 나머지 화면은 그대로 씁니다.
+  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  static const String supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  static bool get supabaseConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 }
 
 /// 에뮬레이터 안에서 "내 PC" 를 가리키는 특별한 주소. 에뮬레이터 밖(크롬 등)에서는 닿지 않습니다.

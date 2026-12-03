@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../config.dart';
 import '../models/festival.dart';
+import '../models/help.dart';
 import '../models/local_place.dart';
 import '../models/weather.dart';
 
@@ -19,6 +20,9 @@ class ApiException implements Exception {
 
   /// 없는 행사(404). 상세 화면이 "찾는 행사가 없어요"를 보여 줄 때 씁니다.
   bool get isNotFound => statusCode == 404;
+
+  /// 로그인 토큰이 없거나 틀림(401). 도움말 AI 가 「다시 로그인」을 안내할 때 씁니다.
+  bool get isUnauthorized => statusCode == 401;
 
   @override
   String toString() => message;
@@ -69,13 +73,41 @@ class ApiClient {
     return place;
   }
 
+  /// POST /help/ask — 도움말 AI 자유 질문(로그인 필요). [ownKey] 는 이 요청의 헤더로만 보내고 서버는 저장하지 않습니다.
+  /// 401 이면 isUnauthorized 인 ApiException, 서버에 닿지 않으면 statusCode 가 null 인 ApiException.
+  Future<HelpAskResult> askHelp(String question, {required String token, String? ownKey}) async {
+    final json = await _send(
+      () => _client.post(
+        Uri.parse('$baseUrl/help/ask'),
+        headers: {..._helpHeaders(token, ownKey), 'Content-Type': 'application/json'},
+        body: jsonEncode({'question': question}),
+      ),
+    );
+    return HelpAskResult.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// GET /help/usage — 오늘 남은 무료 AI 질문 수(로그인 필요).
+  Future<int> getHelpUsage({required String token}) async {
+    final json = await _send(() => _client.get(Uri.parse('$baseUrl/help/usage'), headers: _helpHeaders(token)));
+    return ((json as Map<String, dynamic>)['free_left'] as num).toInt();
+  }
+
+  Map<String, String> _helpHeaders(String token, [String? ownKey]) => {
+    'Accept': 'application/json',
+    'Authorization': 'Bearer $token',
+    if (ownKey != null && ownKey.isNotEmpty) 'X-Gemini-Key': ownKey,
+  };
+
   // ---- 공통 처리 ----
 
-  Future<dynamic> _get(String path) async {
-    final uri = Uri.parse('$baseUrl$path');
+  Future<dynamic> _get(String path) =>
+      _send(() => _client.get(Uri.parse('$baseUrl$path'), headers: {'Accept': 'application/json'}));
+
+  /// 요청 하나를 보내고 JSON 으로 풉니다. GET · POST 가 같은 오류 처리를 쓰도록 요청을 함수로 받습니다.
+  Future<dynamic> _send(Future<http.Response> Function() request) async {
     final http.Response response;
     try {
-      response = await _client.get(uri, headers: {'Accept': 'application/json'}).timeout(const Duration(seconds: 60));
+      response = await request().timeout(const Duration(seconds: 60));
     } catch (_) {
       // 서버가 꺼져 있거나 주소가 틀린 경우. 앱이 죽지 않고 안내 문구를 보여 주게 합니다.
       throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');

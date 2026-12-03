@@ -2,9 +2,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/brand.dart';
+import 'package:jeju_hanbakwi/logic/help_ai.dart';
 import 'package:jeju_hanbakwi/screens/special_screen.dart';
 import 'package:jeju_hanbakwi/widgets/help_bot.dart';
 
+import '../controllers/help_ai_controller_test.dart' show FakeLoginGate, HelpFakeApi, result;
 import '../support.dart';
 import 'festivals_screen_test.dart' show openHome, openTab;
 
@@ -53,5 +55,45 @@ void main() {
     await tester.tap(find.byType(HelpBotButton));
     await tester.pumpAndSettle();
     expect(find.textContaining('제주만의 지역 문화와 숨은 콘텐츠'), findsOneWidget);
+  });
+
+  group('AI 자유 질문', () {
+    Future<void> openSheet(WidgetTester tester) async {
+      await tester.tap(find.byType(HelpBotButton));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('로그인 설정이 없으면 안내 글만', (tester) async {
+      await openHome(tester, FakeApi());
+      await openSheet(tester);
+      expect(find.text(HelpText.aiLoginOff), findsOneWidget);
+    });
+
+    testWidgets('로그인 → 남은 횟수 → 질문 → AI 답 배지, 무료 끝나면 키 칸', (tester) async {
+      final api = HelpFakeApi(usage: 1, results: [result(HelpAiOutcome.ok, answer: '후기는 준비 중이에요.', freeLeft: 0)]);
+      final gate = FakeLoginGate();
+      await openHome(tester, api, login: gate);
+      await openSheet(tester);
+      await tester.tap(find.text(HelpText.aiLogin));
+      await tester.pumpAndSettle();
+      expect(gate.signInCalls, 1);
+
+      // 로그인 뒤 다시 열면 남은 횟수
+      await tester.tap(find.byTooltip(HelpText.close));
+      await tester.pumpAndSettle();
+      await openSheet(tester);
+      expect(find.text(HelpText.aiFreeLeft(1)), findsOneWidget);
+
+      await tester.enterText(find.descendant(of: find.byType(HelpSheet), matching: find.byType(TextField)), '후기는요?');
+      await tester.pump(); // 보내기 버튼이 켜지도록 한 번 다시 그림
+      await tester.tap(find.byTooltip(HelpText.aiSend));
+      await tester.pumpAndSettle();
+      expect(api.asked.map((a) => a.q), ['후기는요?']);
+      expect(find.text(HelpText.aiLabel), findsOneWidget);
+      expect(find.text('후기는 준비 중이에요.'), findsOneWidget);
+
+      // 무료 0번 · 키 없음 → 키 칸
+      expect(find.text(HelpText.aiKeyTitle), findsOneWidget);
+    });
   });
 }
