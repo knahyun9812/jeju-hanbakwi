@@ -136,8 +136,8 @@ class _CoverSceneState extends State<CoverScene> with SingleTickerProviderStateM
       // 길가: 팝업 가게 간판 · 나무
       CoverPart.ground => [
         // 팝업 가게는 다른 물건처럼 아이콘 하나로
-        // 바다 위로 보이지 않게 오름 앞(땅 위)에 둡니다
-        at(222, 124, Icons.storefront, 36, AppColors.genre(FestivalGenre.popup)),
+        // 바다 위로 보이지 않게, 올레길 바로 옆 길가에 둡니다
+        at(222, 158, Icons.storefront, 36, AppColors.genre(FestivalGenre.popup)),
         at(8, 124, Icons.park, 38, AppColors.genre(FestivalGenre.nature)),
         at(52, 134, Icons.forest, 30, AppColors.genre(FestivalGenre.nature)),
         at(174, 134, Icons.park, 30, AppColors.genre(FestivalGenre.nature)),
