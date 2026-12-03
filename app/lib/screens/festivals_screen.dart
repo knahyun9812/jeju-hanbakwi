@@ -58,84 +58,100 @@ class _FestivalsScreenState extends State<FestivalsScreen> {
             return RefreshIndicator(
               onRefresh: store.load,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
-                  CenteredBody(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const _Cover(),
-                        const SizedBox(height: 24),
-                        SearchPanel(
-                          region: filter.region,
-                          keyword: filter.keyword,
-                          month: filter.month,
-                          currentMonth: monthOf(today),
-                          onRegion: explorer.setRegion,
-                          onKeyword: explorer.setKeyword,
-                          onMonth: explorer.setMonth,
-                        ),
-                        const SizedBox(height: 24),
-                        WhenBar(
-                          when: filter.when,
-                          indoorOnly: filter.indoorOnly,
-                          today: today,
-                          onWhen: explorer.setWhen,
-                          onIndoorOnly: explorer.setIndoorOnly,
-                        ),
-                        const SizedBox(height: 12),
-                        WeatherLine(weather: store.weather, today: today),
-                        // 고른 날(언제든이면 오늘)에 비 소식이 있으면 실내만 보기를 권합니다.
-                        RainNotice(
-                          weather: store.weather,
-                          days: explorer.days ?? [today],
-                          indoorOnly: filter.indoorOnly,
-                          onIndoorOnly: explorer.setIndoorOnly,
-                        ),
-                        const SizedBox(height: 24),
-                        // 지도: 위에서 고른 어디로 · 무엇을 · 언제 · 분야에 맞는 것만 핀으로
-                        if (store.status == LoadStatus.ready) ...[
-                          CultureMap(
-                            festivals: festivals,
-                            today: today,
-                            onDetail: (id) => FestivalDetailScreen.open(context, id),
-                            onGenre: (genre) => explorer.setCategory(genre == null ? '전체' : genreLabel(genre)),
-                          ),
-                          const SizedBox(height: 24),
-                        ],
-                        // 분야 아홉 칸(3 × 3): 누르면 지도와 아래 목록이 그 분야로, 한 번 더 누르면 전체로.
-                        // 옆에 걷는 사람(분야를 고르는 사람)이 섭니다.
-                        _WithPerson(
-                          grid: GenreGrid(
-                            counts: store.status == LoadStatus.ready ? explorer.genreCounts : null,
-                            selected: filter.genre,
-                            onSelect: (g) => explorer.setCategory(g == filter.genre ? '전체' : genreLabel(g)),
-                          ),
-                          // 고른 분야가 있으면 그 분야 색 버튼으로, 없으면 먹색으로 문화생활 탭의 카드 묶음을 엽니다.
-                          button: FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: filter.genre == null ? AppColors.ink : AppColors.genre(filter.genre!),
-                              padding: const EdgeInsets.symmetric(vertical: 16),
+                  // 바탕: 위 귤빛(해) → 가운데 하늘 → 아래 연초록(오름 · 땅). 화면 전체를 하나의 세상처럼 이어 줍니다.
+                  DecoratedBox(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [AppColors.skyTop, AppColors.sky, AppColors.sky, AppColors.skyBottom],
+                        stops: [0, 0.3, 0.7, 1],
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: CenteredBody(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const _Cover(),
+                            const SizedBox(height: 16),
+                            // 오늘 날씨는 표지 바로 아래(하늘 그림과 이어짐)
+                            WeatherLine(weather: store.weather, today: today),
+                            const SizedBox(height: 16),
+                            SearchPanel(
+                              region: filter.region,
+                              keyword: filter.keyword,
+                              month: filter.month,
+                              currentMonth: monthOf(today),
+                              onRegion: explorer.setRegion,
+                              onKeyword: explorer.setKeyword,
+                              onMonth: explorer.setMonth,
                             ),
-                            onPressed: () => AppScope.of(context).shell.goCulture(filter.genre),
-                            child: Text(
-                              FestivalText.deckLink(filter.genre == null ? null : genreLabel(filter.genre!)),
-                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            const SizedBox(height: 24),
+                            WhenBar(
+                              when: filter.when,
+                              indoorOnly: filter.indoorOnly,
+                              today: today,
+                              onWhen: explorer.setWhen,
+                              onIndoorOnly: explorer.setIndoorOnly,
                             ),
-                          ),
+                            // 고른 날(언제든이면 오늘)에 비 소식이 있으면 실내만 보기를 권합니다.
+                            RainNotice(
+                              weather: store.weather,
+                              days: explorer.days ?? [today],
+                              indoorOnly: filter.indoorOnly,
+                              onIndoorOnly: explorer.setIndoorOnly,
+                            ),
+                            const SizedBox(height: 24),
+                            // 지도: 위에서 고른 어디로 · 무엇을 · 언제 · 분야에 맞는 것만 핀으로
+                            if (store.status == LoadStatus.ready) ...[
+                              CultureMap(
+                                festivals: festivals,
+                                today: today,
+                                onDetail: (id) => FestivalDetailScreen.open(context, id),
+                                onGenre: (genre) => explorer.setCategory(genre == null ? '전체' : genreLabel(genre)),
+                              ),
+                              const SizedBox(height: 24),
+                            ],
+                            // 분야 아홉 칸(3 × 3): 누르면 지도와 아래 목록이 그 분야로, 한 번 더 누르면 전체로.
+                            // 옆에 걷는 사람(분야를 고르는 사람)이 섭니다.
+                            _WithPerson(
+                              grid: GenreGrid(
+                                counts: store.status == LoadStatus.ready ? explorer.genreCounts : null,
+                                selected: filter.genre,
+                                onSelect: (g) => explorer.setCategory(g == filter.genre ? '전체' : genreLabel(g)),
+                              ),
+                              // 고른 분야가 있으면 그 분야 색 버튼으로, 없으면 먹색으로 문화생활 탭의 카드 묶음을 엽니다.
+                              button: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: filter.genre == null
+                                      ? AppColors.ink
+                                      : AppColors.genre(filter.genre!),
+                                  padding: const EdgeInsets.symmetric(vertical: 16),
+                                ),
+                                onPressed: () => AppScope.of(context).shell.goCulture(filter.genre),
+                                child: Text(
+                                  FestivalText.deckLink(filter.genre == null ? null : genreLabel(filter.genre!)),
+                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ),
+                            if (store.status == LoadStatus.error) ...[
+                              const SizedBox(height: 24),
+                              ErrorView(message: FestivalText.loadError, onRetry: store.load),
+                            ],
+                            if (store.status == LoadStatus.loading) ...[
+                              const SizedBox(height: 24),
+                              const LoadingView(message: FestivalText.loading),
+                            ],
+                            // 맨 아래 땅: 바다 · 오름 · 길 · 나무 · 팝업 가게
+                            const SizedBox(height: 24),
+                            const _Ground(),
+                          ],
                         ),
-                        if (store.status == LoadStatus.error) ...[
-                          const SizedBox(height: 24),
-                          ErrorView(message: FestivalText.loadError, onRetry: store.load),
-                        ],
-                        if (store.status == LoadStatus.loading) ...[
-                          const SizedBox(height: 24),
-                          const LoadingView(message: FestivalText.loading),
-                        ],
-                        // 맨 아래 땅: 바다 · 오름 · 길 · 나무 · 팝업 가게
-                        const SizedBox(height: 24),
-                        const _Ground(),
-                      ],
+                      ),
                     ),
                   ),
                 ],
@@ -215,8 +231,7 @@ class _Cover extends StatelessWidget {
   }
 }
 
-/// 분야 3 × 3 과 그 옆에 선 걷는 사람([CoverScene.person]). 휴대폰은 제목 줄 오른쪽에 작게,
-/// 넓은 화면은 3 × 3 오른쪽에 크게 둡니다(웹 app/page.tsx 와 같음).
+/// 분야 3 × 3 과 그 오른쪽에 3 × 3 높이만큼 나란히 선 걷는 사람([CoverScene.person]). 웹 app/page.tsx 와 같음.
 class _WithPerson extends StatelessWidget {
   const _WithPerson({required this.grid, required this.button});
   final Widget grid;
@@ -225,39 +240,40 @@ class _WithPerson extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 768;
-    const heading = Text(FestivalText.kindHeading, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700));
-    const person = IgnorePointer(child: CoverScene.person());
-    if (wide) {
-      return Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [heading, const SizedBox(height: 12), grid, const SizedBox(height: 16), button],
-            ),
-          ),
-          const SizedBox(width: 16),
-          const SizedBox(width: 200, child: person),
-        ],
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(child: heading),
-            SizedBox(width: 96, child: person),
-          ],
-        ),
+        const Text(FestivalText.kindHeading, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 12),
-        grid,
+        // 사람 칸은 폭의 28 % (넓으면 30 %), 높이는 3 × 3 에 맞춰 늘고 그림은 그 안에 맞춰 섭니다.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: wide ? 70 : 72, child: grid),
+              SizedBox(width: wide ? 24 : 12),
+              Expanded(
+                flex: wide ? 30 : 28,
+                child: const IgnorePointer(
+                  child: FittedBox(alignment: Alignment.bottomCenter, child: _PersonBox()),
+                ),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 16),
         button,
       ],
     );
   }
+}
+
+/// FittedBox 안에서 크기를 정하려고 사람 그림에 기준 크기(90 × 168)를 줍니다.
+class _PersonBox extends StatelessWidget {
+  const _PersonBox();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(width: 90, height: 168, child: CoverScene.person());
 }
 
 /// 맨 아래 땅([CoverScene.ground]): 양옆 여백까지 꽉 채워 화면 끝에 닿게 합니다.

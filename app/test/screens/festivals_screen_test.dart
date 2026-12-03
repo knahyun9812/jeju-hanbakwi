@@ -95,10 +95,13 @@ void main() {
     // 하늘: 표지 안(소개 글보다 위에서 시작), 오른쪽 끝까지
     expect(part(CoverPart.sky).top, lessThan(tester.getTopLeft(find.text(FestivalText.descriptionLines.first)).dy));
     expect(part(CoverPart.sky).right, 420);
-    // 사람: 「분야별로 보기」 제목 줄 오른쪽, 3 × 3 보다 위
-    final heading = tester.getRect(find.text(FestivalText.kindHeading));
-    expect(part(CoverPart.person).left, greaterThan(heading.left + 100));
-    expect(part(CoverPart.person).bottom, lessThanOrEqualTo(tester.getTopLeft(find.byType(GenreGrid)).dy));
+    // 사람: 3 × 3 오른쪽에 나란히(3 × 3 높이 안에 서고, 키는 3 × 3 의 절반이 넘음)
+    final grid = tester.getRect(find.byType(GenreGrid));
+    final person = part(CoverPart.person);
+    expect(person.left, greaterThanOrEqualTo(grid.right));
+    expect(person.top, greaterThanOrEqualTo(grid.top - 0.5));
+    expect(person.bottom, lessThanOrEqualTo(grid.bottom + 0.5));
+    expect(person.height, greaterThan(grid.height / 2));
     // 땅: 카드 넘겨보기 버튼 아래, 양옆 여백까지 꽉 = 화면 폭(420)
     final ground = part(CoverPart.ground);
     expect(ground.top, greaterThan(tester.getBottomLeft(find.text(FestivalText.deckLink(null))).dy));
