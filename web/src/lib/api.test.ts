@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { toFestival, type ApiFestival } from "./api";
+import { describe, expect, it, vi } from "vitest";
+import { getLocalPlace, getLocalPlaces, NotFoundError, toFestival, type ApiFestival } from "./api";
 
 const base: ApiFestival = {
   id: "canola",
@@ -45,5 +45,27 @@ describe("toFestival (서버 모양 → 화면 모양)", () => {
     expect("lastHeld" in f).toBe(false);
     expect("homepage" in f).toBe(false);
     expect("image" in f).toBe(false);
+  });
+});
+
+describe("특별한 제주 (GET /local · /local/{id})", () => {
+  it("section 을 주면 ?section= 으로, 없으면 전체를 부름", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      calls.push(url);
+      return new Response(JSON.stringify({ items: [], total: 0 }));
+    });
+    await getLocalPlaces("market");
+    await getLocalPlaces();
+    expect(calls[0]).toMatch(/\/local\?section=market$/);
+    expect(calls[1]).toMatch(/\/local$/);
+    vi.unstubAllGlobals();
+  });
+  it("없는 곳은 NotFoundError, 서버 오류는 Error", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 404 }));
+    await expect(getLocalPlace("nope")).rejects.toBeInstanceOf(NotFoundError);
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }));
+    await expect(getLocalPlaces()).rejects.toThrow("서버 응답 500");
+    vi.unstubAllGlobals();
   });
 });

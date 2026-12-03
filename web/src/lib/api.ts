@@ -97,3 +97,50 @@ export async function fetchWeather(signal?: AbortSignal): Promise<Weather> {
   if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
   return response.json();
 }
+
+// ---------------------------------------------------------------- 특별한 제주 (docs/api.md 의 LocalPlace)
+
+/** 특별한 제주의 여섯 칸. 칩 순서도 이 순서입니다(날마다 달라지는 오일장을 맨 앞에). */
+export const LOCAL_SECTIONS = ["market", "oreum", "beach", "olle", "food", "myth"] as const;
+export type LocalSection = (typeof LOCAL_SECTIONS)[number];
+export type LocalIcon = "store" | "mountain" | "waves" | "footprints" | "soup" | "landmark";
+
+/** 늘 그 자리에 있는 제주다운 곳 한 곳. 칸에 해당하지 않는 필드는 null 입니다. */
+export type LocalPlace = {
+  id: string;
+  section: LocalSection;
+  icon: LocalIcon;
+  name: string;
+  region: string;
+  address: string;
+  lat: number;
+  lng: number;
+  summary: string;
+  tags: string[];
+  info: InfoItem[];
+  homepage: string | null;
+  source: string;
+  market_days: number[] | null;
+  next_market_day: string | null;
+  course: { number: string; distance_km: number; hours: string; start: string; end: string; island: boolean } | null;
+  oreum: { relative_m: number; altitude_m: number; effort: string; parking: boolean | null; toilet: boolean | null } | null;
+  beach: { sand_m: number; shower: boolean; parking: number; visitors_last_year: number; crowd: string } | null;
+  menus: string[] | null;
+};
+
+/** GET /local — 특별한 제주 전체(section 을 주면 그 칸만). 서버가 꺼져 있으면 Error. */
+export async function getLocalPlaces(section?: LocalSection, signal?: AbortSignal): Promise<LocalPlace[]> {
+  const query = section ? `?section=${section}` : "";
+  const response = await fetch(`${API_URL}/local${query}`, { signal });
+  if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
+  const body: { items: LocalPlace[] } = await response.json();
+  return body.items;
+}
+
+/** GET /local/{id} — 한 곳. 없으면 NotFoundError(상세 화면이 "없어요"를 그림). */
+export async function getLocalPlace(id: string, signal?: AbortSignal): Promise<LocalPlace> {
+  const response = await fetch(`${API_URL}/local/${encodeURIComponent(id)}`, { signal });
+  if (response.status === 404) throw new NotFoundError(id);
+  if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
+  return response.json();
+}
