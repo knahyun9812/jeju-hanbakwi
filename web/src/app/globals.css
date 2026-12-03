@@ -69,6 +69,11 @@ body {
     linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
   mask-composite: intersect;
 }
+/* 분야 3 × 3 옆 사람은 흐리지 않고 또렷하게(움직임 규칙만 함께 씀) */
+.cover-scene.cover-clear {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
 
 /*
   표지 거리 그림 움직임: 음표는 둥실둥실, 축제 팡파레는 톡톡 터지듯.

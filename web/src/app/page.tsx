@@ -1,6 +1,6 @@
 "use client";
 
-// 홈: 표지(제주에서 보내는 특별한 순간 + 제주 거리 그림) → 어디로 · 무엇을 · 언제 + 날씨 → 지도(고른 조건대로 핀) → 분야 아홉 칸(3 × 3).
+// 홈: 표지(제주에서 보내는 특별한 순간 + 하늘 그림) → 어디로 · 무엇을 · 언제 + 날씨 → 지도(고른 조건대로 핀) → 분야 아홉 칸(3 × 3).
 // 3 × 3 칸을 누르면 지도가 그 분야로 걸러지고, 아래 버튼으로 문화생활 탭(/culture)에서 그 분야 카드를 넘겨 봅니다.
 // 카드 목록은 홈에 두지 않습니다(문화생활 탭 · 나만의 리스트 탭이 맡음).
 // 주소의 ?genre=art 처럼 분야를 받아 처음부터 그 분야만 지도에 보여 줍니다(예전 /festivals 주소).
@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { CoverScene } from "@/components/CoverScene";
+import { CoverGround, CoverPerson, CoverSky } from "@/components/CoverScene";
 import { CultureMap } from "@/components/CultureMap";
 import { GenreGrid } from "@/components/GenreGrid";
 import { FestivalSearchPanel } from "@/components/FestivalSearchPanel";
@@ -60,11 +60,11 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
 
   return (
     <div className="space-y-8">
-      {/* 표지: 감귤색 가는 선 · 큰 한글 제목(두 줄) · 소개 두 줄. 뒤에는 제주 거리 그림이 바탕처럼 깔립니다.
-          휴대폰은 글 아래로 그림이 이어지고(양옆 여백까지 꽉 채움), 넓은 화면은 오른쪽 뒤에 크게 깔립니다.
+      {/* 화면 전체를 하나의 세상처럼: 맨 위 하늘(해 · 구름 · 팡파레) → 가운데 지도 → 3 × 3 옆 걷는 사람 → 맨 아래 땅(오름 · 길).
+          표지: 감귤색 가는 선 · 큰 한글 제목(두 줄) · 소개 두 줄. 뒤 오른쪽 위에 하늘 그림이 옅게 깔립니다.
           영문 이름 JEJU MOMENT 는 머리줄 로고에만 둡니다. */}
-      <section className="relative pb-64 pt-6 md:min-h-[440px] md:pb-10 md:pt-10">
-        <CoverScene className="pointer-events-none absolute -inset-x-4 -bottom-4 w-[calc(100%+2rem)] md:left-auto md:right-0 md:w-[640px] md:max-w-[70%]" />
+      <section className="relative pb-6 pt-6 md:pb-10 md:pt-10">
+        <CoverSky className="pointer-events-none absolute -right-4 -top-2 w-[85%] md:right-0 md:w-[560px] md:max-w-[55%]" />
         <div className="relative max-w-2xl space-y-5">
           <span className="block h-0.5 w-12 bg-primary" aria-hidden="true" />
           <h1 className="text-[2.6rem] font-black leading-[1.1] tracking-[-0.04em] md:text-7xl">
@@ -122,22 +122,32 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
       </section>
 
       {/* 분야 아홉 칸(3 × 3): 누르면 지도가 그 분야로, 한 번 더 누르면 전체. 카드는 문화생활 탭에서 넘겨 봅니다. */}
-      <section aria-label={FESTIVAL_TEXT.kindHeading} className="space-y-3">
+      {/* 휴대폰은 제목 줄 오른쪽에, 넓은 화면은 3 × 3 오른쪽에 걷는 사람(분야를 고르는 사람)이 섭니다. */}
+      <section
+        aria-label={FESTIVAL_TEXT.kindHeading}
+        className="grid grid-cols-[1fr_auto] items-end gap-x-4 gap-y-3 md:grid-cols-[1fr_200px]"
+      >
         <h2 className="text-lg font-bold">{FESTIVAL_TEXT.kindHeading}</h2>
-        <GenreGrid
-          counts={explorer.genreCounts}
-          selected={picked}
-          onSelect={(g) => explorer.setCategory(g === picked ? "전체" : genreLabel(g))}
-        />
+        <CoverPerson className="pointer-events-none w-24 md:row-span-3 md:w-full md:self-center" />
+        <div className="col-span-2 md:col-span-1">
+          <GenreGrid
+            counts={explorer.genreCounts}
+            selected={picked}
+            onSelect={(g) => explorer.setCategory(g === picked ? "전체" : genreLabel(g))}
+          />
+        </div>
         <Link
           href={picked ? genreHref(picked) : "/culture"}
-          className="flex items-center justify-center gap-2 rounded-pill px-5 py-3 text-sm font-bold text-white"
+          className="col-span-2 flex items-center md:col-span-1 justify-center gap-2 rounded-pill px-5 py-3 text-sm font-bold text-white"
           style={{ background: picked ? `var(--genre-${picked})` : "var(--color-ink)" }}
         >
           {FESTIVAL_TEXT.deckLink(picked ? genreLabel(picked) : null)}
           <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </section>
+
+      {/* 맨 아래 땅: 오름 · 길 · 나무 · 팝업 가게. 양옆 여백까지 꽉 채웁니다. */}
+      <CoverGround className="pointer-events-none -mx-4 block h-auto w-[calc(100%+2rem)] md:h-48" />
     </div>
   );
 }
