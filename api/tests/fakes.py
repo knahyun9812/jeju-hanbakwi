@@ -72,11 +72,38 @@ FESTIVAL_ROWS = [
 ]
 
 
+def make_local_row(place_id: str, section: str, name: str, extra: dict, sort_key: int = 0) -> dict:
+    """필드는 supabase/migrations/009_local_places.sql 의 한 행과 같습니다."""
+    return {
+        "id": place_id, "section": section, "sort_key": sort_key, "icon": "store", "name": name, "region": "제주시",
+        "address": "제주특별자치도 어딘가", "lat": 33.5, "lng": 126.5, "summary": "소개", "tags": [], "homepage": None,
+        "source": "공공데이터", "extra": extra,
+    }
+
+
+# 일부러 칸 순서를 섞어 둡니다(서버가 칸 순서로 다시 놓는지 보려고)
+LOCAL_ROWS = [
+    make_local_row("myth-a", "myth", "삼성혈", {"info": []}),
+    make_local_row("olle-2", "olle", "올레 2코스", {"course": {"number": "2"}}, 200),
+    make_local_row("olle-1", "olle", "올레 1코스", {"course": {"number": "1"}}, 100),
+    make_local_row("market-a", "market", "제주시민속오일시장", {"market_days": [2, 7], "info": [{"label": "장날", "value": "2 · 7일"}]}),
+    make_local_row("food-a", "food", "갯것이", {"menus": ["성게국"]}),
+]
+
+
 class FakeRepo:
     def __init__(self):
         self.spots = [dict(spot) for spot in SPOTS]
         self.festivals = [dict(row) for row in FESTIVAL_ROWS]
+        self.local_places = [dict(row) for row in LOCAL_ROWS]
         self.ai_tips = {}
+
+    def list_local_places(self, section=None):
+        rows = [r for r in self.local_places if section in (None, r["section"])]
+        return sorted(rows, key=lambda r: (r["sort_key"], r["name"]))
+
+    def get_local_place(self, place_id):
+        return next((r for r in self.local_places if r["id"] == place_id), None)
 
     def list_festivals(self):
         return self.festivals

@@ -81,6 +81,45 @@
 - `region`: 제주시 · 서귀포시 / `tags`: 팝업 · 전시 · 공연 · 꽃 · 바다 · 먹거리 · 전통문화 · 특산품
 - `icon`: 지도 핀 · 카드 그림 이름 (blossom, flower, wheat, sprout, waves, drama, music, landmark, sparkles, fish, citrus, store, palette(전시), theater(공연))
 
+### LocalPlace (특별한 제주: 오일장 · 오름 · 해수욕장 · 올레길 · 향토음식 · 신화와 박물관)
+
+기간이 있는 행사가 아니라 늘 그 자리에 있는 제주다운 곳입니다. 기획: `docs/plan-special-jeju.md`
+
+```json
+{
+  "id": "market-jeju-city",
+  "section": "market",
+  "icon": "store",
+  "name": "제주시민속오일시장",
+  "region": "제주시",
+  "address": "제주특별자치도 제주시 오일장서길 26",
+  "lat": 33.49724701,
+  "lng": 126.4757,
+  "summary": "2 · 7일에 서는 제주에서 가장 큰 오일장",
+  "tags": ["주차장", "화장실"],
+  "info": [{ "label": "장날", "value": "2 · 7일" }],
+  "homepage": null,
+  "source": "공공데이터",
+  "market_days": [2, 7],
+  "next_market_day": "2026-12-07",
+  "course": null,
+  "oreum": null,
+  "beach": null,
+  "menus": null
+}
+```
+
+- `section`: `market`(민속오일장) · `oreum`(오름) · `beach`(해수욕장) · `olle`(올레길) · `food`(향토음식) · `myth`(신화와 박물관)
+- `icon`: store · mountain · waves · footprints · soup · landmark (칸마다 하나)
+- `info`: 상세 표의 줄(`label` · `value`). 칸마다 다릅니다(장날 · 쉬는 날 · 관람료 · 거리 · 주차 …).
+- 칸에 해당하지 않는 아래 필드는 `null` 입니다.
+  - `market_days` · `next_market_day`(오일장): 장날 끝자리(`[2, 7]` = 2 · 7 · 12 · 17 · 22 · 27일)와 오늘(제주 시간)부터 센 다음 장날. 오늘이 장날이면 오늘 날짜.
+  - `course`(올레길): `{ "number": "1", "distance_km": 15.1, "hours": "4~5시간", "start": "시흥초등학교", "end": "광치기해변", "island": false }`
+  - `oreum`(오름): `{ "relative_m": 51, "altitude_m": 301.4, "effort": "보통", "parking": null, "toilet": null }` — `effort` 는 가볍게(50m 이하) · 보통(150m 이하) · 땀 좀 나요. 주차장 · 화장실은 서귀포시만 알고 나머지는 `null`(모름).
+  - `beach`(해수욕장): `{ "sand_m": 610, "shower": true, "parking": 125, "visitors_last_year": 87087, "crowd": "보통" }` — `crowd` 는 한적해요(5만 명 미만) · 보통 · 붐벼요(15만 명 이상)
+  - `menus`(향토음식): `["성게국", "보말국"]`
+- 데이터는 키 없는 공공데이터(전국전통시장표준데이터 · 제주 오름 요약설명 · 서귀포시 이용가능 오름 · 해수욕장현황 · 올레코스현황 · 향토음식업소 지정 현황 · 전국박물관미술관정보표준데이터)에서 `api/tools/local_seed.py` 로 만든 `supabase/seed_local.sql` 입니다(009_local_places.sql 다음에 실행). 좌표가 없는 올레 출발점 · 해수욕장 · 신화 장소는 `api/tools/local_tables.py` 에 손으로 적었습니다.
+
 ### Itinerary (일정)
 
 ```json
@@ -111,6 +150,8 @@
 | GET | `/festivals` | - | 제주 문화생활(축제 · 팝업 · 전시 · 공연) 전체 (내 주제) |
 | GET | `/festivals/{id}` | - | 문화생활 상세: 공식 정보 표 · 데이터 꿀팁 · 장소 안내 (없으면 404) |
 | GET | `/festivals/{id}/ai-tips` | - | AI 꿀팁(Gemini, 공식 정보만 근거, 행사마다 한 번 만들어 저장) |
+| GET | `/local` | - | 특별한 제주 전체. `?section=market` 처럼 한 칸만 |
+| GET | `/local/{id}` | - | 특별한 제주 한 곳 (없으면 404) |
 | GET | `/weather` | - | 제주시·서귀포시 오늘부터 4일 날씨 |
 | POST | `/agent/plan` | - | AI 일정 짜기 |
 | GET | `/me` | 필요 | 로그인한 사용자 |
@@ -201,6 +242,12 @@
 - 공식 정보(`info` · `venue`)만 Gemini 에 주고 "방문 전에 알면 좋은 팁" 최대 3개를 받습니다. **방문 후기가 아닙니다** — 화면은 "AI 참고용"으로 표시합니다.
 - `status`: `ok`(새로 만들어 저장) · `cached`(저장해 둔 것, `festival_ai_tips` 표) · `unavailable`(`GEMINI_API_KEY` 가 없거나 AI 가 실패 → `tips` 는 빈 목록).
 - AI 는 몇 초 걸려서 상세(`/festivals/{id}`)와 주소를 나눴습니다. 화면은 상세를 먼저 그리고 꿀팁을 뒤이어 채웁니다.
+
+### GET /local
+
+- 쿼리: `section`(선택) — `market` · `oreum` · `beach` · `olle` · `food` · `myth`. 없으면 전부. 모르는 값이면 `422`.
+- 응답: `{ "items": [LocalPlace, ...], "total": 9 }` — 칸 순서(위 `section` 순서) → 이름 순. 올레길은 코스 번호 순.
+- 상세 `GET /local/{id}` 는 LocalPlace 하나. 없으면 `404 { "detail": "그런 곳이 없어요" }`
 
 ### GET /weather
 

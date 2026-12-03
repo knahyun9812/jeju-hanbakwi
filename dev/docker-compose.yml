@@ -26,6 +26,7 @@ services:
       - ../supabase/migrations/006_festival_indoor.sql:/docker-entrypoint-initdb.d/06_festival_indoor.sql:ro
       - ../supabase/migrations/007_sport_kind.sql:/docker-entrypoint-initdb.d/07_sport_kind.sql:ro
       - ../supabase/migrations/008_space_kind.sql:/docker-entrypoint-initdb.d/08_space_kind.sql:ro
+      - ../supabase/migrations/009_local_places.sql:/docker-entrypoint-initdb.d/09_local_places.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s

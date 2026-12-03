@@ -10,6 +10,8 @@
   get_festival(festival_id) → 한 행 또는 None
   get_ai_tips(festival_id) → 저장해 둔 AI 꿀팁 행 또는 None
   save_ai_tips(festival_id, tips, model) → 저장
+  list_local_places(section) → 특별한 제주 행 목록 (칸 안 순서 → 이름 순)
+  get_local_place(place_id) → 한 행 또는 None
 """
 
 from functools import lru_cache
@@ -51,6 +53,18 @@ class SupabaseRepo:
 
     def get_festival(self, festival_id: str):
         result = self.db.table("festivals").select("*").eq("id", festival_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    # ---------- 특별한 제주 (009_local_places.sql) ----------
+    def list_local_places(self, section: str | None = None):
+        """특별한 제주 행을 칸 안 순서(sort_key) → 이름 순으로. section 을 주면 그 칸만. (모양 바꾸기는 services/local_places.py)"""
+        query = self.db.table("local_places").select("*")
+        if section:
+            query = query.eq("section", section)
+        return query.order("sort_key").order("name").execute().data
+
+    def get_local_place(self, place_id: str):
+        result = self.db.table("local_places").select("*").eq("id", place_id).limit(1).execute()
         return result.data[0] if result.data else None
 
     # ---------- AI 꿀팁 저장 (005_festival_ai_tips.sql) ----------

@@ -118,3 +118,32 @@ class Weather(BaseModel):
     rainy_today: bool
     message: str
     areas: list[WeatherArea]
+
+
+# ---------------------------------------------------------------- 특별한 제주 (GET /local)
+
+class LocalPlace(BaseModel):
+    id: str
+    section: str                    # market · oreum · beach · olle · food · myth
+    icon: str
+    name: str
+    region: str
+    address: str = ""
+    lat: float
+    lng: float
+    summary: str = ""
+    tags: list[str] = []
+    info: list[InfoItem] = []       # 상세 표의 줄 (장날 · 쉬는 날 · 거리 …)
+    homepage: str | None = None
+    source: str = "공공데이터"
+    market_days: list[int] | None = None   # 오일장만: 장날 끝자리
+    next_market_day: str | None = None     # 오일장만: 오늘부터 가장 가까운 장날
+    course: dict | None = None             # 올레길만
+    oreum: dict | None = None              # 오름만
+    beach: dict | None = None              # 해수욕장만
+    menus: list[str] | None = None         # 향토음식만
+
+
+class LocalPlaceList(BaseModel):
+    items: list[LocalPlace]
+    total: int
