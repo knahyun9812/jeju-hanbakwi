@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../brand.dart';
 import '../controllers/culture_store.dart';
+import '../logic/calendar.dart' show CalendarInput, CalendarPlace;
 import '../logic/favorites.dart';
 import '../logic/local_places.dart' show localPins;
 import '../logic/visited.dart';
@@ -11,6 +12,7 @@ import '../models/local_place.dart';
 import '../theme.dart';
 import '../widgets/culture_map.dart';
 import '../widgets/deck_card.dart';
+import '../widgets/my_calendar.dart';
 import '../widgets/state_views.dart';
 import '../widgets/visit_bar.dart';
 import 'festival_detail_screen.dart';
@@ -20,6 +22,7 @@ import 'special_screen.dart' show LocalCardGrid;
 /// 나만의 리스트 탭: 하트를 누른 문화생활 · 특별한 제주를 담은 순서대로(최근 것이 위) 큰 카드로 보여 줍니다(웹 app/my/page.tsx).
 /// 위의 두 칸으로 「가고 싶은 곳(하트)」과 「다녀온 곳(날짜와 함께 기록)」을 나눠 봅니다.
 /// 칸마다 담은 곳만 핀으로 꽂은 지도를 두어 어디에 있는지 한눈에 봅니다(홈 지도와 같은 [CultureMap]).
+/// 제목 옆 「목록 / 캘린더」로 내 캘린더([MyCalendar])를 엽니다: 행사 기간 · 갈 날 · 다녀온 날을 한 달에 모아 봅니다.
 /// 저장은 이 휴대폰에만 합니다. 끝나서 서버 목록에서 빠진 것은 몇 곳인지만 알려 줍니다.
 class MyListScreen extends StatefulWidget {
   const MyListScreen({super.key});
@@ -31,6 +34,9 @@ class MyListScreen extends StatefulWidget {
 class _MyListScreenState extends State<MyListScreen> {
   /// 지금 보는 칸: false 가고 싶은 곳, true 다녀온 곳
   bool _visitedTab = false;
+
+  /// 보는 방식: false 목록, true 캘린더
+  bool _calendarView = false;
 
   @override
   Widget build(BuildContext context) {
@@ -44,9 +50,10 @@ class _MyListScreenState extends State<MyListScreen> {
         decoration: const BoxDecoration(gradient: AppColors.skyGradient),
         child: SafeArea(
           child: ListenableBuilder(
-            listenable: Listenable.merge([store, favorites, visited, scope.local]),
+            listenable: Listenable.merge([store, favorites, visited, scope.plans, scope.local]),
             builder: (context, _) {
               final wish = wishIds(favorites.ids, visited.visits);
+              final empty = favorites.ids.isEmpty && visited.visits.isEmpty;
               return ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
@@ -54,11 +61,31 @@ class _MyListScreenState extends State<MyListScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(MyListText.title, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                MyListText.title,
+                                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+                              ),
+                            ),
+                            if (!empty && store.status == LoadStatus.ready)
+                              SegmentedButton<bool>(
+                                segments: const [
+                                  ButtonSegment(value: false, label: Text(MyListText.viewList)),
+                                  ButtonSegment(value: true, label: Text(MyListText.viewCalendar)),
+                                ],
+                                selected: {_calendarView},
+                                showSelectedIcon: false,
+                                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                                onSelectionChanged: (v) => setState(() => _calendarView = v.first),
+                              ),
+                          ],
+                        ),
                         const SizedBox(height: 4),
                         const Text(MyListText.hint, style: TextStyle(fontSize: 14, color: AppColors.muted)),
                         const SizedBox(height: 16),
-                        if (favorites.ids.isEmpty && visited.visits.isEmpty)
+                        if (empty)
                           Card(
                             child: Padding(
                               padding: const EdgeInsets.all(32),
@@ -87,6 +114,7 @@ class _MyListScreenState extends State<MyListScreen> {
                               child: LoadingView(message: FestivalText.loading),
                             ),
                             LoadStatus.error => ErrorView(message: FestivalText.loadError, onRetry: store.load),
+                            LoadStatus.ready when _calendarView => _CalendarView(wish: wish),
                             LoadStatus.ready => Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -147,6 +175,7 @@ class _PlaceList extends StatelessWidget {
     final local = scope.local;
     final favorites = scope.favorites;
     final visited = scope.visited;
+    final plans = scope.plans;
     final List<Festival> picked = pickFavorites(store.festivals, ids);
     final List<LocalPlace> localPicked = pickLocalFavorites(local.places, ids);
     final total = picked.length + localPicked.length;
@@ -163,6 +192,9 @@ class _PlaceList extends StatelessWidget {
         visited.unmark(id);
         if (!favorites.has(id)) favorites.toggle(id);
       },
+      planOn: plans.dateOf(id),
+      onPlan: (date) => plans.set(id, date),
+      onClearPlan: () => plans.clear(id),
     );
 
     return Column(
@@ -233,6 +265,37 @@ class _PlaceList extends StatelessWidget {
           Text(MyListText.gone(gone), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
         ],
       ],
+    );
+  }
+}
+
+/// 내 캘린더에 넘길 곳(이름 · 기간)을 담은 행사 · 특별한 제주에서 모읍니다. 목록의 곳을 누르면 그 상세로.
+class _CalendarView extends StatelessWidget {
+  const _CalendarView({required this.wish});
+  final List<String> wish;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final visits = scope.visited.visits;
+    // 담았거나 다녀온 곳 모두(겹치는 id 는 한 번만)
+    final ids = {...scope.favorites.ids, for (final v in visits) v.id}.toList();
+    final picked = pickFavorites(scope.store.festivals, ids);
+    final localPicked = pickLocalFavorites(scope.local.places, ids);
+    final festivalIds = {for (final f in picked) f.id};
+    return MyCalendar(
+      input: CalendarInput(
+        places: [
+          for (final f in picked) CalendarPlace(f.id, f.name, f.dates),
+          for (final p in localPicked) CalendarPlace(p.id, p.name),
+        ],
+        wish: wish,
+        plans: scope.plans.plans,
+        visits: visits,
+      ),
+      today: scope.store.today,
+      onOpen: (id) =>
+          festivalIds.contains(id) ? FestivalDetailScreen.open(context, id) : LocalDetailScreen.open(context, id),
     );
   }
 }

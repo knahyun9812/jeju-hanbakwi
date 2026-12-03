@@ -23,6 +23,7 @@ Future<void> openHome(
   FakeApi api, {
   MemoryFavoritesStorage? favorites,
   MemoryVisitedStorage? visited,
+  MemoryPlansStorage? plans,
 }) async {
   tester.view.physicalSize = const Size(420, 3000);
   tester.view.devicePixelRatio = 1;
@@ -36,6 +37,7 @@ Future<void> openHome(
       clock: () => '2026-12-02',
       favoritesStorage: favorites ?? MemoryFavoritesStorage(),
       visitedStorage: visited ?? MemoryVisitedStorage(),
+      plansStorage: plans ?? MemoryPlansStorage(),
     ),
   );
   await tester.pumpAndSettle();
@@ -245,6 +247,43 @@ void main() {
     expect(visited.saved, isEmpty);
     expect(find.text(MyListText.visitedEmpty), findsOneWidget);
     expect(find.text('${MyListText.wishTab} 2'), findsOneWidget);
+  });
+
+  testWidgets('나만의 리스트: 갈 날을 지우면 저장에서 빠지고, 캘린더에 행사 기간 · 갈 날 · 다녀온 날이 찍힌다', (tester) async {
+    final plans = MemoryPlansStorage({'show': '2026-12-05'});
+    await openHome(
+      tester,
+      FakeApi(festivals: [show, canola]),
+      favorites: MemoryFavoritesStorage(['show', 'canola']),
+      visited: MemoryVisitedStorage([const Visit('canola', '2026-12-01')]),
+      plans: plans,
+    );
+    await openTab(tester, NavText.myList);
+    // 카드 아래 갈 날 줄: 정해 둔 날이 보이고, 지우기를 누르면 저장에서 빠짐
+    expect(find.text('12.5(토)'), findsOneWidget);
+    await tester.tap(find.byTooltip('겨울 전시 ${MyListText.planClear}'));
+    await tester.pumpAndSettle();
+    expect(plans.saved, isEmpty);
+    expect(find.text(MyListText.planPick), findsOneWidget);
+
+    await tester.tap(find.text(MyListText.viewCalendar));
+    await tester.pumpAndSettle();
+    expect(find.text(MyListText.monthTitle('2026-12')), findsOneWidget);
+    // 오늘(12.2)이 골라져 있음: 겨울 전시 기간 안
+    expect(find.text('12.2(수)'), findsOneWidget);
+    expect(find.text(MyListText.dayPeriod), findsWidgets);
+    // 다녀온 날(12.1)을 누르면 다녀온 곳이 목록에
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^12\.1\(화\), 다녀온 날 1')));
+    await tester.pumpAndSettle();
+    expect(find.text('유채꽃축제'), findsOneWidget);
+    // 다음 달로 넘기면 「이번 달」 버튼이 생기고, 1월은 날짜를 고르기 전 안내
+    await tester.tap(find.byTooltip(MyListText.nextMonth));
+    await tester.pumpAndSettle();
+    expect(find.text(MyListText.monthTitle('2027-01')), findsOneWidget);
+    expect(find.text(MyListText.pickDay), findsOneWidget);
+    await tester.tap(find.text(MyListText.thisMonth));
+    await tester.pumpAndSettle();
+    expect(find.text(MyListText.monthTitle('2026-12')), findsOneWidget);
   });
 
   testWidgets('서버가 꺼져 있으면 오류 안내, 다시 시도하면 지도와 분야 개수', (tester) async {

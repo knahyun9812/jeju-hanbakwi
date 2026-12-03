@@ -90,6 +90,24 @@ class MyListText {
   static const visitedEmpty = "아직 다녀온 곳이 없어요. 가고 싶은 곳에서 날짜를 고르고 '다녀왔어요'를 눌러 보세요.";
   static const visitedMapHeading = '다녀온 곳 지도';
   static const visitedMapHint = '다녀왔어요를 누른 곳만 핀으로 보여요.';
+  // 갈 날: 가고 싶은 곳마다 언제 갈지 하나 정해 두면 내 캘린더에 찍혀요(웹 brand.ts 와 같음).
+  static const planDate = '갈 날';
+  static const planPick = '날짜 고르기';
+  static const planClear = '갈 날 지우기';
+  // 목록 / 캘린더 전환과 내 캘린더
+  static const viewList = '목록';
+  static const viewCalendar = '캘린더';
+  static const calendarHeading = '내 캘린더';
+  static const calendarHint = '가고 싶은 곳의 행사 기간 · 갈 날 · 다녀온 날을 한 달에 모아 봐요. 날짜를 누르면 그날의 곳이 보여요.';
+  static String monthTitle(String month) => '${month.substring(0, 4)}년 ${int.parse(month.substring(5, 7))}월';
+  static const prevMonth = '이전 달';
+  static const nextMonth = '다음 달';
+  static const thisMonth = '이번 달';
+  static const dayPeriod = '행사 기간';
+  static const dayPlan = '갈 날';
+  static const dayVisit = '다녀온 날';
+  static const dayEmpty = '이날은 찍힌 곳이 없어요.';
+  static const pickDay = '날짜를 누르면 그날의 곳이 여기에 보여요.';
 }
 
 /// 제주 문화생활(전시 · 팝업 · 축제 · 공연) 화면 문구

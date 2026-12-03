@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'api/api_client.dart';
 import 'controllers/culture_store.dart';
 import 'controllers/favorites_controller.dart';
+import 'controllers/plans_controller.dart';
 import 'controllers/visited_controller.dart';
 import 'controllers/local_store.dart';
 import 'models/festival.dart';
@@ -54,6 +55,7 @@ class AppScope extends InheritedWidget {
     required this.shell,
     required this.favorites,
     required this.visited,
+    required this.plans,
     required this.local,
     required super.child,
   });
@@ -65,6 +67,9 @@ class AppScope extends InheritedWidget {
 
   /// 다녀온 곳 기록(나만의 리스트 · 내 캘린더가 함께 씀)
   final VisitedController visited;
+
+  /// 갈 날(나만의 리스트 카드 아래 줄 · 내 캘린더가 함께 씀)
+  final PlansController plans;
 
   /// 특별한 제주 자료(특별한 제주 탭 · 나만의 리스트가 함께 씀)
   final LocalStore local;

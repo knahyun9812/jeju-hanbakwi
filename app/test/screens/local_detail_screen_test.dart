@@ -88,7 +88,8 @@ void main() {
     await tester.tap(find.text(MyListText.saved));
     await tester.pumpAndSettle();
     expect(storage.saved, isEmpty);
-    await tester.pageBack();
+    // 앱이 한국어라 뒤로 버튼 이름이 'Back' 이 아니어서 pageBack() 대신 버튼을 직접 누릅니다.
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text(MyListText.empty), findsOneWidget);
   });
