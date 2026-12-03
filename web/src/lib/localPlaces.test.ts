@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LocalPlace } from "./api";
-import { applyFilter, countBySection, isOpenToday, localPins, parseSection, placeLine, SECTION_FILTERS, sortMarkets } from "./localPlaces";
+import { applyFilter, countBySection, isBeachSeason, isOpenToday, localPins, parseSection, placeLine, SECTION_FILTERS, sortMarkets } from "./localPlaces";
 
 /** 시험용 한 곳. 필요한 칸만 바꿔 씁니다. */
 function place(over: Partial<LocalPlace>): LocalPlace {
@@ -85,5 +85,21 @@ describe("칸 거르개", () => {
   it("「전체」(null) · 그 칸에 없는 거르개는 그대로", () => {
     expect(applyFilter(list, "oreum", null)).toHaveLength(4);
     expect(applyFilter(list, "market", "보통")).toHaveLength(4);
+  });
+});
+
+describe("해수욕장", () => {
+  const beach = (id: string, crowd: string) =>
+    place({ id, section: "beach", beach: { sand_m: 1, shower: true, parking: 1, visitors_last_year: 1, crowd } });
+  it("한적한 곳만", () => {
+    const list = [beach("a", "한적해요"), beach("b", "붐벼요"), beach("c", "보통")];
+    expect(applyFilter(list, "beach", "quiet").map((p) => p.id)).toEqual(["a"]);
+  });
+  it("해수욕 철은 6~8월", () => {
+    expect(isBeachSeason("2026-06-01")).toBe(true);
+    expect(isBeachSeason("2026-08-31")).toBe(true);
+    expect(isBeachSeason("2026-09-01")).toBe(false);
+    expect(isBeachSeason("2026-12-03")).toBe(false);
+    expect(isBeachSeason(null)).toBe(false);
   });
 });

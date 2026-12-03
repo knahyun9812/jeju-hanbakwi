@@ -64,7 +64,8 @@ export const SECTION_FILTERS: Record<LocalSection, PlaceFilter[]> = {
     label: effort,
     match: (p: LocalPlace) => p.oreum?.effort === effort,
   })),
-  beach: [],
+  // 붐빔 정도는 서버가 지난해 이용객 수로 나눈 것(5만 명 미만 = 한적해요)
+  beach: [{ key: "quiet", label: "한적한 곳", match: (p: LocalPlace) => p.beach?.crowd === "한적해요" }],
   olle: [],
   food: [],
   myth: [],
@@ -74,6 +75,13 @@ export const SECTION_FILTERS: Record<LocalSection, PlaceFilter[]> = {
 export function applyFilter(places: LocalPlace[], section: LocalSection, key: string | null): LocalPlace[] {
   const filter = SECTION_FILTERS[section].find((f) => f.key === key);
   return filter ? places.filter(filter.match) : places;
+}
+
+/** 해수욕 철(6~8월)인지. 개장 기간은 해마다 공고로 바뀌어 데이터에 없으므로 달로만 봅니다. */
+export function isBeachSeason(today: string | null): boolean {
+  if (today === null) return false;
+  const month = Number(today.slice(5, 7));
+  return month >= 6 && month <= 8;
 }
 
 /** 상세 화면 주소 */

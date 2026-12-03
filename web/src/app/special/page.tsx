@@ -14,7 +14,7 @@ import { useLocalPlaces } from "@/hooks/useLocalPlaces";
 import type { LocalPlace, LocalSection } from "@/lib/api";
 import { SPECIAL_TEXT } from "@/lib/brand";
 import { chip } from "@/components/ui";
-import { applyFilter, countBySection, isOpenToday, parseSection, SECTION_FILTERS, sectionColor, sortMarkets } from "@/lib/localPlaces";
+import { applyFilter, countBySection, isBeachSeason, isOpenToday, parseSection, SECTION_FILTERS, sectionColor, sortMarkets } from "@/lib/localPlaces";
 
 // useSearchParams 는 주소를 읽을 때까지 기다려야 해서 Suspense 안에서 씁니다(Next.js 규칙).
 export default function SpecialJejuPage() {
@@ -58,6 +58,11 @@ function SpecialView({ section }: { section: LocalSection }) {
         ) : (
           <>
             {section === "market" && <MarketTodayBand markets={shown} today={today} />}
+            {section === "beach" && isBeachSeason(today) && (
+              <p className="rounded-card px-4 py-3 text-sm font-bold text-white" style={{ background: sectionColor("beach") }}>
+                {SPECIAL_TEXT.beachSeason}
+              </p>
+            )}
             {filters.length > 0 && (
               <div role="group" aria-label={SPECIAL_TEXT.filterLabel} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
                 {[{ key: null, label: SPECIAL_TEXT.all }, ...filters].map(({ key, label: text }) => (
@@ -90,6 +95,7 @@ function SpecialView({ section }: { section: LocalSection }) {
             )}
             {section === "market" && <p className="text-xs text-muted">{SPECIAL_TEXT.marketNote}</p>}
             {section === "oreum" && <p className="text-xs text-muted">{SPECIAL_TEXT.oreumNote}</p>}
+            {section === "beach" && <p className="text-xs text-muted">{SPECIAL_TEXT.beachNote}</p>}
           </>
         )}
       </section>
