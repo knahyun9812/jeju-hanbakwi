@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import '../logic/local_places.dart';
 import '../models/local_place.dart';
 import '../theme.dart';
+import 'favorite_button.dart';
 import 'festival_icons.dart';
 
-/// 특별한 제주 카드 한 장: 칸 색 아이콘 · 이름 · 주소 → 한 줄(오일장은 장날 · 다음 장날) → 태그.
+/// 특별한 제주 카드 한 장: 칸 색 아이콘 · 이름 · 주소 · 하트 → 한 줄(오일장은 장날 · 다음 장날) → 태그.
 /// 칸마다 다른 것은 logic/local_places.dart 의 계산으로 받아 그리기만 합니다(웹 components/LocalPlaceCard.tsx).
 class LocalPlaceCard extends StatelessWidget {
   const LocalPlaceCard({super.key, required this.place, required this.today, this.onOpen});
@@ -46,6 +47,8 @@ class LocalPlaceCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  // 하트는 카드 누르기(상세)와 따로 눌립니다
+                  FavoriteButton(id: place.id, color: color),
                 ],
               ),
               const SizedBox(height: 8),

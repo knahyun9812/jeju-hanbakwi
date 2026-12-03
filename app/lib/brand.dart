@@ -69,7 +69,7 @@ class CultureText {
 /// 나만의 리스트 탭 · 하트 버튼 문구(웹 MY_LIST_TEXT. 저장 위치만 "휴대폰"으로)
 class MyListText {
   static const title = '나만의 리스트';
-  static const hint = '하트를 누른 문화생활이 여기에 담겨요. 이 휴대폰에만 저장돼요.';
+  static const hint = '하트를 누른 문화생활 · 특별한 제주가 여기에 담겨요. 이 휴대폰에만 저장돼요.';
   static const count = '담은 곳';
   // 담은 곳만 핀으로 꽂은 지도: 목록만으로는 어디에 있는지 한눈에 알기 어려워서(웹 brand.ts 와 같음)
   static const mapHeading = '담은 곳 지도';

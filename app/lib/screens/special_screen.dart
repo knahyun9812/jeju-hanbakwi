@@ -10,6 +10,7 @@ import '../widgets/local_map.dart';
 import '../widgets/local_place_card.dart';
 import '../widgets/section_chips.dart';
 import '../widgets/state_views.dart';
+import 'local_detail_screen.dart';
 
 /// 특별한 제주 탭: 늘 그 자리에 있는 제주다운 곳(오일장 · 오름 · 해수욕장 · 올레길 · 향토음식 · 신화와 박물관).
 /// 맨 위 여섯 칸 고르개 → (칸만의 띠) → 지도 한 장 + 카드 목록 → 자료 출처. 모든 칸이 같은 틀을 씁니다.
@@ -165,11 +166,11 @@ class _SpecialScreenState extends State<SpecialScreen> {
           ),
         )
       else ...[
-        LocalMap(places: shown, today: today),
+        LocalMap(places: shown, today: today, onDetail: (id) => LocalDetailScreen.open(context, id)),
         const SizedBox(height: 4),
         const Text(SpecialText.mapHint, style: note),
         const SizedBox(height: 12),
-        LocalCardGrid(places: shown, today: today),
+        LocalCardGrid(places: shown, today: today, onOpen: (id) => LocalDetailScreen.open(context, id)),
       ],
       const SizedBox(height: 12),
       if (section == LocalSection.market) const Text(SpecialText.marketNote, style: note),

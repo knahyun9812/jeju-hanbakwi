@@ -7,6 +7,7 @@ import '../logic/festivals.dart';
 import '../models/festival.dart';
 import '../theme.dart';
 import 'festival_map.dart';
+import 'local_map.dart' show showLocalPin;
 import 'open_link.dart';
 
 /// "제주 문화생활 지도": 제목 · 범례(색 = 분야, 크기 · 흐림 = 시기, 모양 = 축제/날짜가 정해진 것) → 지도 → 출처 안내.
@@ -22,6 +23,8 @@ class CultureMap extends StatelessWidget {
     required this.onGenre,
     this.heading = FestivalText.mapHeading,
     this.hint = FestivalText.mapHint,
+    this.extraPins = const [],
+    this.onLocal,
   });
   final List<Festival> festivals;
   final String today;
@@ -30,9 +33,15 @@ class CultureMap extends StatelessWidget {
   final String heading;
   final String hint;
 
+  /// 행사 말고 더 꽂을 핀(나만의 리스트에 담은 특별한 제주). 범례 개수에는 넣지 않습니다.
+  final List<FestivalPin> extraPins;
+
+  /// 특별한 제주 핀의 「자세히 보기」
+  final ValueChanged<String>? onLocal;
+
   @override
   Widget build(BuildContext context) {
-    final pins = festivalPins(festivals, today);
+    final pins = [...festivalPins(festivals, today), ...extraPins];
     // 고른 조건에 행사가 있는 분야만 범례에 보입니다
     final byGenre = countByGenre(festivals, today);
     // 범례 숫자는 핀 수가 아니라 행사 수(전시 · 공연은 공연장 핀 하나에 여러 건이 묶여 있음)
@@ -112,6 +121,8 @@ class CultureMap extends StatelessWidget {
 
   /// 핀을 누르면 아래에서 올라오는 말풍선: 표시 · 이름 · 장소 · 기간 → 자세히 보기 / 목록에서 보기
   void _showPin(BuildContext context, FestivalPin pin) {
+    // 특별한 제주 핀은 그쪽 말풍선(칸 색 · 장날 한 줄)
+    if (pin.section != null) return showLocalPin(context, pin, onLocal);
     final when = switch (pin.status) {
       PinStatus.now => ' · 이번 달 열려요',
       PinStatus.soon => ' · 다음 달 열려요',
