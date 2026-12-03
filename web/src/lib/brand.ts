@@ -88,6 +88,22 @@ export const MY_LIST_TEXT = {
   visitedEmpty: "아직 다녀온 곳이 없어요. 가고 싶은 곳에서 날짜를 고르고 '다녀왔어요'를 눌러 보세요.",
   visitedMapHeading: "다녀온 곳 지도",
   visitedMapHint: "다녀왔어요를 누른 곳만 핀으로 보여요.",
+  // 갈 날: 가고 싶은 곳마다 언제 갈지 하나 정해 두면 내 캘린더에 찍혀요.
+  planDate: "갈 날",
+  planClear: "갈 날 지우기",
+  // 목록 / 캘린더 전환과 내 캘린더
+  viewLabel: "보는 방식",
+  viewList: "목록",
+  viewCalendar: "캘린더",
+  calendarHeading: "내 캘린더",
+  calendarHint: "가고 싶은 곳의 행사 기간 · 갈 날 · 다녀온 날을 한 달에 모아 봐요. 날짜를 누르면 그날의 곳이 보여요.",
+  monthTitle: (month: string) => `${month.slice(0, 4)}년 ${Number(month.slice(5, 7))}월`,
+  prevMonth: "이전 달",
+  nextMonth: "다음 달",
+  thisMonth: "이번 달",
+  dayTypes: { period: "행사 기간", plan: "갈 날", visit: "다녀온 날" },
+  dayEmpty: "이날은 찍힌 곳이 없어요.",
+  pickDay: "날짜를 누르면 그날의 곳이 여기에 보여요.",
 };
 
 // 제주 문화생활(전시 · 팝업 · 축제 · 공연) 화면 문구

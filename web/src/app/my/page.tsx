@@ -6,6 +6,7 @@
 // 특별한 제주(GET /local)에서 담은 곳도 같은 지도에 칸 색 핀으로, 목록은 문화생활 카드 아래에 따로 둡니다.
 // 특별한 제주를 못 불러와도(예전 서버) 문화생활 리스트는 그대로 보이게, 그쪽 오류는 조용히 넘깁니다.
 // 위의 두 칸으로 "가고 싶은 곳(하트)"과 "다녀온 곳(날짜와 함께 기록, useVisited)"을 나눠 봅니다.
+// 제목 옆 「목록 / 캘린더」로 내 캘린더(MyCalendar)를 엽니다: 행사 기간 · 갈 날(usePlans) · 다녀온 날을 한 달에 모아 봅니다.
 import { useState } from "react";
 import Link from "next/link";
 import { Heart } from "lucide-react";
@@ -13,20 +14,26 @@ import { CultureMap } from "@/components/CultureMap";
 import { DeckCard } from "@/components/DeckCard";
 import { LocalPlaceCard } from "@/components/LocalPlaceCard";
 import { LoadState } from "@/components/LoadState";
+import { MyCalendar } from "@/components/MyCalendar";
 import { VisitBar } from "@/components/VisitBar";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useFestivals } from "@/hooks/useFestivals";
 import { useJejuToday } from "@/hooks/useJejuToday";
 import { useLocalPlaces } from "@/hooks/useLocalPlaces";
+import { usePlans } from "@/hooks/usePlans";
 import { useVisited } from "@/hooks/useVisited";
 import { pickFavorites } from "@/lib/favorites";
-import { localPins } from "@/lib/localPlaces";
+import { detailHref } from "@/lib/festivalMap";
+import { localDetailHref, localPins } from "@/lib/localPlaces";
 import { wishIds } from "@/lib/visited";
 import type { Festival } from "@/lib/festivals";
 import type { LocalPlace } from "@/lib/api";
+import type { CalendarPlace } from "@/lib/calendar";
+import type { Plans } from "@/lib/plans";
 import { MY_LIST_TEXT, SPECIAL_TEXT } from "@/lib/brand";
 
 type Tab = "wish" | "visited";
+type View = "list" | "calendar";
 
 export default function MyListPage() {
   const favorites = useFavorites();
@@ -34,7 +41,9 @@ export default function MyListPage() {
   const { festivals, status, retry } = useFestivals();
   const today = useJejuToday();
   const local = useLocalPlaces();
+  const plans = usePlans();
   const [tab, setTab] = useState<Tab>("wish");
+  const [view, setView] = useState<View>("list");
   const wish = wishIds(favorites.ids, visits);
   const visitedOn = new Map(visits.map((v) => [v.id, v.date]));
   const tabs: { key: Tab; label: string; count: number }[] = [
@@ -48,14 +57,37 @@ export default function MyListPage() {
     if (!favorites.has(id)) favorites.toggle(id);
   };
 
+  const empty = favorites.ids.length === 0 && visits.length === 0;
+  const views: { key: View; label: string }[] = [
+    { key: "list", label: MY_LIST_TEXT.viewList },
+    { key: "calendar", label: MY_LIST_TEXT.viewCalendar },
+  ];
+
   return (
     <div className="space-y-6">
       <header className="space-y-1 pt-2">
-        <h1 className="text-2xl font-black md:text-3xl">{MY_LIST_TEXT.title}</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-black md:text-3xl">{MY_LIST_TEXT.title}</h1>
+          {!empty && status === "ready" && (
+            <div role="group" aria-label={MY_LIST_TEXT.viewLabel} className="flex shrink-0 rounded-pill border border-line bg-surface p-1">
+              {views.map((v) => (
+                <button
+                  key={v.key}
+                  type="button"
+                  aria-pressed={view === v.key}
+                  onClick={() => setView(v.key)}
+                  className={`rounded-pill px-3 py-1 text-sm font-bold ${view === v.key ? "bg-ink text-white" : "text-muted"}`}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <p className="text-sm text-muted">{MY_LIST_TEXT.hint}</p>
       </header>
 
-      {favorites.ids.length === 0 && visits.length === 0 ? (
+      {empty ? (
         <div className="space-y-4 rounded-card border border-dashed border-line bg-surface p-8 text-center">
           <Heart size={32} className="mx-auto text-primary" aria-hidden="true" />
           <p className="font-semibold">{MY_LIST_TEXT.empty}</p>
@@ -65,6 +97,16 @@ export default function MyListPage() {
         </div>
       ) : status !== "ready" ? (
         <LoadState status={status} onRetry={retry} />
+      ) : view === "calendar" ? (
+        <CalendarView
+          festivals={festivals}
+          places={local.places}
+          ids={[...new Set([...favorites.ids, ...visits.map((v) => v.id)])]}
+          wish={wish}
+          plans={plans.plans}
+          visits={visits}
+          today={today}
+        />
       ) : (
         <>
           <div role="tablist" aria-label={MY_LIST_TEXT.title} className="flex gap-2">
@@ -101,6 +143,9 @@ export default function MyListPage() {
               visitedOn={visitedOn}
               onVisit={mark}
               onUndo={undo}
+              plans={plans.plans}
+              onPlan={plans.set}
+              onClearPlan={plans.clear}
             />
           )}
         </>
@@ -121,10 +166,13 @@ type ListProps = {
   visitedOn: Map<string, string>;
   onVisit: (id: string, date: string) => void;
   onUndo: (id: string) => void;
+  plans: Plans;
+  onPlan: (id: string, date: string) => void;
+  onClearPlan: (id: string) => void;
 };
 
 /** 한 칸(가고 싶은 곳 / 다녀온 곳)의 지도 + 카드 목록. 카드마다 아래에 다녀왔어요 · 되돌리기 줄을 붙입니다. */
-function PlaceList({ ids, heading, mapHeading, mapHint, festivals, places, localReady, today, visitedOn, onVisit, onUndo }: ListProps) {
+function PlaceList({ ids, heading, mapHeading, mapHint, festivals, places, localReady, today, visitedOn, onVisit, onUndo, plans, onPlan, onClearPlan }: ListProps) {
   const items = pickFavorites(festivals, ids);
   const localItems = pickFavorites(places, ids);
   const total = items.length + localItems.length;
@@ -137,6 +185,9 @@ function PlaceList({ ids, heading, mapHeading, mapHint, festivals, places, local
       visitedOn={visitedOn.get(id)}
       onVisit={(date) => onVisit(id, date)}
       onUndo={() => onUndo(id)}
+      planOn={plans[id]}
+      onPlan={(date) => onPlan(id, date)}
+      onClearPlan={() => onClearPlan(id)}
     />
   );
 
@@ -180,4 +231,30 @@ function PlaceList({ ids, heading, mapHeading, mapHint, festivals, places, local
       {gone > 0 && <p className="text-xs text-muted">{MY_LIST_TEXT.gone(gone)}</p>}
     </section>
   );
+}
+
+type CalendarViewProps = {
+  festivals: Festival[];
+  places: LocalPlace[];
+  /** 담았거나 다녀온 곳 id 모두(이름 · 기간을 찾을 곳) */
+  ids: string[];
+  wish: string[];
+  plans: Plans;
+  visits: { id: string; date: string }[];
+  today: string | null;
+};
+
+/** 내 캘린더에 넘길 곳(이름 · 기간)과 상세 주소를 행사 · 특별한 제주에서 모읍니다. */
+function CalendarView({ festivals, places, ids, wish, plans, visits, today }: CalendarViewProps) {
+  const items = pickFavorites(festivals, ids);
+  const localItems = pickFavorites(places, ids);
+  const calendarPlaces: CalendarPlace[] = [
+    ...items.map((f) => ({ id: f.id, name: f.name, dates: f.dates })),
+    ...localItems.map((p) => ({ id: p.id, name: p.name })),
+  ];
+  const links = new Map([
+    ...items.map((f) => [f.id, detailHref(f.id)] as const),
+    ...localItems.map((p) => [p.id, localDetailHref(p.id)] as const),
+  ]);
+  return <MyCalendar input={{ places: calendarPlaces, wish, plans, visits }} links={links} today={today} />;
 }
