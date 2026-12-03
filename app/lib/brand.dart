@@ -184,3 +184,168 @@ class LocationText {
   static const meButton = '내 위치';
   static const allButton = '제주 전체';
 }
+
+/// 도움말 답 옆 배지: 지금 있어요 · 일부만 · 준비 중(웹 HELP_TEXT.status 와 같은 순서)
+enum HelpStatus { ready, partial, soon }
+
+/// 바로 가기: 누르면 그 탭으로(웹은 주소, 앱은 탭 번호 — ShellController 의 homeTab … myTab)
+class HelpLink {
+  const HelpLink(this.tab, this.label);
+  final int tab;
+  final String label;
+}
+
+class HelpQuestion {
+  const HelpQuestion(this.q, this.a, this.status);
+  final String q;
+  final String a;
+  final HelpStatus status;
+}
+
+class HelpTopic {
+  const HelpTopic({required this.id, required this.title, required this.summary, this.link, required this.questions});
+  final String id;
+  final String title;
+  final String summary;
+  final HelpLink? link;
+  final List<HelpQuestion> questions;
+}
+
+/// 도움말 챗봇 문구(웹 brand.ts 의 HELP_TEXT 와 같은 글). 목차 · 질문 · 답도 여기서 고칩니다.
+class HelpText {
+  static const open = '도움말 챗봇 열기';
+  static const close = '도움말 닫기';
+  static const title = '제주 모먼트 도우미';
+  static const greeting = '안녕하세요! 궁금한 곳을 골라 주세요. 탭 설명과 자주 묻는 질문을 정리해 두었어요.';
+  static const again = '다른 것도 궁금하면 골라 주세요.';
+  static const backToTopics = '처음 목차로';
+  static const go = '바로 가기';
+
+  static String status(HelpStatus s) => switch (s) {
+    HelpStatus.ready => '지금 있어요',
+    HelpStatus.partial => '일부만 있어요',
+    HelpStatus.soon => '준비 중이에요',
+  };
+
+  static const topics = <HelpTopic>[
+    HelpTopic(
+      id: 'home',
+      title: '홈',
+      summary:
+          '제주 문화생활 추천 및 주요 소식 안내. 표지 아래 오늘 날씨 → 어디로 · 무엇을 · 언제 → 지도 → 분야 아홉 칸 순서예요. 조건을 고르면 지도에 맞는 곳만 핀으로 보여요.',
+      link: HelpLink(0, '홈'),
+      questions: [
+        HelpQuestion(
+          '오늘 · 이번 주말에 갈 만한 곳은요?',
+          '홈의 「언제 갈까요」에서 오늘 · 이번 주말 · 날짜 고르기를 누르면 그때 열리는 곳만 지도에 남아요. 그날 비 소식이 있으면 「실내만 보기」를 권해 드려요.',
+          HelpStatus.ready,
+        ),
+        HelpQuestion(
+          '지역별로 볼 수 있나요?',
+          '홈의 「어디로」에서 제주시 · 서귀포시를 고를 수 있어요. 지도를 확대하면 읍 · 면 · 동 경계와 이름도 보여요.',
+          HelpStatus.ready,
+        ),
+        HelpQuestion(
+          '계절별 추천이 있나요?',
+          '달을 고르면 그 달에 열리는 문화생활만 볼 수 있어요. 계절로 묶어 추천하는 기능은 아직 준비 중이에요.',
+          HelpStatus.partial,
+        ),
+        HelpQuestion(
+          '인기 · 신규 추천이 있나요?',
+          '아직 없어요. 조회수나 등록일 자료를 모으지 않아서, 지금은 곧 열리는 순서로 보여 드려요.',
+          HelpStatus.soon,
+        ),
+      ],
+    ),
+    HelpTopic(
+      id: 'culture',
+      title: '문화생활',
+      summary:
+          '문화생활 검색 및 참여 정보 안내. 위 분야 줄에서 아홉 분야 중 하나를 고르고, 큰 카드를 옆으로 넘겨 보세요. 카드를 누르면 공식 정보 · 꿀팁 · 장소 안내가 나와요.',
+      link: HelpLink(1, '문화생활'),
+      questions: [
+        HelpQuestion(
+          '이번 달 새로 등록된 문화생활은요?',
+          '아직 등록한 날짜를 모으지 않아 「새로 등록된 것」만 따로 볼 수는 없어요. 준비 중이에요.',
+          HelpStatus.soon,
+        ),
+        HelpQuestion(
+          '마감 임박한 문화생활만 볼 수 있나요?',
+          '마감 임박만 모아 보는 기능은 준비 중이에요. 지금은 카드와 상세에서 기간을 확인해 주세요.',
+          HelpStatus.soon,
+        ),
+        HelpQuestion(
+          '참여 정보가 바뀐 곳을 알 수 있나요?',
+          '바뀐 내용을 알려 주는 기능은 아직 없어요. 일정은 바뀔 수 있으니 상세의 「공식 안내 보기」로 확인해 주세요.',
+          HelpStatus.soon,
+        ),
+      ],
+    ),
+    HelpTopic(
+      id: 'special',
+      title: '특별한 제주',
+      summary:
+          '제주만의 지역 문화와 숨은 콘텐츠 소개. 오일장 · 오름 · 해수욕장 · 올레길 · 향토음식 · 신화와 박물관처럼 언제 가도 그 자리에 있는 제주를 모았어요.',
+      link: HelpLink(2, '특별한 제주'),
+      questions: [
+        HelpQuestion(
+          '이 문화생활에 얽힌 제주 이야기가 있나요?',
+          '행사마다 제주 이야기를 붙이는 기능은 준비 중이에요. 제주 신화가 궁금하면 「신화와 박물관」 칸을 둘러보세요.',
+          HelpStatus.soon,
+        ),
+        HelpQuestion(
+          '숨은 명소와 지역 문화를 보고 싶어요',
+          '특별한 제주 탭의 여섯 칸에서 볼 수 있어요. 오일장은 오늘 열리는 장을 알려 주고, 지도 핀을 누르면 이름이 보여요.',
+          HelpStatus.ready,
+        ),
+        HelpQuestion(
+          '소상공인 · 지역 작가 콘텐츠도 있나요?',
+          '아직 없어요. 지금은 제주도가 지정한 향토음식점을 「향토음식」 칸에서 볼 수 있어요.',
+          HelpStatus.soon,
+        ),
+      ],
+    ),
+    HelpTopic(
+      id: 'my',
+      title: '나만의 리스트',
+      summary: '관심 콘텐츠 저장 방법과 개인 취향 관리. 로그인 없이 이 기기(브라우저)에만 저장돼요. 다른 기기와는 리스트가 따로예요.',
+      link: HelpLink(3, '나만의 리스트'),
+      questions: [
+        HelpQuestion(
+          '가고 싶은 곳 · 다녀온 곳은 어떻게 나눠요?',
+          '카드의 하트를 누르면 「가고 싶은 곳」에 담겨요. 카드 아래에서 다녀온 날을 고르고 「다녀왔어요」를 누르면 「다녀온 곳」으로 옮겨지고, 「되돌리기」로 다시 돌릴 수 있어요.',
+          HelpStatus.ready,
+        ),
+        HelpQuestion('후기는 어떻게 써요?', '후기 작성 기능은 아직 없어요. 준비 중이에요.', HelpStatus.soon),
+        HelpQuestion(
+          '캘린더 꿀팁이 있나요?',
+          '가고 싶은 곳 카드 아래에서 「갈 날」을 고르면 캘린더에 점이 찍혀요. 제목 옆 「캘린더」를 누르면 행사 기간 띠 · 갈 날 · 다녀온 날을 한 달에 모아 보고, 날짜를 누르면 그날의 곳이 보여요.',
+          HelpStatus.ready,
+        ),
+      ],
+    ),
+    HelpTopic(
+      id: 'faq',
+      title: '자주 묻는 질문',
+      summary: '주차 · 편의시설 · 제주 교통 · 관광지 순환버스에 대해 지금 알려 드릴 수 있는 것을 모았어요.',
+      questions: [
+        HelpQuestion(
+          '주차할 곳이 있나요?',
+          '일부만 있어요. 오일장 · 오름 카드에 주차장 표시가, 해수욕장 상세에 주차 대수가 있고, 제주문예회관 · 제주돌문화공원 행사는 상세의 「장소 안내」에서 볼 수 있어요. 다른 곳은 공식 안내로 확인해 주세요.',
+          HelpStatus.partial,
+        ),
+        HelpQuestion(
+          '화장실 같은 편의시설은요?',
+          '오일장 · 오름 카드에 화장실, 해수욕장 카드에 샤워장 표시가 있어요. 다른 곳의 편의시설 정보는 아직 모으지 못했어요.',
+          HelpStatus.partial,
+        ),
+        HelpQuestion(
+          '제주에서 버스로 갈 수 있나요?',
+          '제주문예회관 · 제주돌문화공원 행사 상세에만 버스 노선 안내가 있어요. 다른 곳의 교통 안내는 준비 중이에요.',
+          HelpStatus.partial,
+        ),
+        HelpQuestion('관광지 순환버스 정보가 있나요?', '아직 순환버스 자료가 없어요. 준비 중이에요.', HelpStatus.soon),
+      ],
+    ),
+  ];
+}
