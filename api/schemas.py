@@ -1,6 +1,8 @@
 """주고받는 자료의 모양. docs/api.md 와 같아야 합니다."""
 
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import BaseModel, Field, StringConstraints
 
 
 class Spot(BaseModel):
@@ -91,6 +93,16 @@ class AiTips(BaseModel):
     tips: list[str]   # AI 가 공식 정보만 바탕으로 만든 참고용 팁 (방문 후기가 아님)
     status: str       # ok(새로 만듦) · cached(저장해 둔 것) · unavailable(키 없음 · 실패)
     model: str = ""
+
+
+class HelpQuestion(BaseModel):
+    # 앞뒤 빈칸을 빼고 1 ~ 200자. 짧은 사용법 질문이면 충분하고 AI 비용도 아낍니다
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
+class HelpAnswer(BaseModel):
+    answer: str   # AI 가 도움말 지식만 근거로 만든 답. unavailable 이면 빈 글자
+    status: str   # ok · unavailable(키 없음 · 실패)
 
 
 class FestivalList(BaseModel):

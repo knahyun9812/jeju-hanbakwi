@@ -150,6 +150,7 @@
 | GET | `/festivals` | - | 제주 문화생활(축제 · 팝업 · 전시 · 공연) 전체 (내 주제) |
 | GET | `/festivals/{id}` | - | 문화생활 상세: 공식 정보 표 · 데이터 꿀팁 · 장소 안내 (없으면 404) |
 | GET | `/festivals/{id}/ai-tips` | - | AI 꿀팁(Gemini, 공식 정보만 근거, 행사마다 한 번 만들어 저장) |
+| POST | `/help/ask` | - | 도움말 챗봇 AI 자유 질문(Gemini, 서버의 도움말 지식 파일만 근거) |
 | GET | `/local` | - | 특별한 제주 전체. `?section=market` 처럼 한 칸만 |
 | GET | `/local/{id}` | - | 특별한 제주 한 곳 (없으면 404) |
 | GET | `/weather` | - | 제주시·서귀포시 오늘부터 4일 날씨 |
@@ -242,6 +243,21 @@
 - 공식 정보(`info` · `venue`)만 Gemini 에 주고 "방문 전에 알면 좋은 팁" 최대 3개를 받습니다. **방문 후기가 아닙니다** — 화면은 "AI 참고용"으로 표시합니다.
 - `status`: `ok`(새로 만들어 저장) · `cached`(저장해 둔 것, `festival_ai_tips` 표) · `unavailable`(`GEMINI_API_KEY` 가 없거나 AI 가 실패 → `tips` 는 빈 목록).
 - AI 는 몇 초 걸려서 상세(`/festivals/{id}`)와 주소를 나눴습니다. 화면은 상세를 먼저 그리고 꿀팁을 뒤이어 채웁니다.
+
+### POST /help/ask
+
+도움말 챗봇에서 사용자가 직접 쓴 질문에 AI 가 답합니다.
+
+```json
+요청 { "question": "후기는 어디서 써요?" }
+응답 { "answer": "후기 작성 기능은 아직 준비 중이에요. ...", "status": "ok" }
+```
+
+- `question`: 앞뒤 빈칸을 뺀 1 ~ 200자. 비었거나 넘으면 `422`.
+- 근거는 서버의 `api/data/help_knowledge.md`(탭 설명 · 자주 묻는 질문 · 있는 기능 / 없는 기능) **하나뿐**입니다. 웹 `HELP_TEXT` 를 고치면 이 파일도 함께 고칩니다.
+- 없는 기능은 「준비 중이에요」, 지식에 없는 것은 「공식 안내로 확인해 주세요」로 답하게 합니다. 날짜 · 가격 · 주차 같은 사실을 지어내지 않습니다.
+- `status`: `ok` · `unavailable`(`GEMINI_API_KEY` 가 없거나 AI 가 실패 → `answer` 는 빈 글자). 화면은 `unavailable` 이면 정해 둔 목차로 안내합니다.
+- 질문과 답은 저장하지 않습니다.
 
 ### GET /local
 

@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
-from routers import festivals, local, spots, system, weather
+from routers import festivals, help, local, spots, system, weather
 
 app = FastAPI(title="제주 한 바퀴 API", version="1.1.0")
 
@@ -34,3 +34,4 @@ app.include_router(spots.router)    # /meta, /spots
 app.include_router(festivals.router)  # /festivals (내 주제: 제주 문화생활)
 app.include_router(weather.router)    # /weather (비 오는 날 실내 추천)
 app.include_router(local.router)      # /local (특별한 제주)
+app.include_router(help.router)       # /help/ask (도움말 챗봇 AI)
