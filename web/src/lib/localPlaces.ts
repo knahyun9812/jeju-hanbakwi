@@ -60,6 +60,15 @@ export function placeLine(place: LocalPlace, today: string | null): string {
 /** 칸 안의 작은 거르개 하나: 칩 이름과 맞는지 가리는 규칙 */
 export type PlaceFilter = { key: string; label: string; match: (place: LocalPlace) => boolean };
 
+/** 향토음식 메뉴 묶음. 국은 "고기국수"까지 걸리지 않게 「국」 뒤에 「수」가 오지 않는 것만 */
+const MENU_GROUPS = [
+  { label: "갈치", test: /갈치/ },
+  { label: "고등어", test: /고등어/ },
+  { label: "국", test: /국(?!수)/ },
+  { label: "물회", test: /물회/ },
+  { label: "고기", test: /고기|돼지/ },
+];
+
 /** 칸마다 거르개(맨 앞 「전체」는 화면이 붙임). 거르개가 없는 칸은 빈 목록 */
 export const SECTION_FILTERS: Record<LocalSection, PlaceFilter[]> = {
   market: [],
@@ -75,7 +84,12 @@ export const SECTION_FILTERS: Record<LocalSection, PlaceFilter[]> = {
     { key: "short", label: "짧은 길(10km 이하)", match: (p: LocalPlace) => p.course !== null && p.course.distance_km <= 10 },
     { key: "island", label: "섬 코스", match: (p: LocalPlace) => p.course?.island === true }, // 우도 · 가파도 · 추자도
   ],
-  food: [],
+  // 대표 메뉴 글이 가게마다 제각각("고등어(구이·조림)", "갈치조림")이라 낱말 묶음으로 거릅니다
+  food: MENU_GROUPS.map(({ label, test }) => ({
+    key: label,
+    label,
+    match: (p: LocalPlace) => (p.menus ?? []).some((menu) => test.test(menu)),
+  })),
   myth: [],
 };
 

@@ -118,3 +118,19 @@ describe("올레길", () => {
     expect(placeLine(noEnd, "2026-12-03")).toBe("10.2km · 3시간 · 신양항");
   });
 });
+
+describe("향토음식", () => {
+  const shop = (id: string, menus: string[]) => place({ id, section: "food", menus });
+  const list = [
+    shop("a", ["성게국", "보말국"]),
+    shop("b", ["고기국수"]),
+    shop("c", ["고등어(구이·조림)", "갈치조림"]),
+    shop("d", ["자리물회", "돔베고기"]),
+  ];
+  it("메뉴 낱말 묶음으로 거르기 (국에 국수는 안 걸림)", () => {
+    expect(SECTION_FILTERS.food.map((f) => f.label)).toEqual(["갈치", "고등어", "국", "물회", "고기"]);
+    expect(applyFilter(list, "food", "국").map((p) => p.id)).toEqual(["a"]);
+    expect(applyFilter(list, "food", "고기").map((p) => p.id)).toEqual(["b", "d"]);
+    expect(applyFilter(list, "food", "고등어").map((p) => p.id)).toEqual(["c"]);
+  });
+});
