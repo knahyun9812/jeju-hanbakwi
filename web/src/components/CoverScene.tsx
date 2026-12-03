@@ -1,7 +1,7 @@
 // 홈 화면을 하나의 세상처럼 꾸미는 바탕 그림 세 조각. 한곳에 몰아 두지 않고 화면 위 · 가운데 · 아래로 나눠 깝니다.
 //  - CoverSky(표지, 맨 위): 해 · 구름(날씨), 하늘에 터지는 축제 팡파레, 전시 팔레트 · 영화 슬레이트
 //  - CoverPerson(분야 3 × 3 옆): 책(문화공간)을 들고 걷는 사람, 주변에 떠다니는 음표(공연·음악). 사람이 분야를 고르는 자리
-//  - CoverGround(맨 아래): 바다 · 오름 · 길, 길가의 나무(자연·야외) · 팝업 가게
+//  - CoverGround(맨 아래): 바다 · 오름 · 구불구불한 올레길(파랑 · 주황 리본), 나무(자연·야외) · 팝업 가게
 // 그림은 흐리지 않고 또렷하게 두고, 바탕색(globals.css 의 body 그라데이션: 위 귤빛 → 하늘 → 아래 연초록)이 세상을 이어 줍니다.
 // 물건마다 그 분야 색(--genre-*)을 써서 지도 핀 · 3 × 3 칸과 같은 색으로 읽히게 했습니다.
 // 세 조각 모두 예전 한 장짜리 그림(340 × 230)의 좌표를 그대로 쓰고 viewBox 로 필요한 부분만 잘라 보여 줍니다.
@@ -61,7 +61,7 @@ export function CoverPerson({ className = "" }: Props) {
   );
 }
 
-/** 맨 아래 땅: 바다 · 오름 · 길과 길가의 나무 · 팝업 가게. 넓은 화면에서도 길이 양끝까지 이어지게 밖으로 길게 그립니다. */
+/** 맨 아래 땅: 바다 · 오름 · 올레길과 나무 · 팝업 가게. 넓은 화면에서도 땅 · 길이 양끝까지 이어지게 밖으로 길게 그립니다. */
 export function CoverGround({ className = "" }: Props) {
   return (
     <svg
@@ -75,15 +75,34 @@ export function CoverGround({ className = "" }: Props) {
         <rect x="-1000" y="134" width="2400" height="26" fill="var(--color-map-sea)" />
         <ellipse cx="75" cy="160" rx="115" ry="90" fill="var(--color-map-land)" />
         <ellipse cx="195" cy="160" rx="75" ry="58" fill="var(--color-map-land-high)" />
-        <rect x="-1000" y="160" width="2400" height="70" fill="var(--color-line)" />
-        <line x1="-1000" y1="196" x2="1400" y2="196" stroke="var(--color-surface)" strokeWidth="3" strokeDasharray="18 16" />
+        <rect x="-1000" y="160" width="2400" height="70" fill="var(--color-map-land)" />
+        {/* 올레길: 반듯한 도로 대신 구불구불한 흙길 */}
+        <path
+          d="M -1000 214 L -40 214 C 30 214 60 186 130 190 S 230 218 300 200 S 360 186 380 186 L 1400 186"
+          fill="none"
+          stroke="var(--color-olle-path)"
+          strokeWidth="12"
+          strokeLinecap="round"
+        />
+        {/* 올레길 표시: 길가 기둥에 묶은 파랑 · 주황 리본 */}
+        {[
+          [96, 186],
+          [316, 180],
+        ].map(([x, y]) => (
+          <g key={x}>
+            <line x1={x} y1={y} x2={x} y2={y - 18} stroke="var(--color-ink)" strokeWidth="1.5" />
+            <rect x={x} y={y - 18} width="9" height="3" fill="var(--color-olle-blue)" />
+            <rect x={x} y={y - 14} width="9" height="3" fill="var(--color-primary)" />
+          </g>
+        ))}
       </g>
       <g>
         {/* 팝업 가게는 다른 물건처럼 아이콘 하나로 */}
-        <Store x={262} y={124} size={36} color="var(--genre-popup)" />
+        {/* 바다 위로 보이지 않게 오름 앞(땅 위)에 둡니다 */}
+        <Store x={222} y={124} size={36} color="var(--genre-popup)" />
         <TreeDeciduous x={8} y={124} size={38} color="var(--genre-nature)" />
         <Trees x={52} y={134} size={30} color="var(--genre-nature)" />
-        <TreeDeciduous x={200} y={134} size={30} color="var(--genre-nature)" />
+        <TreeDeciduous x={174} y={134} size={30} color="var(--genre-nature)" />
       </g>
     </svg>
   );
