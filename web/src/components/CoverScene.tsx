@@ -98,8 +98,8 @@ export function CoverGround({ className = "" }: Props) {
       </g>
       <g>
         {/* 팝업 가게는 다른 물건처럼 아이콘 하나로 */}
-        {/* 바다 위로 보이지 않게 오름 앞(땅 위)에 둡니다 */}
-        <Store x={222} y={124} size={36} color="var(--genre-popup)" />
+        {/* 바다 위로 보이지 않게, 올레길 바로 옆 길가에 둡니다 */}
+        <Store x={222} y={158} size={36} color="var(--genre-popup)" />
         <TreeDeciduous x={8} y={124} size={38} color="var(--genre-nature)" />
         <Trees x={52} y={134} size={30} color="var(--genre-nature)" />
         <TreeDeciduous x={174} y={134} size={30} color="var(--genre-nature)" />
