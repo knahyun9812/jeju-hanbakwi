@@ -96,6 +96,7 @@ function SpecialView({ section }: { section: LocalSection }) {
             {section === "market" && <p className="text-xs text-muted">{SPECIAL_TEXT.marketNote}</p>}
             {section === "oreum" && <p className="text-xs text-muted">{SPECIAL_TEXT.oreumNote}</p>}
             {section === "beach" && <p className="text-xs text-muted">{SPECIAL_TEXT.beachNote}</p>}
+            {section === "olle" && <p className="text-xs text-muted">{SPECIAL_TEXT.olleNote}</p>}
           </>
         )}
       </section>

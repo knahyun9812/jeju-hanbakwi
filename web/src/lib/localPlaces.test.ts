@@ -103,3 +103,18 @@ describe("해수욕장", () => {
     expect(isBeachSeason(null)).toBe(false);
   });
 });
+
+describe("올레길", () => {
+  const course = (id: string, distance_km: number, island: boolean) =>
+    place({ id, section: "olle", course: { number: id, distance_km, hours: "3시간", start: "가", end: "나", island } });
+  const list = [course("1", 15.1, false), course("10-1", 4.3, true), course("9", 7.5, false), course("18-1", 18.2, true)];
+  it("짧은 길(10km 이하) · 섬 코스", () => {
+    expect(applyFilter(list, "olle", "short").map((p) => p.id)).toEqual(["10-1", "9"]);
+    expect(applyFilter(list, "olle", "island").map((p) => p.id)).toEqual(["10-1", "18-1"]);
+  });
+  it("카드 한 줄: 거리 · 시간 · 시점 → 종점", () => {
+    expect(placeLine(list[0], "2026-12-03")).toBe("15.1km · 3시간 · 가 → 나");
+    const noEnd = place({ section: "olle", course: { number: "18-2", distance_km: 10.2, hours: "3시간", start: "신양항", end: "", island: true } });
+    expect(placeLine(noEnd, "2026-12-03")).toBe("10.2km · 3시간 · 신양항");
+  });
+});

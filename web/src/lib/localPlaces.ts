@@ -42,12 +42,17 @@ export function sortMarkets(places: LocalPlace[], today: string | null): LocalPl
   return [...places].sort((a, b) => key(a).localeCompare(key(b)) || a.name.localeCompare(b.name, "ko"));
 }
 
-/** 카드 · 말풍선의 한 줄. 오일장은 "장날 2 · 7일 · 오늘 열려요", 나머지는 소개 한 줄 */
+/** 카드 · 말풍선의 한 줄. 오일장은 "장날 2 · 7일 · 오늘 열려요", 올레길은 "15.1km · 4~5시간 · 시점 → 종점", 나머지는 소개 한 줄 */
 export function placeLine(place: LocalPlace, today: string | null): string {
   if (place.market_days) {
     const days = `장날 ${marketDaysText(place.market_days)}`;
     const next = today ? marketDayLabel(placeNextMarketDay(place, today), today) : "";
     return next ? `${days} · ${next}` : days;
+  }
+  if (place.course) {
+    const { distance_km, hours, start, end } = place.course;
+    // 원본에 도착지가 빈 코스(18-2)가 있어 그때는 출발지만
+    return `${distance_km}km · ${hours} · ${end ? `${start} → ${end}` : start}`;
   }
   return place.summary;
 }
@@ -66,7 +71,10 @@ export const SECTION_FILTERS: Record<LocalSection, PlaceFilter[]> = {
   })),
   // 붐빔 정도는 서버가 지난해 이용객 수로 나눈 것(5만 명 미만 = 한적해요)
   beach: [{ key: "quiet", label: "한적한 곳", match: (p: LocalPlace) => p.beach?.crowd === "한적해요" }],
-  olle: [],
+  olle: [
+    { key: "short", label: "짧은 길(10km 이하)", match: (p: LocalPlace) => p.course !== null && p.course.distance_km <= 10 },
+    { key: "island", label: "섬 코스", match: (p: LocalPlace) => p.course?.island === true }, // 우도 · 가파도 · 추자도
+  ],
   food: [],
   myth: [],
 };
