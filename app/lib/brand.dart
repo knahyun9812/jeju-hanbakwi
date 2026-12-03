@@ -80,6 +80,16 @@ class MyListText {
   static const remove = '나만의 리스트에서 빼기';
   static const saved = '담았어요';
   static String gone(int n) => '끝나서 목록에서 빠진 $n곳은 보이지 않아요.';
+  // 가고 싶은 곳(하트) · 다녀온 곳(날짜와 함께 기록)을 나눠 봅니다(웹 brand.ts 와 같음).
+  static const wishTab = '가고 싶은 곳';
+  static const visitedTab = '다녀온 곳';
+  static const visitDate = '다녀온 날';
+  static const visit = '다녀왔어요';
+  static String visitedOn(String day) => '$day에 다녀왔어요';
+  static const undo = '되돌리기';
+  static const visitedEmpty = "아직 다녀온 곳이 없어요. 가고 싶은 곳에서 날짜를 고르고 '다녀왔어요'를 눌러 보세요.";
+  static const visitedMapHeading = '다녀온 곳 지도';
+  static const visitedMapHint = '다녀왔어요를 누른 곳만 핀으로 보여요.';
 }
 
 /// 제주 문화생활(전시 · 팝업 · 축제 · 공연) 화면 문구

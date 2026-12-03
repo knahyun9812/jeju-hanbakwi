@@ -75,7 +75,7 @@ void main() {
     expect(storage.saved, ['m-jj']);
 
     await openTab(tester, NavText.myList);
-    expect(find.text('${MyListText.count} 1곳'), findsOneWidget);
+    expect(find.text('${MyListText.wishTab} 1곳'), findsOneWidget);
     expect(find.text(MyListText.mapHeading), findsOneWidget);
     expect(find.text('${SpecialText.localHeading} 1곳'), findsOneWidget);
     expect(find.widgetWithText(LocalPlaceCard, '제주시민속오일시장'), findsOneWidget);

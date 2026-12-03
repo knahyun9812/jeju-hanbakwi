@@ -12,11 +12,18 @@ import 'package:jeju_hanbakwi/widgets/cover_scene.dart';
 import 'package:jeju_hanbakwi/widgets/genre_grid.dart';
 import 'package:jeju_hanbakwi/widgets/genre_tabs.dart';
 
+import 'package:jeju_hanbakwi/logic/visited.dart';
+
 import '../support.dart';
 
 /// 앱을 띄웁니다(첫 탭은 홈). 화면을 휴대폰보다 길게 잡아 아래쪽까지 한 번에 보이게 합니다.
 /// 즐겨찾기는 휴대폰 대신 메모리에 둡니다.
-Future<void> openHome(WidgetTester tester, FakeApi api, {MemoryFavoritesStorage? favorites}) async {
+Future<void> openHome(
+  WidgetTester tester,
+  FakeApi api, {
+  MemoryFavoritesStorage? favorites,
+  MemoryVisitedStorage? visited,
+}) async {
   tester.view.physicalSize = const Size(420, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -24,7 +31,12 @@ Future<void> openHome(WidgetTester tester, FakeApi api, {MemoryFavoritesStorage?
   tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.pumpWidget(
-    JejuApp(api: api, clock: () => '2026-12-02', favoritesStorage: favorites ?? MemoryFavoritesStorage()),
+    JejuApp(
+      api: api,
+      clock: () => '2026-12-02',
+      favoritesStorage: favorites ?? MemoryFavoritesStorage(),
+      visitedStorage: visited ?? MemoryVisitedStorage(),
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -185,14 +197,11 @@ void main() {
 
     await openTab(tester, NavText.myList);
     expect(find.byType(MyListScreen), findsOneWidget);
-    expect(find.text('${MyListText.count} 1곳'), findsOneWidget);
+    expect(find.text('${MyListText.wishTab} 1곳'), findsOneWidget);
     expect(find.text('겨울 전시'), findsOneWidget);
     // 담은 곳 지도가 생기고, 카드 목록보다 위에 있음
     expect(find.text(MyListText.mapHeading), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text(MyListText.mapHeading)).dy,
-      lessThan(tester.getTopLeft(find.text('겨울 전시')).dy),
-    );
+    expect(tester.getTopLeft(find.text(MyListText.mapHeading)).dy, lessThan(tester.getTopLeft(find.text('겨울 전시')).dy));
 
     await tester.tap(find.byTooltip(MyListText.remove)); // 한 번 더 누르면 뺌
     await tester.pumpAndSettle();
@@ -202,8 +211,40 @@ void main() {
   testWidgets('나만의 리스트: 끝나서 서버에서 빠진 것은 몇 곳인지만 알려 준다', (tester) async {
     await openHome(tester, FakeApi(festivals: [show]), favorites: MemoryFavoritesStorage(['gone', 'show']));
     await openTab(tester, NavText.myList);
-    expect(find.text('${MyListText.count} 1곳'), findsOneWidget);
+    expect(find.text('${MyListText.wishTab} 1곳'), findsOneWidget);
     expect(find.text(MyListText.gone(1)), findsOneWidget);
+  });
+
+  testWidgets('나만의 리스트: 다녀왔어요를 누르면 다녀온 곳으로 옮겨지고, 되돌리면 돌아온다', (tester) async {
+    final visited = MemoryVisitedStorage();
+    await openHome(
+      tester,
+      FakeApi(festivals: [show, canola]),
+      favorites: MemoryFavoritesStorage(['show', 'canola']),
+      visited: visited,
+    );
+    await openTab(tester, NavText.myList);
+    expect(find.text('${MyListText.wishTab} 2'), findsOneWidget);
+    expect(find.text('${MyListText.visitedTab} 0'), findsOneWidget);
+
+    // 날짜를 고르지 않으면 오늘(2026-12-02)로 기록
+    await tester.tap(find.bySemanticsLabel('겨울 전시 ${MyListText.visit}'));
+    await tester.pumpAndSettle();
+    expect(visited.saved, [const Visit('show', '2026-12-02')]);
+    expect(find.text('${MyListText.wishTab} 1'), findsOneWidget);
+    expect(find.text('겨울 전시'), findsNothing); // 가고 싶은 곳에서는 빠짐
+
+    await tester.tap(find.text('${MyListText.visitedTab} 1'));
+    await tester.pumpAndSettle();
+    expect(find.text(MyListText.visitedMapHeading), findsOneWidget);
+    expect(find.text('겨울 전시'), findsOneWidget);
+    expect(find.text(MyListText.visitedOn('12.2(수)')), findsOneWidget);
+
+    await tester.tap(find.text(MyListText.undo));
+    await tester.pumpAndSettle();
+    expect(visited.saved, isEmpty);
+    expect(find.text(MyListText.visitedEmpty), findsOneWidget);
+    expect(find.text('${MyListText.wishTab} 2'), findsOneWidget);
   });
 
   testWidgets('서버가 꺼져 있으면 오류 안내, 다시 시도하면 지도와 분야 개수', (tester) async {

@@ -1,6 +1,8 @@
 // 테스트가 함께 쓰는 가짜 자료와 가짜 서버.
 import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/controllers/favorites_controller.dart';
+import 'package:jeju_hanbakwi/controllers/visited_controller.dart';
+import 'package:jeju_hanbakwi/logic/visited.dart';
 import 'package:jeju_hanbakwi/models/festival.dart';
 import 'package:jeju_hanbakwi/models/local_place.dart';
 import 'package:jeju_hanbakwi/models/weather.dart';
@@ -253,4 +255,16 @@ class MemoryFavoritesStorage implements FavoritesStorage {
 
   @override
   Future<void> save(List<String> ids) async => saved = [...ids];
+}
+
+/// 테스트용 다녀온 곳 저장소(휴대폰 대신 메모리)
+class MemoryVisitedStorage implements VisitedStorage {
+  MemoryVisitedStorage([List<Visit> initial = const []]) : saved = [...initial];
+  List<Visit> saved;
+
+  @override
+  Future<List<Visit>> load() async => saved;
+
+  @override
+  Future<void> save(List<Visit> visits) async => saved = [...visits];
 }

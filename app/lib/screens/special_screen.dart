@@ -183,10 +183,13 @@ class _SpecialScreenState extends State<SpecialScreen> {
 
 /// 카드 목록: 폭에 맞춰 1 · 2 · 3줄(나만의 리스트도 씀)
 class LocalCardGrid extends StatelessWidget {
-  const LocalCardGrid({super.key, required this.places, required this.today, this.onOpen});
+  const LocalCardGrid({super.key, required this.places, required this.today, this.onOpen, this.below});
   final List<LocalPlace> places;
   final String today;
   final ValueChanged<String>? onOpen;
+
+  /// 카드 아래에 붙일 것(나만의 리스트의 다녀왔어요 줄). 없으면 카드만
+  final Widget Function(LocalPlace place)? below;
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +205,13 @@ class LocalCardGrid extends StatelessWidget {
             for (final p in places)
               SizedBox(
                 width: width,
-                child: LocalPlaceCard(place: p, today: today, onOpen: onOpen == null ? null : () => onOpen!(p.id)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    LocalPlaceCard(place: p, today: today, onOpen: onOpen == null ? null : () => onOpen!(p.id)),
+                    if (below != null) ...[const SizedBox(height: 8), below!(p)],
+                  ],
+                ),
               ),
           ],
         );

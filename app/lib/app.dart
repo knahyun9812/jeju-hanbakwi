@@ -5,18 +5,20 @@ import 'app_scope.dart';
 import 'brand.dart';
 import 'controllers/culture_store.dart';
 import 'controllers/favorites_controller.dart';
+import 'controllers/visited_controller.dart';
 import 'controllers/local_store.dart';
 import 'screens/home_shell.dart';
 import 'theme.dart';
 
 /// 앱의 뿌리. api · 오늘 날짜 · 즐겨찾기 저장소를 밖에서 받으므로 테스트에서 가짜를 넣을 수 있습니다.
 class JejuApp extends StatefulWidget {
-  const JejuApp({super.key, required this.api, this.clock, this.favoritesStorage});
+  const JejuApp({super.key, required this.api, this.clock, this.favoritesStorage, this.visitedStorage});
   final ApiClient api;
   final String Function()? clock;
 
   /// 없으면 이 휴대폰(shared_preferences)에 저장합니다.
   final FavoritesStorage? favoritesStorage;
+  final VisitedStorage? visitedStorage;
 
   @override
   State<JejuApp> createState() => _JejuAppState();
@@ -29,12 +31,15 @@ class _JejuAppState extends State<JejuApp> {
   late final FavoritesController _favorites = FavoritesController(
     storage: widget.favoritesStorage ?? PhoneFavoritesStorage(),
   )..load();
+  late final VisitedController _visited = VisitedController(storage: widget.visitedStorage ?? PhoneVisitedStorage())
+    ..load();
 
   @override
   void dispose() {
     _store.dispose();
     _local.dispose();
     _favorites.dispose();
+    _visited.dispose();
     _shell.dispose();
     super.dispose();
   }
@@ -46,6 +51,7 @@ class _JejuAppState extends State<JejuApp> {
       store: _store,
       shell: _shell,
       favorites: _favorites,
+      visited: _visited,
       local: _local,
       child: MaterialApp(
         title: Brand.name,
