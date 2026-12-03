@@ -2,17 +2,25 @@
 import type { LoadStatus } from "@/hooks/useFestivals";
 import { FESTIVAL_TEXT } from "@/lib/brand";
 
-export function LoadState({ status, onRetry }: { status: Exclude<LoadStatus, "ready">; onRetry: () => void }) {
+type Props = {
+  status: Exclude<LoadStatus, "ready">;
+  onRetry: () => void;
+  /** 문구를 바꿀 때(특별한 제주). 없으면 문화생활 문구 */
+  loadingText?: string;
+  errorText?: string;
+};
+
+export function LoadState({ status, onRetry, loadingText = FESTIVAL_TEXT.loading, errorText = FESTIVAL_TEXT.loadError }: Props) {
   if (status === "loading") {
     return (
       <p role="status" className="rounded-card border border-line bg-surface p-8 text-center text-sm text-muted">
-        {FESTIVAL_TEXT.loading}
+        {loadingText}
       </p>
     );
   }
   return (
     <div role="alert" className="space-y-3 rounded-card border border-dashed border-line bg-surface p-8 text-center">
-      <p className="font-semibold">{FESTIVAL_TEXT.loadError}</p>
+      <p className="font-semibold">{errorText}</p>
       <p className="text-sm text-muted">{FESTIVAL_TEXT.loadErrorHint}</p>
       <button
         type="button"

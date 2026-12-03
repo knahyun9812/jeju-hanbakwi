@@ -78,7 +78,11 @@ export type FestivalIcon =
   | "theater"
   | "trophy"
   | "book"
-  | "library";
+  | "library"
+  // 특별한 제주(LocalPlace): 오름 · 올레길 · 향토음식. 오일장(store) · 해수욕장(waves) · 박물관(landmark)은 위 것을 함께 씀
+  | "mountain"
+  | "footprints"
+  | "soup";
 
 /**
  * 카드 사진. 축제 · 팝업은 CC0 · 퍼블릭 도메인 사진(Wikimedia Commons),

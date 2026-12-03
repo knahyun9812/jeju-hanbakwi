@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import type { LocalPlace } from "./api";
+import { countBySection, isOpenToday, localPins, parseSection, placeLine, sortMarkets } from "./localPlaces";
+
+/** 시험용 한 곳. 필요한 칸만 바꿔 씁니다. */
+function place(over: Partial<LocalPlace>): LocalPlace {
+  return {
+    id: "x",
+    section: "market",
+    icon: "store",
+    name: "이름",
+    region: "제주시",
+    address: "주소",
+    lat: 33.5,
+    lng: 126.5,
+    summary: "소개",
+    tags: [],
+    info: [],
+    homepage: null,
+    source: "공공데이터",
+    market_days: null,
+    next_market_day: null,
+    course: null,
+    oreum: null,
+    beach: null,
+    menus: null,
+    ...over,
+  };
+}
+
+const jungmun = place({ id: "m-jm", name: "중문오일시장", market_days: [3, 8], next_market_day: "2026-12-03" });
+const jeju = place({ id: "m-jj", name: "제주시민속오일시장", market_days: [2, 7], next_market_day: "2026-12-07" });
+const gosung = place({ id: "m-gs", name: "고성오일시장", market_days: [4, 9], next_market_day: "2026-12-04" });
+
+describe("칸 고르기", () => {
+  it("?section= 읽기, 모르면 오일장", () => {
+    expect(parseSection("oreum")).toBe("oreum");
+    expect(parseSection("zzz")).toBe("market");
+    expect(parseSection(null)).toBe("market");
+  });
+  it("칸마다 개수", () => {
+    const counts = countBySection([jungmun, jeju, place({ section: "oreum" })]);
+    expect(counts.market).toBe(2);
+    expect(counts.oreum).toBe(1);
+    expect(counts.myth).toBe(0);
+  });
+});
+
+describe("오일장", () => {
+  it("오늘 서는 장 · 다음 장날 순 줄 세우기", () => {
+    expect(isOpenToday(jungmun, "2026-12-03")).toBe(true);
+    expect(isOpenToday(jeju, "2026-12-03")).toBe(false);
+    expect(isOpenToday(jungmun, null)).toBe(false);
+    expect(sortMarkets([jeju, gosung, jungmun], "2026-12-03").map((p) => p.id)).toEqual(["m-jm", "m-gs", "m-jj"]);
+  });
+  it("서버의 다음 장날이 낡아도 오늘로 다시 셈 (자정을 넘긴 화면)", () => {
+    // 서버는 12-03 이라고 했지만 오늘이 12-04 면 다음 장은 12-08
+    expect(placeLine(jungmun, "2026-12-04")).toBe("장날 3 · 8일 · 다음 장 12월 8일");
+    expect(placeLine(jungmun, "2026-12-03")).toBe("장날 3 · 8일 · 오늘 열려요");
+    expect(placeLine(jungmun, null)).toBe("장날 3 · 8일");
+  });
+  it("지도 핀: 칸 색, 오늘 서는 장은 크게 · 맨 위", () => {
+    const pins = localPins([jungmun, jeju], "2026-12-03");
+    expect(pins.map((p) => [p.id, p.big])).toEqual([
+      ["m-jj", false],
+      ["m-jm", true],
+    ]);
+    expect(pins[0].color).toBe("var(--local-market)");
+  });
+  it("오일장이 아니면 한 줄은 소개", () => {
+    expect(placeLine(place({ section: "oreum", summary: "작은 오름" }), "2026-12-03")).toBe("작은 오름");
+  });
+});

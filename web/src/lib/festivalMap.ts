@@ -37,6 +37,10 @@ export type FestivalPin = {
   genre: FestivalGenre;
   status: PinStatus;
   links: PinLink[];
+  /** 특별한 제주 핀: 분야 대신 칸 색(globals.css 의 --local-*)으로 칠합니다 */
+  color?: string;
+  /** 크게 그릴 핀(오늘 열리는 오일장). 축제 핀은 status 가 "now" 면 큼 */
+  big?: boolean;
 };
 
 /** 제주도 전체가 한 화면에 들어오는 범위(남서쪽 · 북동쪽). 가파도 · 성산까지 들어옵니다. */

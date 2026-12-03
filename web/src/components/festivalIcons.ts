@@ -4,10 +4,13 @@ import {
   BookOpen,
   Citrus,
   Library,
+  Mountain,
+  Soup,
   Drama,
   Fish,
   Flower,
   Flower2,
+  Footprints,
   Landmark,
   Music,
   Palette,
@@ -40,4 +43,7 @@ export const FESTIVAL_ICONS: Record<FestivalIcon, LucideIcon> = {
   trophy: Trophy, // 스포츠 대회
   book: BookOpen, // 서점 · 책방
   library: Library, // 도서관 · 복합문화공간
+  mountain: Mountain, // 오름
+  footprints: Footprints, // 올레길
+  soup: Soup, // 향토음식
 };

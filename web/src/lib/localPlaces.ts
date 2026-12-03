@@ -1,0 +1,81 @@
+// 특별한 제주(오일장 · 오름 · 해수욕장 · 올레길 · 향토음식 · 신화와 박물관) 화면 계산.
+// 지도 · 카드 그리기와 떼어 두어 화면 없이 테스트합니다. 날짜는 "2026-12-03" 글자(제주 날짜), 모르면 null.
+import { LOCAL_SECTIONS, type LocalPlace, type LocalSection } from "./api";
+import type { FestivalPin } from "./festivalMap";
+import { marketDayLabel, marketDaysText, nextMarketDay } from "./marketDay";
+
+/** 칸 색(globals.css 의 --local-*) */
+export function sectionColor(section: LocalSection): string {
+  return `var(--local-${section})`;
+}
+
+/** 주소의 ?section= 값 → 칸. 모르는 값이면 맨 앞 칸(오일장) */
+export function parseSection(value: string | null | undefined): LocalSection {
+  return LOCAL_SECTIONS.find((s) => s === value) ?? "market";
+}
+
+export function sectionHref(section: LocalSection): string {
+  return `/special?section=${section}`;
+}
+
+/** 칸마다 몇 곳인지(칩 옆 숫자) */
+export function countBySection(places: LocalPlace[]): Record<LocalSection, number> {
+  const counts = Object.fromEntries(LOCAL_SECTIONS.map((s) => [s, 0])) as Record<LocalSection, number>;
+  for (const p of places) counts[p.section] += 1;
+  return counts;
+}
+
+/** 다음 장날: 오늘을 알면 오늘로 다시 세고(자정을 넘겨 낡지 않게), 모르면 서버 값 */
+export function placeNextMarketDay(place: LocalPlace, today: string | null): string | null {
+  if (!place.market_days) return null;
+  return today ? nextMarketDay(today, place.market_days) : place.next_market_day;
+}
+
+/** 오늘 서는 장인지 */
+export function isOpenToday(place: LocalPlace, today: string | null): boolean {
+  return today !== null && placeNextMarketDay(place, today) === today;
+}
+
+/** 오일장 줄 세우기: 다음 장날이 가까운 순(오늘 서는 장이 맨 위), 같으면 이름 순 */
+export function sortMarkets(places: LocalPlace[], today: string | null): LocalPlace[] {
+  const key = (p: LocalPlace) => placeNextMarketDay(p, today) ?? "9999";
+  return [...places].sort((a, b) => key(a).localeCompare(key(b)) || a.name.localeCompare(b.name, "ko"));
+}
+
+/** 카드 · 말풍선의 한 줄. 오일장은 "장날 2 · 7일 · 오늘 열려요", 나머지는 소개 한 줄 */
+export function placeLine(place: LocalPlace, today: string | null): string {
+  if (place.market_days) {
+    const days = `장날 ${marketDaysText(place.market_days)}`;
+    const next = today ? marketDayLabel(placeNextMarketDay(place, today), today) : "";
+    return next ? `${days} · ${next}` : days;
+  }
+  return place.summary;
+}
+
+/** 상세 화면 주소 */
+export function localDetailHref(id: string): string {
+  return `/special/${encodeURIComponent(id)}`;
+}
+
+/** 지도 핀. 색은 칸 색, 오늘 서는 장은 크게(맨 위에 그려지게 뒤로 보냄) */
+export function localPins(places: LocalPlace[], today: string | null): FestivalPin[] {
+  const pins = places.map(
+    (p): FestivalPin => ({
+      id: p.id,
+      name: p.name,
+      place: p.address || p.region,
+      lat: p.lat,
+      lng: p.lng,
+      period: placeLine(p, today),
+      label: null,
+      shape: "round",
+      icon: p.icon,
+      genre: "nature", // 색은 아래 color 가 정함(분야 없음)
+      status: "always",
+      links: [],
+      color: sectionColor(p.section),
+      big: isOpenToday(p, today),
+    }),
+  );
+  return pins.sort((a, b) => Number(a.big) - Number(b.big));
+}
