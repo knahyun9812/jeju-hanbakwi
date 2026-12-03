@@ -1,17 +1,19 @@
 // "제주 문화생활 지도"(첫 화면)에 쓰는 계산. 지도 그리기(flutter_map)와 떼어 두어 화면 없이 테스트합니다.
 // 웹 web/src/lib/festivalMap.ts 와 같은 규칙입니다.
 import '../models/festival.dart';
+import '../models/local_place.dart';
 import 'festivals.dart';
 
 /// 핀 색을 정하는 시기: 이번 달 · 다음 달 · 그 뒤, 그리고 늘 열린 문화공간(서점 · 도서관 …)
 enum PinStatus { now, soon, later, always }
 
-/// 핀 말풍선의 이동 버튼: 상세(festivalId) 또는 분야 목록(genre) 중 하나
+/// 핀 말풍선의 이동 버튼: 상세(festivalId) · 분야 목록(genre) · 특별한 제주 상세(localId) 중 하나
 class PinLink {
   final String label;
   final String? festivalId;
   final FestivalGenre? genre;
-  const PinLink(this.label, {this.festivalId, this.genre});
+  final String? localId;
+  const PinLink(this.label, {this.festivalId, this.genre, this.localId});
 }
 
 class FestivalPin {
@@ -28,6 +30,12 @@ class FestivalPin {
   final PinStatus status;
   final List<PinLink> links;
 
+  /// 특별한 제주 핀이면 그 칸(색을 분야 대신 칸 색으로). 문화생활 핀은 null
+  final LocalSection? section;
+
+  /// 크게 그릴지(오늘 서는 오일장). 문화생활 핀은 시기(이번 달)로 크기를 정합니다.
+  final bool big;
+
   const FestivalPin({
     required this.id,
     required this.name,
@@ -41,6 +49,8 @@ class FestivalPin {
     required this.genre,
     required this.status,
     required this.links,
+    this.section,
+    this.big = false,
   });
 }
 

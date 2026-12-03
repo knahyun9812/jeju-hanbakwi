@@ -22,6 +22,10 @@ const _festivalIcons = <String, IconData>{
   'library': Icons.local_library, // 도서관 · 복합문화공간
   'theater': Icons.local_activity, // 공연(입장권)
   'trophy': Icons.emoji_events, // 스포츠 대회
+  // 특별한 제주(store · waves · landmark 는 위와 같은 그림을 씀)
+  'mountain': Icons.landscape, // 오름
+  'footprints': Icons.directions_walk, // 올레길
+  'soup': Icons.ramen_dining, // 향토음식
 };
 
 /// 모르는 이름이면 별 모양으로 그립니다(서버가 새 그림 이름을 더해도 앱이 죽지 않게).

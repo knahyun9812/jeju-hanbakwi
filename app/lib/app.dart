@@ -5,6 +5,7 @@ import 'app_scope.dart';
 import 'brand.dart';
 import 'controllers/culture_store.dart';
 import 'controllers/favorites_controller.dart';
+import 'controllers/local_store.dart';
 import 'screens/home_shell.dart';
 import 'theme.dart';
 
@@ -24,6 +25,7 @@ class JejuApp extends StatefulWidget {
 class _JejuAppState extends State<JejuApp> {
   late final ShellController _shell = ShellController();
   late final CultureStore _store = CultureStore(api: widget.api, clock: widget.clock)..load();
+  late final LocalStore _local = LocalStore(api: widget.api, clock: widget.clock)..load();
   late final FavoritesController _favorites = FavoritesController(
     storage: widget.favoritesStorage ?? PhoneFavoritesStorage(),
   )..load();
@@ -31,6 +33,7 @@ class _JejuAppState extends State<JejuApp> {
   @override
   void dispose() {
     _store.dispose();
+    _local.dispose();
     _favorites.dispose();
     _shell.dispose();
     super.dispose();
@@ -43,6 +46,7 @@ class _JejuAppState extends State<JejuApp> {
       store: _store,
       shell: _shell,
       favorites: _favorites,
+      local: _local,
       child: MaterialApp(
         title: Brand.name,
         debugShowCheckedModeBanner: false,

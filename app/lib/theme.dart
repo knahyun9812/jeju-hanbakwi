@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'models/festival.dart';
+import 'models/local_place.dart';
 
 /// 디자인 토큰(docs/design.md). 이 값 몇 개만 바꾸면 브랜드 색이 통째로 바뀝니다.
 class AppColors {
@@ -48,6 +49,16 @@ class AppColors {
     FestivalGenre.nature => const Color(0xFF16A34A), // 초록
     FestivalGenre.heritage => const Color(0xFF4B5563), // 회색
     FestivalGenre.popup => const Color(0xFF0891B2), // 청록
+  };
+
+  /// 특별한 제주 여섯 칸의 색: 칩 · 지도 핀 · 카드 아이콘 · 상세 띠(웹 globals.css 의 --local-* 와 같은 값)
+  static Color local(LocalSection s) => switch (s) {
+    LocalSection.market => const Color(0xFFF26B1D), // 오일장: 감귤
+    LocalSection.oreum => const Color(0xFF16A34A), // 오름: 초록
+    LocalSection.beach => const Color(0xFF0891B2), // 해수욕장: 청록
+    LocalSection.olle => const Color(0xFF1D8FD8), // 올레길: 올레 리본 파랑
+    LocalSection.food => const Color(0xFFDC2626), // 향토음식: 빨강
+    LocalSection.myth => const Color(0xFF6D28D9), // 신화와 박물관: 짙은 보라
   };
 }
 

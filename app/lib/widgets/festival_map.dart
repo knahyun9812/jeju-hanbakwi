@@ -166,7 +166,7 @@ class PinMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = pin.status == PinStatus.now ? 38.0 : 30.0; // 이번 달에 열리는 곳은 크게
+    final size = pin.status == PinStatus.now || pin.big ? 38.0 : 30.0; // 이번 달에 열리는 곳 · 오늘 서는 장은 크게
     // 두 달 뒤부터 열리는 곳은 흐리게(웹 .map-pin--faded)
     return Tooltip(
       message: pin.name,
@@ -176,7 +176,8 @@ class PinMark extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: AppColors.genre(pin.genre),
+            // 특별한 제주 핀은 칸 색, 문화생활 핀은 분야 색
+            color: pin.section != null ? AppColors.local(pin.section!) : AppColors.genre(pin.genre),
             shape: pin.square ? BoxShape.rectangle : BoxShape.circle,
             borderRadius: pin.square ? BorderRadius.circular(8) : null,
             border: Border.all(color: Colors.white, width: 2),

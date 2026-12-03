@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'api/api_client.dart';
 import 'controllers/culture_store.dart';
 import 'controllers/favorites_controller.dart';
+import 'controllers/local_store.dart';
 import 'models/festival.dart';
+import 'models/local_place.dart';
 
 /// 탭 이동을 맡는 작은 컨트롤러: 홈 · 문화생활 · 특별한 제주 · 나만의 리스트(웹의 머리줄 메뉴 /, /culture, /special, /my).
 /// 홈 3 × 3 아래 버튼 · 지도 핀 · 상세의 「← 공연·음악 카드」가 [goCulture] 로 문화생활 탭을 그 분야로 엽니다.
@@ -29,6 +31,16 @@ class ShellController extends ChangeNotifier {
     tab = cultureTab;
     notifyListeners();
   }
+
+  /// 특별한 제주 탭에서 보여 줄 칸(웹의 /special?section=…). 처음엔 날마다 달라지는 오일장.
+  LocalSection specialSection = LocalSection.market;
+
+  /// 특별한 제주 탭을 그 칸으로 엽니다(상세의 「← 오일장」 · 칩).
+  void goSpecial([LocalSection? section]) {
+    if (section != null) specialSection = section;
+    tab = specialTab;
+    notifyListeners();
+  }
 }
 
 /// 화면 어디서든 api · 문화생활 자료 · 즐겨찾기 · 탭 컨트롤러를 꺼내 쓰게 해 주는 통로.
@@ -40,6 +52,7 @@ class AppScope extends InheritedWidget {
     required this.store,
     required this.shell,
     required this.favorites,
+    required this.local,
     required super.child,
   });
 
@@ -47,6 +60,9 @@ class AppScope extends InheritedWidget {
   final CultureStore store;
   final ShellController shell;
   final FavoritesController favorites;
+
+  /// 특별한 제주 자료(특별한 제주 탭 · 나만의 리스트가 함께 씀)
+  final LocalStore local;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
