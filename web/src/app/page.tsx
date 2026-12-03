@@ -84,6 +84,9 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
         </div>
       </section>
 
+      {/* 오늘 날씨는 표지 바로 아래(하늘 그림과 이어짐) */}
+      <WeatherLine weather={weather} today={explorer.today} />
+
       <section className="space-y-4">
         <FestivalSearchPanel
           region={filter.region}
@@ -103,7 +106,6 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
         onWhen={explorer.setWhen}
         onIndoorOnly={explorer.setIndoorOnly}
       />
-      <WeatherLine weather={weather} today={explorer.today} />
       {/* 고른 날(언제든이면 오늘)에 비 소식이 있으면 실내만 보기를 권합니다 */}
       <RainNotice
         weather={weather}
@@ -122,23 +124,24 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
       </section>
 
       {/* 분야 아홉 칸(3 × 3): 누르면 지도가 그 분야로, 한 번 더 누르면 전체. 카드는 문화생활 탭에서 넘겨 봅니다. */}
-      {/* 휴대폰은 제목 줄 오른쪽에, 넓은 화면은 3 × 3 오른쪽에 걷는 사람(분야를 고르는 사람)이 섭니다. */}
-      <section
-        aria-label={FESTIVAL_TEXT.kindHeading}
-        className="grid grid-cols-[1fr_auto] items-end gap-x-4 gap-y-3 md:grid-cols-[1fr_200px]"
-      >
+      {/* 3 × 3 오른쪽에 걷는 사람(분야를 고르는 사람)이 3 × 3 높이만큼 나란히 섭니다. */}
+      <section aria-label={FESTIVAL_TEXT.kindHeading} className="space-y-3">
         <h2 className="text-lg font-bold">{FESTIVAL_TEXT.kindHeading}</h2>
-        <CoverPerson className="pointer-events-none w-24 md:row-span-3 md:w-full md:self-center" />
-        <div className="col-span-2 md:col-span-1">
-          <GenreGrid
-            counts={explorer.genreCounts}
-            selected={picked}
-            onSelect={(g) => explorer.setCategory(g === picked ? "전체" : genreLabel(g))}
-          />
+        <div className="flex gap-3 md:gap-6">
+          <div className="min-w-0 flex-1">
+            <GenreGrid
+              counts={explorer.genreCounts}
+              selected={picked}
+              onSelect={(g) => explorer.setCategory(g === picked ? "전체" : genreLabel(g))}
+            />
+          </div>
+          <div className="relative w-[28%] shrink-0 md:w-[30%]">
+            <CoverPerson className="pointer-events-none absolute inset-0 h-full w-full" />
+          </div>
         </div>
         <Link
           href={picked ? genreHref(picked) : "/culture"}
-          className="col-span-2 flex items-center md:col-span-1 justify-center gap-2 rounded-pill px-5 py-3 text-sm font-bold text-white"
+          className="flex items-center justify-center gap-2 rounded-pill px-5 py-3 text-sm font-bold text-white"
           style={{ background: picked ? `var(--genre-${picked})` : "var(--color-ink)" }}
         >
           {FESTIVAL_TEXT.deckLink(picked ? genreLabel(picked) : null)}
@@ -147,7 +150,7 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
       </section>
 
       {/* 맨 아래 땅: 오름 · 길 · 나무 · 팝업 가게. 양옆 여백까지 꽉 채웁니다. */}
-      <CoverGround className="pointer-events-none -mx-4 block h-auto w-[calc(100%+2rem)] md:h-48" />
+      <CoverGround className="pointer-events-none -mx-4 -mb-12 block h-auto w-[calc(100%+2rem)] md:h-48" />
     </div>
   );
 }
