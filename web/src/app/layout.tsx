@@ -23,8 +23,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen antialiased">
         <header className="border-b border-line bg-surface">
-          {/* 로고 + 메뉴 세 곳(홈 · 문화생활 · 나만의 리스트). 휴대폰 폭에서도 한 줄에 들어가게 글자를 작게 둡니다. */}
-          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4">
+          {/* 로고 + 메뉴 네 곳(홈 · 문화생활 · 특별한 제주 · 나만의 리스트).
+              네 곳은 휴대폰 폭에서 로고와 한 줄에 들어가지 않아, 좁은 화면에서는 로고 아래 줄에 네 칸으로 나눠 둡니다. */}
+          <div className="mx-auto flex max-w-6xl flex-col px-4 pt-2 sm:h-14 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:pt-0">
             <Link href="/" className="shrink-0 text-base font-black tracking-tight text-primary sm:text-lg">
               {BRAND.name}
             </Link>

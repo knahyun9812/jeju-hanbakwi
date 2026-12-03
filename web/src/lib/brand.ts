@@ -7,12 +7,19 @@ export const BRAND = {
   description: "전시 · 공연 · 축제 · 팝업 · 문화공간을 지도에서 한눈에 찾아보세요.",
 };
 
-/** 위쪽 메뉴(웹) · 아래 탭(앱) 세 곳. 주소는 웹에서만 씁니다. */
+/** 위쪽 메뉴(웹) · 아래 탭(앱) 네 곳. 주소는 웹에서만 씁니다. 나만의 리스트는 맨 오른쪽에 둡니다. */
 export const NAV_ITEMS = [
   { href: "/", label: "홈" },
   { href: "/culture", label: "문화생활" },
+  { href: "/special", label: "특별한 제주" },
   { href: "/my", label: "나만의 리스트" },
 ] as const;
+
+/** 특별한 제주 탭: 기간이 있는 행사가 아니라 늘 그 자리에 있는 제주다운 곳 */
+export const SPECIAL_TEXT = {
+  title: "특별한 제주",
+  hint: "오일장 · 오름 · 해수욕장 · 올레길 · 향토음식 · 신화와 박물관. 언제 가도 그 자리에 있는 제주를 모았어요.",
+};
 
 /** 문화생활 탭(분야별 카드 넘겨보기) 문구 */
 export const CULTURE_TEXT = {
