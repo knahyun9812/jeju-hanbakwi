@@ -27,10 +27,10 @@
 |---|---|---|
 | 1 | 포트폴리오 PPT | ⏳ 준비 중 — `portfolio/jeju_moment_portfolio.pptx` |
 | 2 | 기능 소개 영상 | ⏳ 준비 중 — `portfolio/jeju_moment_intro.mp4` |
-| 3 | Vercel 배포 주소 (웹) | ⏳ 준비 중 |
-| 4 | 배포 주소 QR 코드 | ⏳ 준비 중 — `portfolio/qr_web.png` |
+| 3 | Vercel 배포 주소 | 웹 <https://jeju-hanbakwi-ten.vercel.app/> · 서버 <https://jeju-hanbakwi-api-three.vercel.app/docs> |
+| 4 | 웹 배포 주소 QR 코드 | [portfolio/qr_web.png](portfolio/qr_web.png) |
 
-서버(API) 배포 주소: <https://jeju-hanbakwi-api-three.vercel.app/docs>
+<img src="portfolio/qr_web.png" alt="웹 배포 주소로 가는 QR 코드" width="180">
 
 ## 2. 주요 기능
 
