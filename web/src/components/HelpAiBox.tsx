@@ -5,6 +5,8 @@
 import { useState, type FormEvent } from "react";
 import { LogIn, Send } from "lucide-react";
 import type { useHelpAi } from "@/hooks/useHelpAi";
+import { useConsent } from "@/hooks/useConsent";
+import { ConsentDialog } from "./ConsentDialog";
 import { HELP_TEXT } from "@/lib/brand";
 import { QUESTION_MAX, questionProblem } from "@/lib/helpAi";
 
@@ -14,23 +16,39 @@ const smallBtn = "rounded-pill px-3 py-1.5 text-xs font-bold disabled:opacity-40
 export function HelpAiBox({ ai }: { ai: ReturnType<typeof useHelpAi> }) {
   if (ai.mode === "off") return <p className="text-xs text-muted">{T.loginOff}</p>;
   if (ai.mode === "checking") return <p className="text-xs text-muted">{T.checking}</p>;
-  if (ai.mode === "login") {
-    return (
-      <div className="space-y-1.5">
-        <button
-          type="button"
-          onClick={ai.signIn}
-          className="flex w-full items-center justify-center gap-2 rounded-pill bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary-dark"
-        >
-          <LogIn size={16} aria-hidden="true" />
-          {T.login}
-        </button>
-        <p className="text-xs text-muted">{T.loginWhy}</p>
-      </div>
-    );
-  }
+  if (ai.mode === "login") return <LoginButton signIn={ai.signIn} />;
   if (ai.mode === "key") return <KeyForm ai={ai} />;
   return <AskForm ai={ai} />;
+}
+
+/** 로그인 버튼. 개인정보 수집 · 이용에 아직 동의하지 않았으면 동의 창부터 띄웁니다. */
+function LoginButton({ signIn }: { signIn: () => void }) {
+  const consent = useConsent();
+  const [asking, setAsking] = useState(false);
+  if (asking) {
+    return (
+      <ConsentDialog
+        onCancel={() => setAsking(false)}
+        onAgree={() => {
+          consent.agree();
+          signIn();
+        }}
+      />
+    );
+  }
+  return (
+    <div className="space-y-1.5">
+      <button
+        type="button"
+        onClick={() => (consent.agreed ? signIn() : setAsking(true))}
+        className="flex w-full items-center justify-center gap-2 rounded-pill bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary-dark"
+      >
+        <LogIn size={16} aria-hidden="true" />
+        {T.login}
+      </button>
+      <p className="text-xs text-muted">{T.loginWhy}</p>
+    </div>
+  );
 }
 
 function AskForm({ ai }: { ai: ReturnType<typeof useHelpAi> }) {

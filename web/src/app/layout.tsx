@@ -3,7 +3,7 @@ import "./globals.css";
 import Link from "next/link";
 import { TopNav } from "@/components/TopNav";
 import { HelpBot } from "@/components/HelpBot";
-import { BRAND } from "@/lib/brand";
+import { BRAND, PRIVACY_TEXT } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} - ${BRAND.tagline}`, template: `%s | ${BRAND.name}` },
@@ -35,6 +35,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </header>
         {/* 아래 여백을 넉넉히: 오른쪽 아래 떠 있는 도움말 버튼이 맨 아래 내용을 가리지 않게 */}
         <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6">{children}</main>
+        <footer className="mx-auto max-w-6xl px-4 pb-24 text-xs text-muted">
+          <Link href="/privacy" className="underline hover:text-ink">
+            {PRIVACY_TEXT.footer}
+          </Link>
+        </footer>
         <HelpBot />
       </body>
     </html>

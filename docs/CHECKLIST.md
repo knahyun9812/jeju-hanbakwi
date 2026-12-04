@@ -297,6 +297,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 |---|---|
 | README — 목차 · 기능 · 튜토리얼(PowerShell) · 제출물 자리 | ✅ 링크 확인, 웹 배포 주소 200 응답. ✅ QR 그림 `portfolio/qr_web.png`(segno 로 만듦, 프로젝트에 설치 안 함). ⏳ 휴대폰으로 QR 찍어 보기는 못 함(이 PC 에 읽는 도구 없음). ⏳ PPT · 영상은 아직 없어 자리만 둠 |
 | 루트 `start.ps1` · `stop.ps1` — 서버(8000) · 웹(3000) 한 번에 켜고 끄기, 이미 떠 있으면 새로 안 켬, 같은 포트에 겹친 이 프로젝트 프로세스 모두 끔, 다른 프로그램은 안 건드림 | ✅ 기존 서버 떠 있을 때 start → 「이미 켜져 있어요」, stop → 두 포트 비고 이 프로젝트 python · node 0개, start → `/health` · 웹 200 · 홈 화면에 서버 자료(분야 개수 · 날씨), stop 두 번째는 「이미 꺼져 있어요」 (2026-12-04, Windows PowerShell 5.1) |
+| 웹: 개인정보 처리방침 `/privacy` · 로그인 전 수집 · 이용 동의 창(학습용 초안) — 도움말 AI 「구글로 로그인」을 누르면 동의 창(받는 항목 · 목적 · 보관 · 거부 가능, 필수 체크 1개, 처리방침 새 탭) → 체크해야 「동의하고 구글로 로그인」. 동의 기록 `jeju-moment:privacy-consent`(버전 · 시각, 이 브라우저에만), 버전이 바뀌면 다시 물음. 아래쪽에 처리방침 링크. 문구 `brand.ts` 의 `PRIVACY_TEXT`, 계산 `lib/consent.ts`, 상태 `hooks/useConsent.ts`, 화면 `ConsentDialog.tsx` | ✅ lint · tsc · vitest 146건(동의 3건 더함) · build. ✅ 가짜 Supabase 값으로 빌드한 3001: 375px 동의 창 · 체크 전 버튼 잠김 · 취소 → 로그인 버튼, 체크 → 동의 → 기록 저장 → Supabase 구글 로그인 주소로 이동, 두 번째는 동의 창 없이 바로 이동, 넓은 화면 `/privacy` 일곱 절 · 아래 링크. ⏳ 진짜 구글 로그인까지는 Supabase 공개 키가 비어 있어 못 봄 |
 
 ## 확인하다 찾아 고친 것
 
