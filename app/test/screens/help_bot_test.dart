@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/brand.dart';
+import 'package:jeju_hanbakwi/controllers/consent_controller.dart';
+import 'package:jeju_hanbakwi/logic/consent.dart';
 import 'package:jeju_hanbakwi/logic/help_ai.dart';
 import 'package:jeju_hanbakwi/screens/special_screen.dart';
 import 'package:jeju_hanbakwi/widgets/help_bot.dart';
@@ -72,8 +74,9 @@ void main() {
     testWidgets('로그인 → 남은 횟수 → 질문 → AI 답 배지, 무료 끝나면 키 칸', (tester) async {
       final api = HelpFakeApi(usage: 1, results: [result(HelpAiOutcome.ok, answer: '후기는 준비 중이에요.', freeLeft: 0)]);
       final gate = FakeLoginGate();
-      await openHome(tester, api, login: gate);
+      await openHome(tester, api, login: gate, consent: MemoryConsentStorage(consentRecord(DateTime(2026, 12, 4))));
       await openSheet(tester);
+      // 이미 동의했으면 동의 칸 없이 바로 로그인
       await tester.tap(find.text(HelpText.aiLogin));
       await tester.pumpAndSettle();
       expect(gate.signInCalls, 1);
@@ -94,6 +97,43 @@ void main() {
 
       // 무료 0번 · 키 없음 → 키 칸
       expect(find.text(HelpText.aiKeyTitle), findsOneWidget);
+    });
+
+    testWidgets('처음 로그인은 동의 칸부터: 체크 전 잠김 · 취소 · 처리방침 화면 · 동의하면 저장 뒤 로그인', (tester) async {
+      final gate = FakeLoginGate();
+      final consent = MemoryConsentStorage();
+      await openHome(tester, HelpFakeApi(), login: gate, consent: consent);
+      await openSheet(tester);
+
+      await tester.tap(find.text(HelpText.aiLogin));
+      await tester.pumpAndSettle();
+      expect(find.text(PrivacyText.consentTitle), findsOneWidget);
+      FilledButton agreeButton() =>
+          tester.widget<FilledButton>(find.widgetWithText(FilledButton, PrivacyText.consentAgree));
+      expect(agreeButton().onPressed, isNull);
+
+      // 취소 → 로그인 버튼으로
+      await tester.tap(find.text(PrivacyText.consentCancel));
+      await tester.pumpAndSettle();
+      expect(find.text(PrivacyText.consentTitle), findsNothing);
+      expect(gate.signInCalls, 0);
+
+      // 처리방침 전문 → 돌아오면 동의 칸 그대로
+      await tester.tap(find.text(HelpText.aiLogin));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('${PrivacyText.consentPolicyLink} →'));
+      await tester.pumpAndSettle();
+      expect(find.text(PrivacyText.draftNote), findsOneWidget);
+      await tester.tap(find.byType(BackButton)); // 한국어 설정이라 pageBack() 대신 버튼을 누름
+      await tester.pumpAndSettle();
+      expect(find.text(PrivacyText.consentTitle), findsOneWidget);
+
+      await tester.tap(find.text(PrivacyText.consentCheck));
+      await tester.pump();
+      await tester.tap(find.text(PrivacyText.consentAgree));
+      await tester.pumpAndSettle();
+      expect(gate.signInCalls, 1);
+      expect(hasConsent(consent.record), isTrue);
     });
   });
 }

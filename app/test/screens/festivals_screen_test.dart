@@ -16,6 +16,7 @@ import 'package:jeju_hanbakwi/logic/visited.dart';
 
 import 'package:jeju_hanbakwi/controllers/help_ai_controller.dart';
 import 'package:jeju_hanbakwi/controllers/login_controller.dart';
+import 'package:jeju_hanbakwi/controllers/consent_controller.dart';
 import '../support.dart';
 
 /// 앱을 띄웁니다(첫 탭은 홈). 화면을 휴대폰보다 길게 잡아 아래쪽까지 한 번에 보이게 합니다.
@@ -28,6 +29,7 @@ Future<void> openHome(
   MemoryPlansStorage? plans,
   LoginGate? login,
   GeminiKeyStorage? geminiKeys,
+  ConsentStorage? consent,
 }) async {
   tester.view.physicalSize = const Size(420, 3000);
   tester.view.devicePixelRatio = 1;
@@ -45,6 +47,7 @@ Future<void> openHome(
       // 도움말 AI: 기본은 로그인 설정 없음 · 키는 메모리(휴대폰 저장소를 건드리지 않게)
       loginGate: login ?? _NoLogin(),
       geminiKeyStorage: geminiKeys ?? MemoryGeminiKeyStorage(),
+      consentStorage: consent ?? MemoryConsentStorage(),
     ),
   );
   await tester.pumpAndSettle();

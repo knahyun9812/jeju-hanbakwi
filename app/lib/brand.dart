@@ -376,3 +376,53 @@ class HelpText {
     ),
   ];
 }
+
+/// 처리방침 한 절(제목 + 항목들)
+class PrivacySection {
+  const PrivacySection(this.h, this.items);
+  final String h;
+  final List<String> items;
+}
+
+/// 개인정보 처리방침 · 수집 · 이용 동의 문구(웹 brand.ts 의 PRIVACY_TEXT 와 같은 글).
+/// 학습용 초안입니다 — 법률 검토를 받은 문서가 아닙니다.
+/// 받는 항목을 바꾸면 이 글과 logic/consent.dart 의 consentVersion 을 함께 올립니다.
+class PrivacyText {
+  static const title = '개인정보 처리방침';
+  static const draftNote = '학습용 초안입니다. 법률 검토를 받은 문서가 아니며 실제 서비스에는 그대로 쓰지 마세요.';
+  static const effective = '시행일 2026년 12월 4일';
+  static const intro =
+      'JEJU MOMENT 는 구글 로그인을 한 분께만 개인정보를 받습니다. 로그인하지 않으면 개인정보를 받지 않으며, 나만의 리스트(가고 싶은 곳 · 다녀온 곳 · 갈 날)는 이 기기에만 저장돼 서버로 보내지 않습니다.';
+  static const sections = [
+    PrivacySection('1. 받는 항목', [
+      '구글 계정 정보: 이메일, 이름, 프로필 사진 주소, 구글 계정 고유번호',
+      '이용 기록: 도움말 AI 를 날짜별로 몇 번 썼는지(질문 내용은 저장하지 않음)',
+    ]),
+    PrivacySection('2. 쓰는 목적', ['로그인한 사람이 맞는지 확인', '도움말 AI 하루 무료 횟수(3번) 세기']),
+    PrivacySection('3. 보관 기간', ['회원 탈퇴(계정 삭제)를 요청할 때까지. 계정을 지우면 이용 기록도 함께 지웁니다.']),
+    PrivacySection('4. 맡기는 곳(처리 위탁 · 국외 이전)', [
+      'Supabase — 로그인 계정과 DB 보관(해외 서버)',
+      'Google — 구글 로그인, Gemini(AI 질문을 보내 답을 받음, 해외 서버)',
+      'Vercel — 웹 · 서버 실행(해외 서버)',
+    ]),
+    PrivacySection('5. 저장하지 않는 것', ['AI 에게 보낸 질문과 답', '직접 넣은 본인 Gemini 키 — 이 기기에만 두고, 질문할 때만 서버를 거쳐 Google 로 보냅니다']),
+    PrivacySection('6. 내 권리', [
+      '동의하지 않아도 됩니다. 그러면 AI 질문만 쓸 수 없고 나머지 기능은 그대로 씁니다.',
+      '언제든 로그아웃할 수 있고, 아래 연락처로 열람 · 삭제(탈퇴)를 요청할 수 있습니다.',
+    ]),
+    PrivacySection('7. 문의', ['개인정보 담당: (연락처를 적어 주세요)']),
+  ];
+
+  // 로그인 전 동의 칸
+  static const consentTitle = '개인정보 수집 · 이용 동의';
+  static const consentRows = [
+    ('받는 항목', '이메일, 이름, 프로필 사진, 구글 계정 고유번호, AI 사용 횟수'),
+    ('쓰는 목적', '로그인 확인, AI 질문 하루 무료 횟수 세기'),
+    ('보관 기간', '회원 탈퇴(계정 삭제)까지'),
+  ];
+  static const consentRefuse = '동의하지 않아도 돼요. 그러면 AI 질문만 쓸 수 없어요.';
+  static const consentCheck = '(필수) 위 내용에 동의합니다';
+  static const consentPolicyLink = '개인정보 처리방침 전문 보기';
+  static const consentCancel = '취소';
+  static const consentAgree = '동의하고 구글로 로그인';
+}

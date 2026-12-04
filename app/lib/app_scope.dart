@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api/api_client.dart';
+import 'controllers/consent_controller.dart';
 import 'controllers/culture_store.dart';
 import 'controllers/favorites_controller.dart';
 import 'controllers/help_ai_controller.dart';
@@ -61,6 +62,7 @@ class AppScope extends InheritedWidget {
     required this.local,
     required this.login,
     required this.geminiKeys,
+    required this.consent,
     required super.child,
   });
 
@@ -83,6 +85,9 @@ class AppScope extends InheritedWidget {
 
   /// 도움말 AI 의 본인 Gemini 키 저장소(이 휴대폰)
   final GeminiKeyStorage geminiKeys;
+
+  /// 개인정보 수집 · 이용 동의(구글 로그인 전에 확인)
+  final ConsentController consent;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();

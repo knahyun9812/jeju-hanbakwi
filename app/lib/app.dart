@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'api/api_client.dart';
 import 'app_scope.dart';
 import 'brand.dart';
+import 'controllers/consent_controller.dart';
 import 'controllers/culture_store.dart';
 import 'controllers/favorites_controller.dart';
 import 'controllers/help_ai_controller.dart';
@@ -25,6 +26,7 @@ class JejuApp extends StatefulWidget {
     this.plansStorage,
     this.loginGate,
     this.geminiKeyStorage,
+    this.consentStorage,
   });
   final ApiClient api;
   final String Function()? clock;
@@ -37,6 +39,7 @@ class JejuApp extends StatefulWidget {
   /// 없으면 Supabase 구글 로그인 · 이 휴대폰에 본인 키 저장(테스트는 가짜)
   final LoginGate? loginGate;
   final GeminiKeyStorage? geminiKeyStorage;
+  final ConsentStorage? consentStorage;
 
   @override
   State<JejuApp> createState() => _JejuAppState();
@@ -53,6 +56,8 @@ class _JejuAppState extends State<JejuApp> {
     ..load();
   late final PlansController _plans = PlansController(storage: widget.plansStorage ?? PhonePlansStorage())..load();
   late final LoginController _login = LoginController(widget.loginGate ?? SupabaseLoginGate());
+  late final ConsentController _consent = ConsentController(storage: widget.consentStorage ?? PhoneConsentStorage())
+    ..load();
 
   @override
   void dispose() {
@@ -62,6 +67,7 @@ class _JejuAppState extends State<JejuApp> {
     _visited.dispose();
     _plans.dispose();
     _login.dispose();
+    _consent.dispose();
     _shell.dispose();
     super.dispose();
   }
@@ -78,6 +84,7 @@ class _JejuAppState extends State<JejuApp> {
       local: _local,
       login: _login,
       geminiKeys: widget.geminiKeyStorage ?? PhoneGeminiKeyStorage(),
+      consent: _consent,
       child: MaterialApp(
         title: Brand.name,
         debugShowCheckedModeBanner: false,
