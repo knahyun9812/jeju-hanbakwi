@@ -85,12 +85,17 @@ DB 는 Supabase 대시보드 > SQL Editor 에 `supabase/migrations/` 의 SQL 을
 
 ### 매일 — 켜고 끄기
 
+저장소 맨 위 폴더에서:
+
 ```powershell
-cd api;  .venv\Scripts\python.exe -m uvicorn main:app --reload   # 터미널 1 → http://localhost:8000/docs
-cd web;  npm run dev                                              # 터미널 2 → http://localhost:3000
+.\start.ps1    # 서버(8000)와 웹(3000)을 한 번에 켜기 — 이미 켜져 있으면 새로 켜지 않음
+.\stop.ps1     # 둘 다 끄기 (VS Code 작업으로 켠 것도 이 프로젝트 것이면 끔)
 ```
 
-끌 때는 각 터미널에서 `Ctrl+C`.
+- 켜진 뒤: 웹 http://localhost:3000 · 서버 문서 http://localhost:8000/docs
+- 창 없이 뒤에서 돌고, 출력은 `.runpi.log` · `.run\web.log`(오류는 `*.err.log`)에 남습니다.
+- "스크립트를 실행할 수 없습니다"가 나오면 한 번만: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+- 터미널에서 직접 켜고 싶으면: `cd api; .venv\Scripts\python.exe -m uvicorn main:app --reload` / `cd web; npm run dev` (끌 때 `Ctrl+C`)
 
 ### 앱 (서버를 먼저 켜 둡니다)
 
