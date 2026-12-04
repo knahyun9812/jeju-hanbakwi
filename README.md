@@ -93,7 +93,7 @@ DB 는 Supabase 대시보드 > SQL Editor 에 `supabase/migrations/` 의 SQL 을
 ```
 
 - 켜진 뒤: 웹 http://localhost:3000 · 서버 문서 http://localhost:8000/docs
-- 창 없이 뒤에서 돌고, 출력은 `.runpi.log` · `.run\web.log`(오류는 `*.err.log`)에 남습니다.
+- 창 없이 뒤에서 돌고, 출력은 `.run` 폴더의 `api.log` · `web.log`(오류는 `*.err.log`)에 남습니다.
 - "스크립트를 실행할 수 없습니다"가 나오면 한 번만: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 - 터미널에서 직접 켜고 싶으면: `cd api; .venv\Scripts\python.exe -m uvicorn main:app --reload` / `cd web; npm run dev` (끌 때 `Ctrl+C`)
 
