@@ -1,38 +1,22 @@
-# JEJU MOMENT — 제주에서 보내는 특별한 순간
-
-제주의 전시 · 공연 · 축제 · 팝업 · 문화공간과 오일장 · 오름 같은 "제주다운 곳"을 지도에서 한눈에 찾아보는 **제주 문화생활 서비스**입니다.
-웹과 앱이 **같은 서버, 같은 DB** 를 씁니다. (수업 샘플 [lsy3709/jeju-hanbakwi](https://github.com/lsy3709/jeju-hanbakwi) 를 내 주제로 바꾼 `my-jeju` 브랜치)
-
-```
-[web  Next.js] ─┐                     ┌─ Supabase (PostgreSQL · 구글 로그인)
-                ├─→ [api  FastAPI] ───┼─ Gemini (AI 꿀팁 · 도움말 챗봇)
-[app  Flutter] ─┘                     └─ Open-Meteo (날씨)
-```
+# JEJU MOMENT — 제주의 전시 · 공연 · 축제 · 팝업과 "제주다운 곳"을 지도에서 한눈에 찾는 문화생활 서비스
 
 ## 목차
 
-1. [제출물 — PPT · 영상 · 배포 주소](#1-제출물--ppt--영상--배포-주소)
-2. [주요 기능](#2-주요-기능)
-3. [폴더 구성](#3-폴더-구성)
-4. [다시 열었을 때 실행하는 순서 (튜토리얼)](#4-다시-열었을-때-실행하는-순서-튜토리얼)
-5. [검사 명령](#5-검사-명령)
-6. [지키는 규칙](#6-지키는-규칙)
-7. [문서](#7-문서)
+1. [소개](#1-소개)
+2. [화면](#2-화면)
+3. [주소 (웹 · 서버 · 영상 · 포트폴리오)](#3-주소-웹--서버--영상--포트폴리오)
+4. [구조 그림](#4-구조-그림)
+5. [내가 바꾼 것](#5-내가-바꾼-것)
+6. [배운 점](#6-배운-점)
+7. [출처](#7-출처)
 
-## 1. 제출물 — PPT · 영상 · 배포 주소
+부록: [A. 다시 열었을 때 실행하는 순서](#부록-a-다시-열었을-때-실행하는-순서-튜토리얼) · [B. 검사 명령](#부록-b-검사-명령) · [C. 폴더 구성](#부록-c-폴더-구성) · [D. 지키는 규칙](#부록-d-지키는-규칙) · [E. 문서](#부록-e-문서)
 
-파일은 `portfolio/` 폴더에 둡니다.
+## 1. 소개
 
-| 번호 | 무엇 | 어디 |
-|---|---|---|
-| 1 | 포트폴리오 PPT (16장) | [portfolio/jeju_moment_portfolio.pptx](portfolio/jeju_moment_portfolio.pptx) · [GitHub 에서 보기](https://github.com/knahyun9812/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_moment_portfolio.pptx) |
-| 2 | 기능 소개 영상 (2분 47초, 음성 해설 · 자막) | [portfolio/jeju_moment_intro.mp4](portfolio/jeju_moment_intro.mp4) |
-| 3 | Vercel 배포 주소 | 웹 <https://jeju-hanbakwi-ten.vercel.app/> · 서버 <https://jeju-hanbakwi-api-three.vercel.app/docs> |
-| 4 | 웹 배포 주소 QR 코드 | [portfolio/qr_web.png](portfolio/qr_web.png) |
-
-<img src="portfolio/qr_web.png" alt="웹 배포 주소로 가는 QR 코드" width="180">
-
-## 2. 주요 기능
+버거운 일상 속에서 잠깐 문화생활을 누리고 싶어도 행사를 일일이 검색하기는 번거롭고, 한 행사를 다녀온 뒤에야 근처에서 다른 행사가 열렸다는 걸 SNS 로 알고 아쉬웠던 적이 많았습니다.
+그래서 **검색 없이 한곳에 모아 보고**, 마음에 든 곳을 **나만의 리스트**에 담아 **동선과 일정을 쉽게** 짤 수 있게 만들었습니다.
+웹과 앱이 **같은 서버, 같은 DB** 를 씁니다. (수업 샘플 [lsy3709/jeju-hanbakwi](https://github.com/lsy3709/jeju-hanbakwi) 를 내 주제로 바꾼 `my-jeju` 브랜치)
 
 | 탭 | 하는 일 |
 |---|---|
@@ -42,18 +26,91 @@
 | 나만의 리스트 | 가고 싶은 곳(하트) · 다녀온 곳 · 내 캘린더(갈 날 정하기) |
 | 도움말 챗봇 | 탭 설명 · 자주 묻는 질문, 구글 로그인 뒤 AI 자유 질문(하루 무료 3번, 그 뒤 본인 Gemini 키) |
 
-## 3. 폴더 구성
+## 2. 화면
 
-| 폴더 | 내용 |
+웹(왼쪽)과 앱(오른쪽)은 같은 서버의 같은 데이터를 보여 줍니다. 그림은 실제 실행 화면입니다.
+
+| 웹 · 홈 | 웹 · 문화생활 |
 |---|---|
-| `web/` | 웹 화면 (Next.js, Tailwind) |
-| `app/` | 앱 화면 (Flutter — 안드로이드 · 크롬) |
-| `api/` | 서버 (FastAPI) · 데이터 도구 · 테스트 |
-| `supabase/migrations/` | DB 테이블 정의 (SQL, 번호 순서대로 실행) |
-| `docs/` | 문서 |
-| `dev/` | (선택) Docker 로 띄우는 로컬 DB |
+| <img src="portfolio/screens/web_home.png" alt="웹 홈 화면" width="420"> | <img src="portfolio/screens/web_culture.png" alt="웹 문화생활 화면" width="420"> |
 
-## 4. 다시 열었을 때 실행하는 순서 (튜토리얼)
+| 웹 · 특별한 제주 | 웹 · 나만의 리스트 |
+|---|---|
+| <img src="portfolio/screens/web_special.png" alt="웹 특별한 제주 화면" width="420"> | <img src="portfolio/screens/web_my.png" alt="웹 나만의 리스트 화면" width="420"> |
+
+| 앱 · 홈 | 앱 · 특별한 제주 |
+|---|---|
+| <img src="portfolio/screens/app_home.png" alt="앱 홈 화면" width="200"> | <img src="portfolio/screens/app_special.png" alt="앱 특별한 제주 화면" width="200"> |
+
+## 3. 주소 (웹 · 서버 · 영상 · 포트폴리오)
+
+| 무엇 | 주소 |
+|---|---|
+| 웹 (Vercel) | <https://jeju-hanbakwi-ten.vercel.app/> |
+| 서버 문서 (Vercel) | <https://jeju-hanbakwi-api-three.vercel.app/docs> |
+| 기능 소개 영상 (2분 47초, 음성 해설 · 자막) | [portfolio/jeju_moment_intro.mp4](portfolio/jeju_moment_intro.mp4) |
+| 포트폴리오 PPT (16장) | [portfolio/jeju_moment_portfolio.pptx](portfolio/jeju_moment_portfolio.pptx) · [GitHub 에서 보기](https://github.com/knahyun9812/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_moment_portfolio.pptx) |
+| 웹 주소 QR 코드 | [portfolio/qr_web.png](portfolio/qr_web.png) |
+
+<img src="portfolio/qr_web.png" alt="웹 배포 주소로 가는 QR 코드" width="180">
+
+- ⏳ **배포 서버의 「특별한 제주」**: 배포 서버 `/local` 이 500 오류입니다. 진짜 Supabase 에 `009_local_places.sql` 과 `seed_local.sql` 을 아직 실행하지 않아서로 보입니다(확인 전). 로컬에서는 203곳이 정상입니다.
+- ⏳ **영상 · PPT**: 영상 속 PPT 화면은 간이 렌더러로 그린 것이라, 실제 PowerPoint 와 글꼴 · 모서리가 조금 다를 수 있습니다.
+- ⏳ **앱 배포 주소**: 앱은 아직 스토어에 올리지 않았습니다. 올리는 방법은 [앱 스토어 배포 안내](docs/store-release.md).
+
+## 4. 구조 그림
+
+```
+[web  Next.js ] ─┐
+                 ├─→ [api  FastAPI] ─┬─ Supabase ── PostgreSQL (행사 · 특별한 제주 · 즐겨찾기)
+[app  Flutter ] ─┘   routers → services → repo.py   └─ 구글 로그인(화면이 직접, 이것만 예외)
+                                     │
+                                     ├─ Gemini ─────── AI 꿀팁 · 도움말 챗봇
+                                     ├─ Open-Meteo ─── 날씨
+                                     └─ 공공데이터 ──── api/tools 가 미리 가져와 SQL 로 DB 에 넣음
+```
+
+- 화면(web, app)은 DB · AI · 외부 API 를 직접 부르지 않고 **서버 주소만** 부릅니다.
+- 서버는 층을 지킵니다: `routers/`(주소) → `services/`(일) → `repo.py`(DB). 자세한 것은 [구조와 설계](docs/architecture.md).
+
+## 5. 내가 바꾼 것
+
+강사 원본 [lsy3709/jeju-hanbakwi](https://github.com/lsy3709/jeju-hanbakwi) 의 `main`(제주 여행 일정을 짜 주는 AI 플래너)과 비교해, `my-jeju` 에서 137개 커밋으로 바꾼 것입니다. 근거는 `git log main..my-jeju` 입니다.
+
+| 바꾼 것 | 내용 |
+|---|---|
+| 주제 | 관광지 · 맛집 AI 일정 플래너 → **제주 문화생활**(전시 · 공연 · 축제 · 팝업 · 스포츠 · 문화공간). 이름도 JEJU MOMENT 로 |
+| 데이터 | 샘플 관광지 대신 공공데이터로 행사 · 문화공간을 채움(`api/tools/*_seed.py`), 분야 아홉 칸(genre) · 분야별 색 |
+| 화면 | 첫 화면 하나로(표지 → 조건 · 날씨 → 지도 → 분야 3 × 3), 제주 지도 그림 · 읍면동 경계, 바탕 그라데이션 |
+| 특별한 제주 | 오일장(오늘 열리는 장 계산) · 오름 · 해수욕장 · 올레길 · 향토음식 · 신화와 박물관 203곳, `GET /local` · `/local/{id}` |
+| 나만의 리스트 | 가고 싶은 곳(하트) · 다녀온 곳 · 담은 곳 지도 · 내 캘린더(갈 날 정하기) |
+| 도움말 챗봇 | 탭 설명 · FAQ 정해 둔 답, 구글 로그인 뒤 AI 자유 질문(하루 무료 3번 · 본인 키 · Google 검색 근거) |
+| 개인정보 | 처리방침 화면 · 로그인 전 수집 · 이용 동의 창(웹 · 앱, 학습용 초안) |
+| 실행 · 문서 | `start.ps1` / `stop.ps1`, 앱 스토어 배포 안내, 포트폴리오 PPT · 영상 |
+
+## 6. 배운 점
+
+⏳ 직접 겪은 경험을 적는 칸이라 아직 비워 두었습니다. 아래 질문에 답하는 식으로 채우면 좋습니다.
+
+- 처음 만들 때와 달리 막혔던 것은 무엇이고, 어떻게 풀었나요?
+- 웹과 앱을 같은 서버로 만들면서 좋았던 점 · 힘들었던 점은?
+- 다음에 다시 만든다면 바꾸고 싶은 것은?
+
+## 7. 출처
+
+| 쓴 것 | 출처 · 조건 |
+|---|---|
+| 강사 원본 | [lsy3709/jeju-hanbakwi](https://github.com/lsy3709/jeju-hanbakwi) — 수업 샘플, 이 저장소의 `my-jeju` 는 여기서 갈라져 나온 것 |
+| 지역축제 · 스포츠 행사 | 공공데이터포털 [전국문화축제표준데이터](https://www.data.go.kr/data/15013104/standard.do) (이용허락범위 제한 없음) |
+| 전시 · 공연 | 제주특별자치도 OpenAPI — 제주문화예술진흥원 공연/전시, 제주돌문화공원 전시, 제주놀다 전시문화행사정보 |
+| 문화공간 | 전국도서관표준데이터 · 한국문화정보원 전국 아동서점 상세운영정보 · 제주놀다 행사 장소 |
+| 특별한 제주 | 제주특별자치도 올레코스현황(15043496) · 향토음식업소 지정 현황(15110846) · 제주오름 요약설명(15096996) · 서귀포시 이용가능 오름(3082952) · 해수욕장현황(15056354) 외 — 자세한 것은 [plan-special-jeju.md](docs/plan-special-jeju.md) |
+| 지도 읍면동 경계 | 통계청 SGIS(공공누리 제1유형) · 가공 [vuski/admdongkor](https://github.com/vuski/admdongkor) (CC BY 4.0) |
+| 날씨 | [Open-Meteo](https://open-meteo.com/) (키 필요 없음) |
+| 샘플 사진 | 위키미디어 공용, 사진마다 라이선스가 다름 — [사진 출처](docs/photo-credits.md) |
+| 팝업 | 공공데이터에 없어 화면 확인용으로 지어낸 **샘플**(이름 끝에 "(샘플)") |
+
+## 부록 A. 다시 열었을 때 실행하는 순서 (튜토리얼)
 
 준비물: Node.js 22 이상 · Python 3.12 이상 · Flutter 3.35 이상 · Supabase 프로젝트.
 폴더는 `C:\work\...` 처럼 **영문 경로**에 둡니다. 명령은 모두 **PowerShell** 기준입니다.
@@ -81,7 +138,7 @@ copy env.example.json env.json
 cd ..
 ```
 
-DB 는 Supabase 대시보드 > SQL Editor 에 `supabase/migrations/` 의 SQL 을 001 → 010 순서로 실행합니다.
+DB 는 Supabase 대시보드 > SQL Editor 에 `supabase/migrations/` 의 SQL 을 001 → 010 순서로 실행하고, 이어서 `supabase/seed_*.sql` 로 데이터를 넣습니다. (특별한 제주는 `seed_local.sql`)
 
 ### 매일 — 켜고 끄기
 
@@ -113,7 +170,7 @@ flutter run --dart-define-from-file=env.json             # 켜 둔 에뮬레이�
 2. Supabase > Authentication > Providers > Google 을 켜고 클라이언트 ID · 비밀을 넣습니다.
 3. Supabase > Authentication > URL Configuration 의 Redirect URLs 에 `http://localhost:3000/**` 와 앱 주소 `com.goldmagnet.jeju_hanbakwi://login-callback` 를 추가합니다.
 
-## 5. 검사 명령
+## 부록 B. 검사 명령
 
 ```powershell
 cd api; .venv\Scripts\python.exe -m pytest -q
@@ -121,13 +178,25 @@ cd web; npm run lint; npx tsc --noEmit; npm test; npm run build
 cd app; flutter analyze; flutter test
 ```
 
-## 6. 지키는 규칙
+## 부록 C. 폴더 구성
+
+| 폴더 | 내용 |
+|---|---|
+| `web/` | 웹 화면 (Next.js, Tailwind) |
+| `app/` | 앱 화면 (Flutter — 안드로이드 · 크롬) |
+| `api/` | 서버 (FastAPI) · 데이터 도구 · 테스트 |
+| `supabase/` | DB 테이블 정의(`migrations/`)와 데이터(`seed_*.sql`) |
+| `docs/` | 문서 |
+| `portfolio/` | PPT · 영상 · QR · 화면 그림 |
+| `dev/` | (선택) Docker 로 띄우는 로컬 DB |
+
+## 부록 D. 지키는 규칙
 
 1. 화면(web, app)은 DB · AI · 외부 API 를 직접 부르지 않고 **반드시 서버(api)를 거칩니다.** 구글 로그인만 예외입니다.
 2. **비밀 키는 `api/.env` 에만** 둡니다. `.env` · `.env.local` · `env.json` 은 git 에 올리지 않습니다.
 3. 자세한 규칙은 [AGENTS.md](AGENTS.md).
 
-## 7. 문서
+## 부록 E. 문서
 
 | 문서 | 내용 |
 |---|---|
