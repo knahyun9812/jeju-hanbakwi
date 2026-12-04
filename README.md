@@ -26,7 +26,7 @@
 | 번호 | 무엇 | 어디 |
 |---|---|---|
 | 1 | 포트폴리오 PPT (16장) | [portfolio/jeju_moment_portfolio.pptx](portfolio/jeju_moment_portfolio.pptx) · [GitHub 에서 보기](https://github.com/knahyun9812/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_moment_portfolio.pptx) |
-| 2 | 기능 소개 영상 (2분 25초, 음성 해설 · 자막) | [portfolio/jeju_moment_intro.mp4](portfolio/jeju_moment_intro.mp4) |
+| 2 | 기능 소개 영상 (2분 47초, 음성 해설 · 자막) | [portfolio/jeju_moment_intro.mp4](portfolio/jeju_moment_intro.mp4) |
 | 3 | Vercel 배포 주소 | 웹 <https://jeju-hanbakwi-ten.vercel.app/> · 서버 <https://jeju-hanbakwi-api-three.vercel.app/docs> |
 | 4 | 웹 배포 주소 QR 코드 | [portfolio/qr_web.png](portfolio/qr_web.png) |
 
