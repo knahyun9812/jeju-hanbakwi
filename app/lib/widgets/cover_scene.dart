@@ -3,12 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../models/festival.dart';
+import '../models/local_place.dart';
 import '../theme.dart';
 
 /// 홈 화면을 하나의 세상처럼 꾸미는 바탕 그림. 한곳에 몰지 않고 세 조각으로 나눠 화면 위 · 가운데 · 아래에 깝니다.
-///  - [CoverScene.sky] (표지, 맨 위): 해 · 구름(날씨), 축제 팡파레 · 전시 팔레트 · 영화 슬레이트
+///  - [CoverScene.sky] (표지, 맨 위): 해 · 구름(날씨), 축제 팡파레 · 전시 팔레트 · 영화 슬레이트 · 체험 카메라 · 신화 가면
 ///  - [CoverScene.person] (분야 3 × 3 옆): 책(문화공간)을 들고 걷는 사람과 떠다니는 음표(공연·음악). 분야를 고르는 사람
-///  - [CoverScene.ground] (맨 아래): 바다 · 오름 · 구불구불한 올레길(파랑 · 주황 리본), 나무(자연·야외) · 팝업 가게
+///  - [CoverScene.ground] (맨 아래): 바다 · 오름 · 구불구불한 올레길(파랑 · 주황 리본), 나무(자연·야외) · 팝업 가게 · 옛 건물(전통·역사)
+///    + 특별한 제주 칸 그림(파도 · 산 · 발자국 · 장바구니 · 국그릇)을 그 칸 색([AppColors.local])으로
 /// 웹 components/CoverScene.tsx 와 같은 좌표(340 × 230)를 쓰고, 조각마다 보이는 칸만 잘라 보여 줍니다.
 ///
 /// 그림은 흐리지 않고 또렷하게 두고, 홈 바탕색 그라데이션(위 귤빛 → 하늘 → 아래 연초록)이 세상을 이어 줍니다.
@@ -125,6 +127,9 @@ class _CoverSceneState extends State<CoverScene> with SingleTickerProviderStateM
         _pop(at(214, 88, Icons.celebration, 22, AppColors.genre(FestivalGenre.festival)), t, 2 / 3),
         at(160, 118, Icons.palette, 22, AppColors.genre(FestivalGenre.art)),
         at(290, 104, Icons.movie_outlined, 20, AppColors.genre(FestivalGenre.film)),
+        // 체험·취미는 가위 대신 여행 체험 느낌의 카메라
+        at(238, 8, Icons.photo_camera_outlined, 22, AppColors.genre(FestivalGenre.hobby)),
+        at(62, 4, Icons.theater_comedy, 22, AppColors.local(LocalSection.myth)),
       ],
       // 사람이 손에 든 책 · 주변을 떠다니는 음표
       CoverPart.person => [
@@ -141,6 +146,13 @@ class _CoverSceneState extends State<CoverScene> with SingleTickerProviderStateM
         at(8, 124, Icons.park, 38, AppColors.genre(FestivalGenre.nature)),
         at(52, 134, Icons.forest, 30, AppColors.genre(FestivalGenre.nature)),
         at(174, 134, Icons.park, 30, AppColors.genre(FestivalGenre.nature)),
+        at(262, 166, Icons.account_balance, 26, AppColors.genre(FestivalGenre.heritage)),
+        // 특별한 제주 칸: 바다엔 파도, 오름 꼭대기엔 산, 올레길 위엔 발자국, 길가엔 장바구니(오일장) · 국그릇(향토음식)
+        at(300, 135, Icons.waves, 22, AppColors.local(LocalSection.beach)),
+        at(180, 100, Icons.landscape, 26, AppColors.local(LocalSection.oreum)),
+        at(146, 194, Icons.directions_walk, 18, AppColors.local(LocalSection.olle)),
+        at(-18, 170, Icons.shopping_basket, 24, AppColors.local(LocalSection.market)),
+        at(50, 172, Icons.ramen_dining, 22, AppColors.local(LocalSection.food)),
       ],
     };
   }
