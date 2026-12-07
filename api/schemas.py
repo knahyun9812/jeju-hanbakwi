@@ -1,5 +1,6 @@
 """주고받는 자료의 모양. docs/api.md 와 같아야 합니다."""
 
+from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -230,3 +231,138 @@ class ReviewOptions(BaseModel):
 
 class ReportResult(BaseModel):
     hidden: bool   # 이번 신고로 숨겨졌는지
+
+
+# ---------------------------------------------------------------- 관리자 (docs/api.md 「관리자 주소」)
+# 들어오는 값은 모양(글자 · 숫자 · 날짜)만 여기서 보고, 규칙(필수 칸 · 제주 안 좌표 …)은
+# services/admin.py 가 화면에 그대로 보일 한국어 안내 문구로 검사합니다. 그래서 칸이 모두 "없어도 됨"입니다.
+
+class AdminWhoami(BaseModel):
+    email: str | None
+
+
+class AdminUser(BaseModel):
+    id: str
+    email: str | None
+    suspended: bool
+    created_at: str
+    review_count: int
+
+
+class AdminUserPage(BaseModel):
+    items: list[AdminUser]
+    next_cursor: int | None
+    total: int
+
+
+class AdminUserPatch(BaseModel):
+    suspended: bool
+
+
+class AdminFestivalIn(BaseModel):
+    """추가(POST) · 수정(PATCH) 같이 씀. 수정은 보낸 칸만 고칩니다."""
+    kind: str | None = None
+    icon: str | None = None
+    name: str | None = None
+    region: str | None = None
+    place: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    homepage: str | None = None
+    summary: str | None = None
+    highlights: list[str] | None = None
+    tags: list[str] | None = None
+    indoor: bool | None = None
+    hidden: bool | None = None
+
+
+class AdminFestival(BaseModel):
+    id: str
+    kind: str
+    icon: str
+    name: str
+    region: str
+    place: str
+    lat: float
+    lng: float
+    start_date: str | None
+    end_date: str | None
+    homepage: str | None
+    summary: str
+    highlights: list[str]
+    tags: list[str]
+    indoor: bool | None = None
+    source: str
+    hidden: bool
+    updated_at: str | None = None
+
+
+class AdminFestivalPage(BaseModel):
+    items: list[AdminFestival]
+    next_cursor: int | None
+    total: int
+
+
+class AdminLocalIn(BaseModel):
+    section: str | None = None
+    icon: str | None = None
+    name: str | None = None
+    region: str | None = None
+    address: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+    summary: str | None = None
+    tags: list[str] | None = None
+    homepage: str | None = None
+    sort_key: int | None = None
+    hidden: bool | None = None
+
+
+class AdminLocalPlace(BaseModel):
+    id: str
+    section: str
+    icon: str
+    name: str
+    region: str
+    address: str
+    lat: float
+    lng: float
+    summary: str
+    tags: list[str]
+    homepage: str | None
+    sort_key: int
+    source: str
+    hidden: bool
+
+
+class AdminLocalPage(BaseModel):
+    items: list[AdminLocalPlace]
+    next_cursor: int | None
+    total: int
+
+
+class AdminReview(BaseModel):
+    id: int
+    kind: str
+    place_id: str
+    place_name: str
+    body: str
+    emotion: str | None
+    tags: list[str]
+    author: str
+    user_email: str | None
+    hidden: bool
+    report_count: int
+    created_at: str
+
+
+class AdminReviewPage(BaseModel):
+    items: list[AdminReview]
+    next_cursor: int | None
+    total: int
+
+
+class AdminHiddenPatch(BaseModel):
+    hidden: bool

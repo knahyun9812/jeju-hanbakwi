@@ -158,6 +158,11 @@
 | PATCH | `/reviews/{id}` | 필요 | 내 후기 고치기 (내 글이 아니면 404) |
 | DELETE | `/reviews/{id}` | 필요 | 내 후기 지우기 (내 글이 아니면 404) |
 | POST | `/reviews/{id}/report` | 필요 | 후기 신고 (서로 다른 3명이 신고하면 숨김) |
+| GET | `/admin/whoami` | 관리자 | 관리자인지 확인 (아니면 403) |
+| GET · PATCH | `/admin/users` · `/admin/users/{id}` | 관리자 | 사용자 목록 · 이용 정지 / 해제 |
+| GET · POST · PATCH | `/admin/festivals` · `/admin/festivals/{id}` | 관리자 | 문화생활 목록 · 추가 · 수정 · 숨김 |
+| GET · POST · PATCH | `/admin/local` · `/admin/local/{id}` | 관리자 | 특별한 제주 목록 · 추가 · 수정 · 숨김 |
+| GET · PATCH | `/admin/reviews` · `/admin/reviews/{id}` | 관리자 | 후기 목록(신고 많은 순) · 숨김 / 다시 보이기 |
 | GET | `/local` | - | 특별한 제주 전체. `?section=market` 처럼 한 칸만 |
 | GET | `/local/{id}` | - | 특별한 제주 한 곳 (없으면 404) |
 | GET | `/weather` | - | 제주시·서귀포시 오늘부터 4일 날씨 |
@@ -363,6 +368,11 @@
 - 같은 사람이 여러 번 신고해도 한 번으로 셉니다. **서로 다른 3명**이 신고하면 숨겨져 목록에 나오지 않습니다(`hidden: true`).
 - 내 글은 신고할 수 없습니다(`400`). 없거나 이미 숨긴 후기는 `404`.
 
+### 이용 정지된 사용자
+
+관리자가 정지한 사용자(`profiles.suspended`)는 **후기 쓰기 · 고치기 · 신고**와 **`POST /help/ask`** 에서
+`403` `{ "detail": "이용이 정지된 계정이에요. 운영자에게 문의해 주세요." }` 를 받습니다. 보기와 내 후기 지우기는 됩니다.
+
 ### GET /local
 
 - 쿼리: `section`(선택) — `market` · `oreum` · `beach` · `olle` · `food` · `myth`. 없으면 전부. 모르는 값이면 `422`.
@@ -434,3 +444,84 @@
 - `GET /me/trips` → `[ { "id": 3, "title": "부모님과 제주", "itinerary": [ ... ], "created_at": "2026-12-01T03:00:00+00:00" } ]`
 - `POST /me/trips` 요청 `{ "title": "부모님과 제주", "itinerary": [ ... ] }` → `201` 저장된 일정
 - `DELETE /me/trips/3` → `204` (내 일정이 아니면 404)
+
+## 관리자 주소
+
+웹 `/admin` 이 부릅니다. 고객(운영자)이 개발자 없이 사용자 · 여행지 · 후기를 관리합니다. 표는 `012_admin.sql`.
+
+- **관리자 확인은 서버가 합니다.** 서버 환경변수 `ADMIN_EMAILS`(쉼표로 여러 개)에 적힌 이메일로 로그인한 사람만 통과합니다.
+  로그인 안 했으면 `401`, 관리자가 아니면 `403` `{ "detail": "관리자만 쓸 수 있어요." }`. 화면에서 메뉴를 숨기는 것은 편의일 뿐입니다.
+- **지우는 주소는 없습니다.** 여행지 · 후기는 숨기고, 사용자는 정지합니다. 모두 되돌릴 수 있습니다(찜 · 일정 · 후기가 가리키고 있어 지우면 깨짐).
+- **나눠 받기**: 목록은 `?cursor=0&size=20`(size 1~50). 응답의 `next_cursor` 를 다음 `cursor` 로 보내면 다음 묶음, `null` 이면 끝입니다. `total` 은 조건에 맞는 전체 수.
+- **검색**: `?q=` 50자까지. 이름(여행지) · 이메일(사용자) · 글(후기)의 일부.
+- 값이 틀리면 `422` 와 화면에 그대로 보일 안내 문구 `{ "detail": "이름을 적어 주세요." }`. 없는 것이면 `404`.
+
+### GET /admin/whoami
+
+→ `{ "email": "admin@example.com" }`. 화면이 「관리자 메뉴를 보일지」 정할 때 씁니다.
+
+### 사용자
+
+```json
+AdminUser { "id": "UUID", "email": "a@b.com", "suspended": false, "created_at": "2026-12-01T00:00:00+00:00", "review_count": 2 }
+```
+
+- `GET /admin/users?q=&cursor=&size=` → `{ "items": [AdminUser], "next_cursor": 20, "total": 31 }` (가입한 순서의 거꾸로)
+- `PATCH /admin/users/{id}` 요청 `{ "suspended": true }` → `AdminUser`.
+  - **자기 자신은 정지할 수 없습니다**(`400` `{ "detail": "자기 자신은 정지할 수 없어요." }`).
+  - 정지하면 후기 쓰기 · 고치기 · 신고, 도움말 AI 질문이 `403` 이 됩니다(위 「이용 정지된 사용자」).
+- 사용자 목록은 가입할 때 자동으로 한 줄 적히는 `profiles` 표입니다(로그인 정보 `auth.users` 를 따라 적음).
+
+### 여행지 — 문화생활(`/admin/festivals`) · 특별한 제주(`/admin/local`)
+
+DB 한 줄 모양 그대로 주고받습니다(화면용 계산 값 `months` · `genre` 는 없음). 둘 다 `hidden` 칸이 있습니다.
+
+```json
+AdminFestival {
+  "id": "admin-3f2a9c1b", "kind": "festival", "icon": "flower", "name": "…", "region": "제주시", "place": "…",
+  "lat": 33.5, "lng": 126.5, "start_date": "2026-04-04", "end_date": "2026-04-05",
+  "homepage": null, "summary": "", "highlights": [], "tags": [], "indoor": null,
+  "source": "직접 입력", "hidden": false, "updated_at": "…"
+}
+AdminLocalPlace {
+  "id": "admin-…", "section": "oreum", "icon": "mountain", "name": "…", "region": "서귀포시", "address": "…",
+  "lat": 33.3, "lng": 126.6, "summary": "", "tags": [], "homepage": null, "sort_key": 0,
+  "source": "직접 입력", "hidden": false
+}
+```
+
+- `GET /admin/festivals?q=&hidden=&cursor=&size=` → `{ "items": [AdminFestival], "next_cursor": …, "total": … }`.
+  `hidden=true` 숨긴 것만, `false` 보이는 것만, 없으면 전부(숨긴 것도). 이름 순.
+- `POST /admin/festivals` → `201` 만든 `AdminFestival`. `id` 는 서버가 `admin-` + 무작위 8글자로 정하고, `source` 는 `직접 입력`.
+- `PATCH /admin/festivals/{id}` → **보낸 칸만** 고칩니다. `{ "hidden": true }` 만 보내면 숨김, `false` 면 다시 보이기. 아무 칸도 없으면 `400`.
+- `/admin/local` 도 같습니다(`section` 이 `kind` 자리). 특별한 제주의 칸마다 다른 값(`extra`: 장날 · 코스 · 높이 …)은 관리자 화면에서 고치지 않습니다.
+- **숨긴 곳**은 `GET /festivals` · `/festivals/{id}` · `/local` · `/local/{id}` 에 나오지 않고(상세는 `404`), 새 후기도 쓸 수 없습니다.
+
+검사 (추가는 필수 칸 모두, 수정은 보낸 칸만):
+
+| 칸 | 규칙 | 안내 문구 |
+|---|---|---|
+| `name` | 앞뒤 빈칸 뺀 1~100자 | 이름을 적어 주세요. |
+| `lat` · `lng` | 위도 33.0~33.7, 경도 126.0~127.0 (제주 안) | 제주 안의 좌표를 넣어 주세요. |
+| `region` | 제주시 · 서귀포시 | 지역은 제주시 · 서귀포시 중에서 골라 주세요. |
+| `kind` | festival · popup · exhibition · performance · sport · space | 종류를 목록에서 골라 주세요. |
+| `section` | market · oreum · beach · olle · food · myth | 칸을 목록에서 골라 주세요. |
+| `icon` | 1~30자 | 그림 이름을 적어 주세요. |
+| `start_date` · `end_date` | `space` 가 아니면 둘 다 필요, 끝 ≥ 시작 | 시작일과 종료일을 넣어 주세요. / 종료일이 시작일보다 빠를 수 없어요. |
+| `homepage` | 비우면 `null`, 있으면 `http(s)://` 로 시작 | 누리집 주소는 http:// 또는 https:// 로 시작해야 해요. |
+
+### 후기 (`/admin/reviews`)
+
+```json
+AdminReview {
+  "id": 7, "kind": "festival", "place_id": "canola", "place_name": "서귀포 유채꽃축제",
+  "body": "…", "emotion": "love", "tags": [], "author": "ab**", "user_email": "abcd@example.com",
+  "hidden": true, "report_count": 3, "created_at": "…"
+}
+```
+
+- `GET /admin/reviews?q=&hidden=&cursor=&size=` → `{ "items": [AdminReview], "next_cursor": …, "total": … }`.
+  **신고 많은 순 → 최신 순**이라 신고가 쌓인 후기가 맨 위에 옵니다. `hidden` 은 여행지와 같습니다.
+- `PATCH /admin/reviews/{id}` 요청 `{ "hidden": false }` → `AdminReview`.
+  - 숨김(`true`): 일반 후기 목록에서 빠집니다.
+  - 다시 보이기(`false`): **그 후기의 신고 기록도 지웁니다.** (안 지우면 한 명만 더 신고해도 바로 다시 숨겨지므로)

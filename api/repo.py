@@ -22,6 +22,13 @@
   delete_my_review(user_id, review_id) → 지웠는지
   add_review_report(review_id, user_id) → 그 후기를 신고한 서로 다른 사람 수
   hide_review(review_id) → 숨김
+  is_suspended(user_id) → 관리자가 이용 정지했는지
+관리자(012_admin.sql) — 목록은 (그 쪽 행, 조건에 맞는 전체 수)
+  admin_list_users(q, offset, size) · set_suspended(user_id, suspended) → admin_users 행 또는 None
+  admin_list_places(table, q, hidden, offset, size) · admin_get_place(table, id)
+  add_place(table, row) · update_place(table, id, fields) → 행 또는 None   (table: festivals · local_places)
+  admin_list_reviews(q, hidden, offset, size) · admin_get_review(id) → admin_reviews 행
+  set_review_hidden(review_id, hidden) · clear_review_reports(review_id)
 """
 
 from datetime import datetime, timezone
@@ -61,24 +68,26 @@ class SupabaseRepo:
 
     # ---------- 지역축제 · 팝업 ----------
     def list_festivals(self):
-        """축제 · 팝업 테이블의 행을 시작 날짜 순서로 모두 돌려줍니다. (모양 바꾸기는 services/festivals.py)"""
-        result = self.db.table("festivals").select("*").order("start_date").order("id").execute()
+        """축제 · 팝업 테이블의 행을 시작 날짜 순서로 모두 돌려줍니다. 관리자가 숨긴 곳은 뺍니다. (모양 바꾸기는 services/festivals.py)"""
+        result = (
+            self.db.table("festivals").select("*").eq("hidden", False).order("start_date").order("id").execute()
+        )
         return result.data
 
     def get_festival(self, festival_id: str):
-        result = self.db.table("festivals").select("*").eq("id", festival_id).limit(1).execute()
+        result = self.db.table("festivals").select("*").eq("id", festival_id).eq("hidden", False).limit(1).execute()
         return result.data[0] if result.data else None
 
     # ---------- 특별한 제주 (009_local_places.sql) ----------
     def list_local_places(self, section: str | None = None):
         """특별한 제주 행을 칸 안 순서(sort_key) → 이름 순으로. section 을 주면 그 칸만. (모양 바꾸기는 services/local_places.py)"""
-        query = self.db.table("local_places").select("*")
+        query = self.db.table("local_places").select("*").eq("hidden", False)   # 관리자가 숨긴 곳은 빼기
         if section:
             query = query.eq("section", section)
         return query.order("sort_key").order("name").execute().data
 
     def get_local_place(self, place_id: str):
-        result = self.db.table("local_places").select("*").eq("id", place_id).limit(1).execute()
+        result = self.db.table("local_places").select("*").eq("id", place_id).eq("hidden", False).limit(1).execute()
         return result.data[0] if result.data else None
 
     # ---------- AI 꿀팁 저장 (005_festival_ai_tips.sql) ----------
@@ -147,6 +156,71 @@ class SupabaseRepo:
 
     def hide_review(self, review_id: int):
         self.db.table("reviews").update({"hidden": True}).eq("id", review_id).execute()
+
+
+    # ---------- 이용 정지 · 관리자 (012_admin.sql) ----------
+    def is_suspended(self, user_id: str) -> bool:
+        result = self.db.table("profiles").select("suspended").eq("id", user_id).limit(1).execute()
+        return bool(result.data and result.data[0]["suspended"])
+
+    def admin_list_users(self, q: str | None, offset: int, size: int):
+        query = self.db.table("admin_users").select("*", count="exact")
+        if q:
+            query = query.ilike("email", f"%{q}%")
+        result = query.order("no", desc=True).range(offset, offset + size - 1).execute()
+        return result.data, result.count or 0
+
+    def set_suspended(self, user_id: str, suspended: bool):
+        result = self.db.table("profiles").update({"suspended": suspended}).eq("id", user_id).execute()
+        if not result.data:
+            return None
+        return self.db.table("admin_users").select("*").eq("id", user_id).limit(1).execute().data[0]
+
+    def admin_list_places(self, table: str, q: str | None, hidden: bool | None, offset: int, size: int):
+        """숨긴 곳까지 포함한 목록(이름 순). table 은 festivals 또는 local_places (services/admin.py 가 정함)."""
+        query = self.db.table(table).select("*", count="exact")
+        if q:
+            query = query.ilike("name", f"%{q}%")
+        if hidden is not None:
+            query = query.eq("hidden", hidden)
+        result = query.order("name").order("id").range(offset, offset + size - 1).execute()
+        return result.data, result.count or 0
+
+    def admin_get_place(self, table: str, place_id: str):
+        result = self.db.table(table).select("*").eq("id", place_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    def add_place(self, table: str, row: dict):
+        return self.db.table(table).insert(row).execute().data[0]
+
+    def update_place(self, table: str, place_id: str, fields: dict):
+        fields = {**fields, "updated_at": datetime.now(timezone.utc).isoformat()}
+        result = self.db.table(table).update(fields).eq("id", place_id).execute()
+        return result.data[0] if result.data else None
+
+    def admin_list_reviews(self, q: str | None, hidden: bool | None, offset: int, size: int):
+        """신고 많은 순 → 최신 순. 숨긴 후기도 포함."""
+        query = self.db.table("admin_reviews").select("*", count="exact")
+        if q:
+            query = query.ilike("body", f"%{q}%")
+        if hidden is not None:
+            query = query.eq("hidden", hidden)
+        result = (
+            query.order("report_count", desc=True).order("created_at", desc=True).order("id", desc=True)
+            .range(offset, offset + size - 1).execute()
+        )
+        return result.data, result.count or 0
+
+    def admin_get_review(self, review_id: int):
+        result = self.db.table("admin_reviews").select("*").eq("id", review_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    def set_review_hidden(self, review_id: int, hidden: bool) -> bool:
+        result = self.db.table("reviews").update({"hidden": hidden}).eq("id", review_id).execute()
+        return bool(result.data)
+
+    def clear_review_reports(self, review_id: int):
+        self.db.table("review_reports").delete().eq("review_id", review_id).execute()
 
 
 def get_repo() -> SupabaseRepo:

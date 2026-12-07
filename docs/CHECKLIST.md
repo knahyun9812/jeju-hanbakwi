@@ -311,6 +311,27 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | 웹: 개인정보 처리방침 `/privacy` · 로그인 전 수집 · 이용 동의 창(학습용 초안) — 도움말 AI 「구글로 로그인」을 누르면 동의 창(받는 항목 · 목적 · 보관 · 거부 가능, 필수 체크 1개, 처리방침 새 탭) → 체크해야 「동의하고 구글로 로그인」. 동의 기록 `jeju-moment:privacy-consent`(버전 · 시각, 이 브라우저에만), 버전이 바뀌면 다시 물음. 아래쪽에 처리방침 링크. 문구 `brand.ts` 의 `PRIVACY_TEXT`, 계산 `lib/consent.ts`, 상태 `hooks/useConsent.ts`, 화면 `ConsentDialog.tsx` | ✅ lint · tsc · vitest 146건(동의 3건 더함) · build. ✅ 가짜 Supabase 값으로 빌드한 3001: 375px 동의 창 · 체크 전 버튼 잠김 · 취소 → 로그인 버튼, 체크 → 동의 → 기록 저장 → Supabase 구글 로그인 주소로 이동, 두 번째는 동의 창 없이 바로 이동, 넓은 화면 `/privacy` 일곱 절 · 아래 링크. ⏳ 진짜 구글 로그인까지는 Supabase 공개 키가 비어 있어 못 봄 |
 | 앱: 개인정보 처리방침 화면 · 로그인 전 수집 · 이용 동의 칸(웹과 같은 글 · 같은 저장 모양 `jeju-moment:privacy-consent`) — 도움말 시트 「구글로 로그인」 → 동의 칸(필수 체크 · 처리방침 전문 화면) → 「동의하고 구글로 로그인」. 문구 `brand.dart` 의 `PrivacyText`, 계산 `logic/consent.dart`, 상태 `controllers/consent_controller.dart`(AppScope.consent), 화면 `widgets/consent_box.dart` · `screens/privacy_screen.dart` | ✅ 크롬(web-server, 가짜 Supabase 값) 375px: 시트 → 로그인 버튼 → 동의 칸 → 처리방침 전문 화면 (2026-12-04). ⏳ 에뮬레이터 · 진짜 구글 로그인은 env.json 에 Supabase 값이 없어 못 봄 | ✅ flutter test 168건(동의 계산 3 · 화면 흐름 1: 체크 전 잠김 · 취소 · 전문 화면 갔다 오기 · 동의 저장 뒤 로그인) · analyze 오류 · 경고 0 |
 
+## 관리자 모드 (2026-12-07, `my-jeju` 브랜치)
+
+고객이 개발자 없이 사용자 · 여행지(문화생활 `festivals` · 특별한 제주 `local_places`) · 후기를 관리합니다. 웹 `/admin` 만(앱은 사용자가 원할 때).
+지우지 않고 숨김 · 정지(되돌릴 수 있음). 관리자는 서버 환경변수 `ADMIN_EMAILS`. 표 `012_admin.sql`(`hidden` 칸 · `profiles` · `admin_users` · `admin_reviews` 보기).
+정지된 사용자는 후기 쓰기 · 고치기 · 신고, 도움말 AI 질문이 403(보기 · 내 후기 지우기는 됨). 확인은 연습용 DB(Docker) + `local-dev-token`(local-tester@example.com) 으로 했습니다.
+
+| 체크 항목 | 서버 | 웹 |
+|---|---|---|
+| 관리자가 아닌 계정으로 관리자 주소 → 403 (서버가 막음) | ✅ pytest: 관리자 주소 11개 모두 회원 403 · 로그인 없음 401 · `ADMIN_EMAILS` 비면 관리자 없음. ✅ 로컬 서버: `ADMIN_EMAILS` 비운 채 `local-dev-token` 으로 `/admin/whoami` → 403 「관리자만 쓸 수 있어요.」 | ⏳ 웹 단계 |
+| 관리자가 자기 자신을 정지할 수 없다 | ✅ pytest 400. ✅ 로컬 서버: 자기 정지 → 400 「자기 자신은 정지할 수 없어요.」 | ⏳ 웹 단계 |
+| 숨긴 여행지는 일반 목록 · 상세에서 안 보이고 관리자 목록에서는 보인다 | ✅ pytest(문화생활 · 특별한 제주, 숨긴 곳 새 후기 404). ✅ 로컬 서버: 새 축제 숨김 → `/festivals` 에 없음 · 상세 404 · `/admin/festivals?hidden=true` 에 있음, 특별한 제주 `oreum-gunsan` 숨김 → `/local/{id}` 404 | ⏳ 웹 단계 |
+| 숨김 → 다시 보이기 | ✅ pytest · 로컬 서버(축제 · 특별한 제주 · 후기 모두 다시 200 / 목록에 돌아옴). 후기를 다시 보이면 신고 기록도 지움(한 명 신고로 바로 다시 숨지 않게) | ⏳ 웹 단계 |
+| 추가 · 수정에 잘못된 값(빈 제목, 제주 밖 좌표) → 안내 문구 | ✅ pytest: 추가 10가지 · 수정 5가지 문구(빈 이름 · 서울 좌표 · 지역 · 종류 · 그림 · 기간 · 종료<시작 · 누리집 · null · 빈 요청). ✅ 로컬 서버: 빈 이름 · 서울 좌표 → 422 + 문구, 보낸 칸만 수정 | ⏳ 웹 단계 |
+| 목록에 검색과 「더 보기」 | ✅ 서버: `q` 검색 · `cursor`/`size` 나눠 받기(`next_cursor`). 로컬 서버 문화생활 155곳 20개씩 → `next_cursor` 20 → 40 | ⏳ 웹 단계 |
+| 신고가 쌓인 후기를 먼저 | ✅ pytest(신고 많은 순 → 최신 순) · 로컬 서버 `admin_reviews` 보기(곳 이름 · 신고 수) | ⏳ 웹 단계 |
+| 정지된 사용자는 쓰기를 못 함 | ✅ pytest(후기 쓰기 · 고치기 · 신고 · AI 질문 403, 보기 200). ✅ 로컬 DB 에서 정지 → `/help/ask` · 신고 403, 풀어 둠 | — |
+| 불러오는 중 · 결과 없음 · 오류 화면 / 폰 폭 표 / 관리자 사용법 | — | ⏳ 웹 단계 |
+
+서버 검사: pytest 187건(관리자 55건 더함). 연습용 DB 에 012 넣음(가입 자동 기록 트리거 확인: `auth.users` 에 두 번째 사용자를 넣자 `profiles` 에 생김).
+⏳ 진짜 Supabase 에는 012 를 아직 안 넣음(이 PC 는 연습용 DB 만 씀) — 진짜 DB 를 쓸 때 SQL Editor 에서 012 실행, 서버 환경변수 `ADMIN_EMAILS` 설정.
+
 ## 확인하다 찾아 고친 것
 
 | 날짜 | 문제 | 원인과 수정 |

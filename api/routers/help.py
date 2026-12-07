@@ -6,7 +6,7 @@
 
 from fastapi import APIRouter, Depends, Header
 
-from auth import get_current_user
+from auth import get_active_user, get_current_user
 from config import settings
 from repo import get_repo
 from schemas import HelpAnswer, HelpQuestion, HelpUsage, User
@@ -24,7 +24,7 @@ def get_help_asker():
 @router.post("/help/ask", response_model=HelpAnswer)
 def ask_help(
     body: HelpQuestion,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_active_user),   # 이용 정지된 사람은 403
     repo=Depends(get_repo),
     ask=Depends(get_help_asker),
     x_gemini_key: str | None = Header(default=None),  # 본인 키. 이 요청에만 쓰고 저장 · 기록하지 않음

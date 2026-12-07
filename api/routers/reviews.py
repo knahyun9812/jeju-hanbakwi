@@ -2,6 +2,7 @@
 
 일(검사 · 숨기기 · 모양)은 services/reviews.py 가 합니다. 여기서는 받아 넘기고, 문제를 HTTP 오류로 바꾸기만 합니다.
 사용자는 get_current_user 가 확인한 user.id 만 씁니다. 요청에 사용자 ID 를 받지 않습니다.
+쓰기 · 고치기 · 신고는 get_active_user 로 이용 정지된 사람을 막습니다(지우기는 허용).
 """
 
 import logging
@@ -9,7 +10,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from auth import get_current_user, get_optional_user
+from auth import get_active_user, get_current_user, get_optional_user
 from repo import get_repo
 from schemas import ReportResult, Review, ReviewEdit, ReviewIn, ReviewList, ReviewOptions, User
 from services import reviews as review_service
@@ -51,14 +52,14 @@ def list_reviews(
 
 
 @router.post("/reviews", response_model=Review, status_code=201)
-def write_review(body: ReviewIn, user: User = Depends(get_current_user), repo=Depends(get_repo)):
+def write_review(body: ReviewIn, user: User = Depends(get_active_user), repo=Depends(get_repo)):
     return run(lambda: review_service.write_review(
         repo, user.id, user.email, body.kind, body.place_id, body.body, body.emotion, body.tags,
     ))
 
 
 @router.patch("/reviews/{review_id}", response_model=Review)
-def edit_review(review_id: int, body: ReviewEdit, user: User = Depends(get_current_user), repo=Depends(get_repo)):
+def edit_review(review_id: int, body: ReviewEdit, user: User = Depends(get_active_user), repo=Depends(get_repo)):
     return run(lambda: review_service.edit_review(repo, user.id, review_id, body.body, body.emotion, body.tags))
 
 
@@ -69,5 +70,5 @@ def delete_review(review_id: int, user: User = Depends(get_current_user), repo=D
 
 
 @router.post("/reviews/{review_id}/report", response_model=ReportResult)
-def report_review(review_id: int, user: User = Depends(get_current_user), repo=Depends(get_repo)):
+def report_review(review_id: int, user: User = Depends(get_active_user), repo=Depends(get_repo)):
     return run(lambda: review_service.report_review(repo, user.id, review_id))

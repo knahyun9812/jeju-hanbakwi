@@ -61,6 +61,7 @@ def make_festival_row(festival_id: str, kind: str, start: str, end: str, tags: l
         "image_license": "CC0" if image else None,
         "image_page": "https://commons.wikimedia.org/wiki/File:x.jpg" if image else None,
         "updated_at": "2026-12-01T00:00:00+00:00",
+        "hidden": False,
     }
 
 
@@ -77,7 +78,7 @@ def make_local_row(place_id: str, section: str, name: str, extra: dict, sort_key
     return {
         "id": place_id, "section": section, "sort_key": sort_key, "icon": "store", "name": name, "region": "제주시",
         "address": "제주특별자치도 어딘가", "lat": 33.5, "lng": 126.5, "summary": "소개", "tags": [], "homepage": None,
-        "source": "공공데이터", "extra": extra,
+        "source": "공공데이터", "extra": extra, "hidden": False,
     }
 
 
@@ -101,6 +102,80 @@ class FakeRepo:
         self.reviews = []      # 후기 행 (011_reviews.sql 모양)
         self.review_reports = set()   # (review_id, user_id)
         self._clock = 0        # created_at 이 차례대로 커지게 (최신 순 정렬 확인용)
+        self.profiles = []     # 사용자 목록 (012_admin.sql 의 profiles 모양)
+
+    # ---------- 이용 정지 · 관리자 ----------
+    def add_profile(self, user_id, email, suspended=False):
+        """테스트가 사용자를 넣을 때 씁니다. (진짜 DB 는 가입할 때 자동으로 들어감)"""
+        self.profiles.append({"no": len(self.profiles) + 1, "id": user_id, "email": email,
+                              "suspended": suspended, "created_at": "2026-12-01T00:00:00+00:00"})
+
+    def _admin_user(self, profile):
+        count = sum(1 for r in self.reviews if r["user_id"] == profile["id"])
+        return {**profile, "review_count": count}
+
+    def is_suspended(self, user_id):
+        return any(p["id"] == user_id and p["suspended"] for p in self.profiles)
+
+    def admin_list_users(self, q, offset, size):
+        rows = [p for p in reversed(self.profiles) if not q or q.lower() in (p["email"] or "").lower()]
+        return [self._admin_user(p) for p in rows[offset:offset + size]], len(rows)
+
+    def set_suspended(self, user_id, suspended):
+        profile = next((p for p in self.profiles if p["id"] == user_id), None)
+        if profile is None:
+            return None
+        profile["suspended"] = suspended
+        return self._admin_user(profile)
+
+    def _table(self, table):
+        return {"festivals": self.festivals, "local_places": self.local_places}[table]
+
+    def admin_list_places(self, table, q, hidden, offset, size):
+        rows = [r for r in self._table(table)
+                if (not q or q.lower() in r["name"].lower()) and hidden in (None, r.get("hidden", False))]
+        rows.sort(key=lambda r: (r["name"], r["id"]))
+        return [dict(r) for r in rows[offset:offset + size]], len(rows)
+
+    def admin_get_place(self, table, place_id):
+        return next((dict(r) for r in self._table(table) if r["id"] == place_id), None)
+
+    def add_place(self, table, row):
+        saved = {"updated_at": "2026-12-07T00:00:00+00:00", **row}
+        self._table(table).append(saved)
+        return dict(saved)
+
+    def update_place(self, table, place_id, fields):
+        row = next((r for r in self._table(table) if r["id"] == place_id), None)
+        if row is None:
+            return None
+        row.update(fields)
+        return dict(row)
+
+    def _admin_review(self, row):
+        reports = sum(1 for rid, _ in self.review_reports if rid == row["id"])
+        email = next((p["email"] for p in self.profiles if p["id"] == row["user_id"]), None)
+        return {**row, "place_name": row["place_id"], "user_email": email, "report_count": reports}
+
+    def admin_list_reviews(self, q, hidden, offset, size):
+        rows = [self._admin_review(r) for r in self.reviews
+                if (not q or q in r["body"]) and hidden in (None, r.get("hidden", False))]
+        rows.sort(key=lambda r: (r["report_count"], r["created_at"], r["id"]), reverse=True)
+        return rows[offset:offset + size], len(rows)
+
+    def admin_get_review(self, review_id):
+        row = self.get_review(review_id)
+        return self._admin_review(row) if row else None
+
+    def set_review_hidden(self, review_id, hidden):
+        row = self.get_review(review_id)
+        if row is None:
+            return False
+        row["hidden"] = hidden
+        return True
+
+    def clear_review_reports(self, review_id):
+        self.review_reports = {(rid, uid) for rid, uid in self.review_reports if rid != review_id}
 
     def get_help_usage(self, user_id, day):
         return self.help_usage.get((user_id, day), 0)
@@ -115,7 +190,7 @@ class FakeRepo:
         return f"2026-12-07T00:00:{self._clock:02d}+00:00"
 
     def list_reviews(self, kind, place_id, limit=50):
-        rows = [r for r in self.reviews if r["kind"] == kind and r["place_id"] == place_id and not r["hidden"]]
+        rows = [r for r in self.reviews if r["kind"] == kind and r["place_id"] == place_id and not r.get("hidden")]
         return sorted(rows, key=lambda r: r["created_at"], reverse=True)[:limit]
 
     def get_review(self, review_id):
@@ -154,17 +229,17 @@ class FakeRepo:
         self.get_review(review_id)["hidden"] = True
 
     def list_local_places(self, section=None):
-        rows = [r for r in self.local_places if section in (None, r["section"])]
+        rows = [r for r in self.local_places if section in (None, r["section"]) and not r.get("hidden")]
         return sorted(rows, key=lambda r: (r["sort_key"], r["name"]))
 
     def get_local_place(self, place_id):
-        return next((r for r in self.local_places if r["id"] == place_id), None)
+        return next((r for r in self.local_places if r["id"] == place_id and not r.get("hidden")), None)
 
     def list_festivals(self):
-        return self.festivals
+        return [f for f in self.festivals if not f.get("hidden")]
 
     def get_festival(self, festival_id):
-        return next((f for f in self.festivals if f["id"] == festival_id), None)
+        return next((f for f in self.festivals if f["id"] == festival_id and not f.get("hidden")), None)
 
     def get_ai_tips(self, festival_id):
         return self.ai_tips.get(festival_id)

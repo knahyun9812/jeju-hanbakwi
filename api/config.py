@@ -29,5 +29,8 @@ class Settings:
     # 이 서버를 불러도 되는 화면 주소들(쉼표로 구분). 배포한 웹·앱 주소를 여기에 추가합니다.
     allowed_origins = [o.strip() for o in _env("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
 
+    # 관리자 이메일(쉼표로 구분). 여기 적힌 이메일로 로그인한 사람만 /admin 주소를 씁니다. 비우면 관리자 없음.
+    admin_emails = [e.strip().lower() for e in _env("ADMIN_EMAILS").split(",") if e.strip()]
+
 
 settings = Settings()
