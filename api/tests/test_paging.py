@@ -202,3 +202,52 @@ def test_reviews_mine_is_first_even_if_old(client, repo):
     assert first["items"][0]["mine"] is True and first["items"][1]["id"] == 13
     items, _ = walk(client, "/reviews", kind="festival", place_id="canola", size=5)
     assert len({r["id"] for r in items}) == 13
+
+
+# ---------------------------------------------------------------- 문화생활 상태 칩(status)
+
+def status_rows(repo):
+    """오늘(12-07) 기준: 진행 중 둘(끝 12-10 · 12-20) · 곧 시작 하나 · 끝난 것 둘 · 문화공간 하나"""
+    late = make_festival_row("now-late", "exhibition", "2026-11-01", "2026-12-20", [])
+    soon_end = make_festival_row("now-soon-end", "exhibition", "2026-12-01", "2026-12-10", [])
+    coming = make_festival_row("coming", "exhibition", "2026-12-15", "2027-01-15", [])
+    old = make_festival_row("ended-old", "exhibition", "2026-09-01", "2026-09-30", [])
+    recent = make_festival_row("ended-recent", "exhibition", "2026-11-01", "2026-12-06", [])
+    space = make_festival_row("lib", "space", "2026-01-01", "2026-01-01", [])
+    space["start_date"] = space["end_date"] = None
+    repo.festivals = [late, soon_end, coming, old, recent, space]
+
+
+def ids(client, **params):
+    return [f["id"] for f in walk(client, "/festivals", **params)[0]]
+
+
+def test_status_now_is_open_today_and_ending_first(client, repo):
+    status_rows(repo)
+    assert ids(client, status="now") == ["now-soon-end", "now-late", "lib"]
+
+
+def test_status_soon_is_not_yet_open(client, repo):
+    status_rows(repo)
+    assert ids(client, status="soon") == ["coming"]
+
+
+def test_status_past_is_ended_recent_first(client, repo):
+    status_rows(repo)
+    assert ids(client, status="past") == ["ended-recent", "ended-old"]
+
+
+def test_no_status_keeps_old_rule(client, repo):
+    status_rows(repo)
+    assert set(ids(client)) == {"now-late", "now-soon-end", "coming", "lib"}
+
+
+def test_bad_status_is_rejected(client):
+    assert client.get("/festivals", params={"status": "later"}).status_code == 422
+
+
+def test_end_of_current_moves_yearly_festival_to_this_year():
+    from services.festivals import end_of_current
+    yearly = {"dates": None, "last_held": {"start": "2025-12-20", "end": "2026-01-05"}}
+    assert end_of_current(yearly, "2026-12-25") == "2027-01-05"   # 해를 넘기는 축제를 12월에 보면 다음 해
+    assert end_of_current(yearly, "2026-01-02") == "2026-01-05"

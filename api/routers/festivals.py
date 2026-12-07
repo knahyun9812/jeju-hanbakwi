@@ -34,11 +34,12 @@ def list_festivals(
     month: int | None = Query(default=None, ge=1, le=12),
     when: str | None = Query(default=None, pattern=r"^(today|weekend|\d{4}-\d{2}-\d{2})$"),
     indoor: bool = False,
+    status: Literal["now", "soon", "past"] | None = None,
     cursor: int = CURSOR,
     size: int = SIZE,
     repo=Depends(get_repo),
 ):
-    filters = {"genre": genre, "tag": tag, "region": region, "q": q, "month": month, "when": when, "indoor": indoor}
+    filters = {"genre": genre, "tag": tag, "region": region, "q": q, "month": month, "when": when, "indoor": indoor, "status": status}
     found = festival_service.search_festivals(repo, filters, detail_service.korea_today())
     return paging.slice_page(found, cursor, size)
 

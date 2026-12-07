@@ -135,8 +135,36 @@ def is_on_day(festival: dict, day: str) -> bool:
     return start <= md <= end if start <= end else (md >= start or md <= end)
 
 
-def matches(festival: dict, filters: dict, today: str) -> bool:
+def end_of_current(festival: dict, today: str) -> str:
+    """진행 중인 것이 끝나는 날(「끝나는 날이 가까운 순」 정렬용). 축제는 올해 개최 기간의 끝을 오늘이 든 해로 옮깁니다."""
+    if festival["dates"]:
+        return festival["dates"]["end"]
+    held = festival["last_held"]
+    if not held:
+        return "9999-12-31"   # 문화공간: 끝이 없음
+    year = int(today[:4])
+    start_md, end_md = held["start"][5:], held["end"][5:]
+    # 해를 넘기는 축제(12월 ~ 1월)를 12월에 보면 끝은 다음 해
+    if start_md > end_md and today[5:] >= start_md:
+        year += 1
+    return f"{year}-{end_md}"
+
+
+def matches_status(festival: dict, status: str | None, today: str) -> bool:
+    """상태 칩: now 진행 중 · soon 곧 시작 · past 지난 · None(진행 중 + 곧 시작)"""
+    if status == "past":
+        return is_ended(festival, today)
     if is_ended(festival, today) or not is_shown_now(festival, today):
+        return False
+    if status == "now":
+        return is_on_day(festival, today)
+    if status == "soon":
+        return festival["kind"] != "space" and not is_on_day(festival, today)
+    return True
+
+
+def matches(festival: dict, filters: dict, today: str) -> bool:
+    if not matches_status(festival, filters.get("status"), today):
         return False
     if filters.get("genre") and festival["genre"] != filters["genre"]:
         return False
@@ -167,4 +195,11 @@ def search_festivals(repo, filters: dict, today: str) -> list[dict]:
     """조건에 맞는 것을 늘 같은 순서로 전부. 나눠 주기는 services/paging.py"""
     month = int(today[5:7])
     found = [f for f in list_festivals(repo) if matches(f, filters, today)]
+    status = filters.get("status")
+    if status == "now":
+        return sorted(found, key=lambda f: (f["kind"] == "space", end_of_current(f, today), f["name"], f["id"]))
+    if status == "past":
+        # 이름 · id 순으로 먼저 세운 뒤 끝난 날 늦은 순으로(안정 정렬이라 같은 날이면 이름 순이 남음)
+        by_name = sorted(found, key=lambda f: (f["name"], f["id"]))
+        return sorted(by_name, key=lambda f: f["dates"]["end"], reverse=True)
     return sorted(found, key=lambda f: sort_key(f, month))
