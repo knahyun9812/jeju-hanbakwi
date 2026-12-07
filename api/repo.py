@@ -27,7 +27,7 @@
 from datetime import datetime, timezone
 from functools import lru_cache
 
-from supabase import Client, create_client
+from supabase import Client, ClientOptions, create_client
 
 from config import settings
 
@@ -37,7 +37,10 @@ def get_client() -> Client:
     """Supabase 연결은 한 번만 만들어 계속 씁니다."""
     if not settings.supabase_url or not settings.supabase_service_role_key:
         raise RuntimeError("api/.env 에 SUPABASE_URL 과 SUPABASE_SERVICE_ROLE_KEY 를 넣어 주세요.")
-    return create_client(settings.supabase_url, settings.supabase_service_role_key)
+    # DB 가 꺼져 있을 때 기본값(다시 시도 + 120초)이면 요청 하나가 20초 넘게 매달립니다.
+    # 화면이 오래 기다리지 않고 바로 오류 안내를 보이도록, 다시 시도하지 않고 10초에서 끊습니다.
+    options = ClientOptions(postgrest_client_timeout=10, postgrest_client_retry=False)
+    return create_client(settings.supabase_url, settings.supabase_service_role_key, options=options)
 
 
 class SupabaseRepo:

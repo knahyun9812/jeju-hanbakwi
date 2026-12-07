@@ -4,6 +4,7 @@
 사용자는 get_current_user 가 확인한 user.id 만 씁니다. 요청에 사용자 ID 를 받지 않습니다.
 """
 
+import logging
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -15,14 +16,23 @@ from services import reviews as review_service
 from services.reviews import ReviewError
 
 router = APIRouter(tags=["후기"])
+log = logging.getLogger(__name__)
+
+DB_DOWN = "후기를 잠시 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."
 
 
 def run(work):
-    """서비스의 ReviewError → HTTP 오류. (주소마다 try 를 반복하지 않으려고)"""
+    """서비스의 ReviewError → 그 HTTP 오류. DB 가 꺼졌거나 표(011)가 없으면 → 503.
+
+    503 으로 따로 알려야 화면이 「후기 없음」과 「서버 문제」를 구분해 다시 시도를 보일 수 있습니다.
+    """
     try:
         return work()
     except ReviewError as error:
         raise HTTPException(status_code=error.status, detail=error.message) from error
+    except Exception as error:  # 연결 거부 · 시간 초과 · 표 없음(PGRST205) 등 DB 쪽 문제
+        log.exception("후기 DB 오류")
+        raise HTTPException(status_code=503, detail=DB_DOWN) from error
 
 
 @router.get("/reviews/options", response_model=ReviewOptions)
@@ -37,7 +47,7 @@ def list_reviews(
     user: User | None = Depends(get_optional_user),
     repo=Depends(get_repo),
 ):
-    return review_service.list_reviews(repo, kind, place_id, user.id if user else None)
+    return run(lambda: review_service.list_reviews(repo, kind, place_id, user.id if user else None))
 
 
 @router.post("/reviews", response_model=Review, status_code=201)

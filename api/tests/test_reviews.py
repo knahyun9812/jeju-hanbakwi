@@ -198,3 +198,37 @@ def test_clean_tags_strips_and_limits():
 def test_has_banned_word_ignores_spaces():
     assert has_banned_word("지 랄")
     assert not has_banned_word("지꺼지다 곱닥하다")
+
+
+# ---------------------------------------------------------------- DB 가 꺼졌거나 표가 없을 때
+
+
+def test_db_problem_is_503_not_empty(login, repo, monkeypatch):
+    """「후기 없음」(200, 빈 목록)과 「서버 문제」(503)를 화면이 구분할 수 있어야 합니다."""
+    def broken(*args, **kwargs):
+        raise ConnectionError("DB 꺼짐")
+
+    monkeypatch.setattr(repo, "list_reviews", broken)
+    monkeypatch.setattr(repo, "find_my_review", broken)
+    response = login.get("/reviews", params={"kind": "festival", "place_id": "canola"})
+    assert response.status_code == 503
+    assert "다시 시도" in response.json()["detail"]
+    assert write(login).status_code == 503
+
+
+def test_client_fails_fast(monkeypatch):
+    """DB 가 꺼져 있을 때 20초 넘게 매달리지 않도록: 다시 시도 끔 · 10초 제한."""
+    import repo as repo_module
+    from config import settings
+
+    captured = {}
+    monkeypatch.setattr(settings, "supabase_url", "http://localhost:1")
+    monkeypatch.setattr(settings, "supabase_service_role_key", "test")
+    monkeypatch.setattr(repo_module, "create_client", lambda url, key, options: captured.setdefault("o", options))
+    repo_module.get_client.cache_clear()
+    try:
+        repo_module.get_client()
+    finally:
+        repo_module.get_client.cache_clear()
+    assert captured["o"].postgrest_client_retry is False
+    assert captured["o"].postgrest_client_timeout == 10
