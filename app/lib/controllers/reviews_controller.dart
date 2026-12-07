@@ -1,0 +1,240 @@
+import 'package:flutter/foundation.dart';
+
+import '../api/api_client.dart';
+import '../brand.dart';
+import '../logic/reviews.dart';
+import '../models/review.dart';
+import 'login_controller.dart';
+import 'safe_notifier.dart';
+import 'visited_controller.dart';
+
+enum ReviewsStatus { loading, error, ready }
+
+/// 한 곳(문화생활 · 특별한 제주)의 방문 후기 상태: 목록 · 감정/태그 목록 · 쓰기 칸 · 고치기 · 지우기 · 신고.
+/// 계산은 logic/reviews.dart. 「다녀온 곳에만 쓰기」는 다녀온 기록이 이 기기에만 있어 여기서 막습니다(서버는 로그인만 확인).
+/// 로그인하거나 로그아웃하면 목록을 다시 받아 내 글(mine)을 새로 표시합니다.
+class ReviewsController extends ChangeNotifier with SafeNotifier {
+  ReviewsController({
+    required this.api,
+    required this.login,
+    required this.visited,
+    required this.kind,
+    required this.placeId,
+  }) : _lastToken = login.token {
+    login.addListener(_onLogin);
+    visited.addListener(notifyListeners);
+  }
+
+  final ApiClient api;
+  final LoginController login;
+  final VisitedController visited;
+  final ReviewKind kind;
+  final String placeId;
+
+  ReviewsStatus status = ReviewsStatus.loading;
+  ReviewOptions? options;
+  ReviewList list = const ReviewList();
+
+  // 쓰기 칸
+  bool editing = false; // 내 후기를 고치는 중
+  String body = '';
+  String? emotion;
+  List<String> tags = const [];
+  bool sending = false;
+
+  /// 쓰기 · 지우기 · 신고 결과 안내(성공도 오류도). 화면이 한 줄로 보여 줍니다.
+  String? notice;
+  bool noticeIsError = false;
+
+  /// 서버가 401 을 준 토큰. 같은 토큰이면 로그인 전처럼 보고 다시 로그인을 안내합니다.
+  String? _staleToken;
+  String? _lastToken;
+
+  String? get token => login.token != null && login.token != _staleToken ? login.token : null;
+
+  bool get isVisited => visited.dateOf(placeId) != null;
+  Review? get mine => myReview(list.items);
+
+  ReviewMode get mode =>
+      reviewMode(configured: login.configured, token: token, visited: isVisited, hasMine: mine != null);
+
+  int get maxLength => options?.maxLength ?? 300;
+  int get maxTags => options?.maxTags ?? 5;
+  BodyProblem? get problem => bodyProblem(body, maxLength);
+  bool get submittable => !sending && problem == null;
+
+  /// 감정 key → 이모지(목록에 없는 key 는 빈 글)
+  String emojiOf(String? key) {
+    for (final e in options?.emotions ?? const <EmotionOption>[]) {
+      if (e.key == key) return e.emoji;
+    }
+    return '';
+  }
+
+  /// 목록 · 감정/태그 목록을 함께 받습니다. 하나라도 못 받으면 오류(이모지를 그릴 수 없음).
+  Future<void> load() async {
+    status = ReviewsStatus.loading;
+    notifyListeners();
+    try {
+      final results = await Future.wait([
+        options == null ? api.getReviewOptions() : Future.value(options),
+        api.getReviews(kind, placeId, token: token),
+      ]);
+      options = results[0] as ReviewOptions;
+      list = results[1] as ReviewList;
+      status = ReviewsStatus.ready;
+    } on ApiException {
+      status = ReviewsStatus.error;
+    }
+    notifyListeners();
+  }
+
+  /// 목록만 조용히 다시(쓰기 · 지우기 · 로그인 뒤). 실패하면 지금 목록을 그대로 둡니다.
+  Future<void> _refresh() async {
+    try {
+      list = await api.getReviews(kind, placeId, token: token);
+    } on ApiException catch (_) {}
+    notifyListeners();
+  }
+
+  void _onLogin() {
+    if (login.token == _lastToken) return notifyListeners();
+    _lastToken = login.token;
+    notice = null;
+    editing = false;
+    if (status == ReviewsStatus.ready) {
+      _refresh();
+    } else {
+      notifyListeners();
+    }
+  }
+
+  Future<void> signIn() => login.signIn();
+  Future<void> signOut() => login.signOut();
+
+  void setBody(String text) {
+    body = text;
+    notifyListeners();
+  }
+
+  /// 같은 감정을 다시 누르면 고른 것을 풉니다(고르지 않아도 됨).
+  void pickEmotion(String key) {
+    emotion = emotion == key ? null : key;
+    notifyListeners();
+  }
+
+  void tapTag(String word) {
+    tags = toggleTag(tags, word, maxTags);
+    notifyListeners();
+  }
+
+  /// 내 후기 고치기: 지금 내용을 칸에 채웁니다.
+  void startEdit() {
+    final r = mine;
+    if (r == null) return;
+    editing = true;
+    body = r.body;
+    emotion = r.emotion;
+    tags = [...r.tags];
+    notice = null;
+    notifyListeners();
+  }
+
+  void cancelEdit() {
+    editing = false;
+    _clearDraft();
+    notifyListeners();
+  }
+
+  void _clearDraft() {
+    body = '';
+    emotion = null;
+    tags = const [];
+  }
+
+  /// 남기기(새 글) 또는 저장(고치기). 성공하면 칸을 비우고 목록을 다시 받습니다.
+  Future<void> submit() async {
+    final t = token;
+    if (t == null || !submittable) return;
+    final mineNow = mine;
+    if (!editing && mode != ReviewMode.write) return; // 다녀온 곳이 아니면 보내지 않음
+    // 다시 그리기 전에 두 번 눌러도 한 번만 보내게 await 전에 잠급니다.
+    sending = true;
+    notice = null;
+    notifyListeners();
+    try {
+      if (editing && mineNow != null) {
+        await api.updateReview(mineNow.id, token: t, body: body.trim(), emotion: emotion, tags: tags);
+        _say(ReviewText.updated);
+      } else {
+        await api.createReview(kind, placeId, token: t, body: body.trim(), emotion: emotion, tags: tags);
+        _say(ReviewText.saved);
+      }
+      editing = false;
+      _clearDraft();
+      await _refresh();
+    } on ApiException catch (e) {
+      _fail(e, t);
+      // 이미 썼다면(409) 목록을 다시 받아 내 후기를 보여 줍니다(다른 기기에서 쓴 경우).
+      if (e.statusCode == 409) await _refresh();
+    } finally {
+      sending = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteMine() async {
+    final t = token;
+    final r = mine;
+    if (t == null || r == null) return;
+    sending = true;
+    notifyListeners();
+    try {
+      await api.deleteReview(r.id, token: t);
+      editing = false;
+      _clearDraft();
+      _say(ReviewText.deleted);
+      await _refresh();
+    } on ApiException catch (e) {
+      _fail(e, t);
+    } finally {
+      sending = false;
+      notifyListeners();
+    }
+  }
+
+  /// 신고. 로그인 안 했으면 안내만. 숨겨졌으면 목록에서 바로 뺍니다.
+  Future<void> report(int id) async {
+    final t = token;
+    if (t == null) {
+      _say(ReviewText.reportLogin, error: true);
+      notifyListeners();
+      return;
+    }
+    try {
+      final hidden = await api.reportReview(id, token: t);
+      _say(hidden ? ReviewText.hidden : ReviewText.reported);
+      if (hidden) await _refresh();
+    } on ApiException catch (e) {
+      _fail(e, t);
+    }
+    notifyListeners();
+  }
+
+  void _say(String text, {bool error = false}) {
+    notice = text;
+    noticeIsError = error;
+  }
+
+  void _fail(ApiException e, String usedToken) {
+    if (e.isUnauthorized) _staleToken = usedToken;
+    _say(reviewErrorText(e.statusCode, e.message), error: true);
+  }
+
+  @override
+  void dispose() {
+    login.removeListener(_onLogin);
+    visited.removeListener(notifyListeners);
+    super.dispose();
+  }
+}

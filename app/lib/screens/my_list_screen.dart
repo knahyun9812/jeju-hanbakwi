@@ -182,19 +182,34 @@ class _PlaceList extends StatelessWidget {
     // 특별한 제주를 다 불러온 뒤에만 셉니다(못 불러왔으면 그쪽 담은 곳을 "끝나서 빠짐"으로 잘못 셈)
     final gone = local.status == LoadStatus.ready ? ids.length - total : 0;
 
-    Widget bar(String id, String name) => VisitBar(
-      name: name,
-      today: store.today,
-      visitedOn: visited.dateOf(id),
-      onVisit: (date) => visited.mark(id, date),
-      // 되돌리면 가고 싶은 곳으로 돌아가도록, 그사이 하트를 뺐더라도 다시 담습니다.
-      onUndo: () {
-        visited.unmark(id);
-        if (!favorites.has(id)) favorites.toggle(id);
-      },
-      planOn: plans.dateOf(id),
-      onPlan: (date) => plans.set(id, date),
-      onClearPlan: () => plans.clear(id),
+    // [onReview]: 다녀온 곳 카드에만 「후기 쓰기」(상세의 후기 칸으로 이동)
+    Widget bar(String id, String name, VoidCallback onReview) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        VisitBar(
+          name: name,
+          today: store.today,
+          visitedOn: visited.dateOf(id),
+          onVisit: (date) => visited.mark(id, date),
+          // 되돌리면 가고 싶은 곳으로 돌아가도록, 그사이 하트를 뺐더라도 다시 담습니다.
+          onUndo: () {
+            visited.unmark(id);
+            if (!favorites.has(id)) favorites.toggle(id);
+          },
+          planOn: plans.dateOf(id),
+          onPlan: (date) => plans.set(id, date),
+          onClearPlan: () => plans.clear(id),
+        ),
+        if (visitedTab)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: onReview,
+              icon: const Icon(Icons.rate_review_outlined, size: 18),
+              label: const Text(ReviewText.writeButton),
+            ),
+          ),
+      ],
     );
 
     return Column(
@@ -238,7 +253,7 @@ class _PlaceList extends StatelessWidget {
                       children: [
                         DeckCard(festival: f, onOpen: () => FestivalDetailScreen.open(context, f.id)),
                         const SizedBox(height: 8),
-                        bar(f.id, f.name),
+                        bar(f.id, f.name, () => FestivalDetailScreen.open(context, f.id, toReviews: true)),
                       ],
                     ),
                   ),
@@ -257,7 +272,7 @@ class _PlaceList extends StatelessWidget {
             places: localPicked,
             today: local.today,
             onOpen: (id) => LocalDetailScreen.open(context, id),
-            below: (p) => bar(p.id, p.name),
+            below: (p) => bar(p.id, p.name, () => LocalDetailScreen.open(context, p.id, toReviews: true)),
           ),
         ],
         if (gone > 0) ...[

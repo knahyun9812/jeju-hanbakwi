@@ -9,6 +9,7 @@ import 'package:jeju_hanbakwi/config.dart';
 import 'package:jeju_hanbakwi/logic/help_ai.dart';
 import 'package:jeju_hanbakwi/models/festival.dart';
 import 'package:jeju_hanbakwi/models/local_place.dart';
+import 'package:jeju_hanbakwi/models/review.dart';
 
 import 'support.dart';
 
@@ -264,6 +265,85 @@ void main() {
         }),
       );
       expect(await api.getHelpUsage(token: 'tok'), 1);
+    });
+  });
+
+  group('후기', () {
+    test('GET /reviews/options → 감정 · 태그 목록과 제한', () async {
+      final api = ApiClient(
+        baseUrl: 'http://api',
+        client: MockClient((request) async {
+          expect(request.url.path, '/reviews/options');
+          return jsonResponse({
+            'emotions': [
+              {'key': 'love', 'emoji': '😍', 'label': '좋아요'},
+            ],
+            'tags': [
+              {'word': '지꺼지다', 'meaning': '기쁘다'},
+            ],
+            'max_length': 300,
+            'max_tags': 5,
+          });
+        }),
+      );
+      final o = await api.getReviewOptions();
+      expect(o.emotions.single.emoji, '😍');
+      expect(o.tags.single.word, '지꺼지다');
+      expect(o.maxTags, 5);
+    });
+
+    test('GET /reviews → 쿼리 · 토큰을 보내고 목록 · 모은 수를 받음', () async {
+      final api = ApiClient(
+        baseUrl: 'http://api',
+        client: MockClient((request) async {
+          expect(request.url.queryParameters, {'kind': 'local', 'place_id': 'jeju-5'});
+          expect(request.headers['Authorization'], 'Bearer tok');
+          return jsonResponse({
+            'items': [reviewJson(mine: true)],
+            'total': 1,
+            'emotions': {'love': 1},
+            'tags': {'곱닥하다': 1},
+          });
+        }),
+      );
+      final list = await api.getReviews(ReviewKind.local, 'jeju-5', token: 'tok');
+      expect(list.items.single.mine, isTrue);
+      expect(list.items.single.tags, ['곱닥하다']);
+      expect(list.emotions, {'love': 1});
+      expect(list.tags, {'곱닥하다': 1});
+    });
+
+    test('POST · PATCH · DELETE · 신고는 토큰과 JSON 본문을 보냄', () async {
+      final seen = <String>[];
+      final api = ApiClient(
+        baseUrl: 'http://api',
+        client: MockClient((request) async {
+          seen.add('${request.method} ${request.url.path}');
+          expect(request.headers['Authorization'], 'Bearer tok');
+          if (request.method == 'DELETE') return http.Response('', 204);
+          if (request.url.path.endsWith('/report')) return jsonResponse({'hidden': true});
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['body'], '좋았어요');
+          if (request.method == 'POST') expect(body['place_id'], 'canola');
+          return jsonResponse(reviewJson(), request.method == 'POST' ? 201 : 200);
+        }),
+      );
+      await api.createReview(ReviewKind.festival, 'canola', token: 'tok', body: '좋았어요', emotion: 'love');
+      await api.updateReview(7, token: 'tok', body: '좋았어요', tags: ['지꺼지다']);
+      await api.deleteReview(7, token: 'tok');
+      expect(await api.reportReview(7, token: 'tok'), isTrue);
+      expect(seen, ['POST /reviews', 'PATCH /reviews/7', 'DELETE /reviews/7', 'POST /reviews/7/report']);
+    });
+
+    test('이미 썼으면 409 를 상태 코드와 함께', () async {
+      final api = ApiClient(
+        baseUrl: 'http://api',
+        client: MockClient((_) async => jsonResponse({'detail': '이미 후기를 남겼어요'}, 409)),
+      );
+      expect(
+        () => api.createReview(ReviewKind.festival, 'canola', token: 'tok', body: 'x'),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 409)),
+      );
     });
   });
 }

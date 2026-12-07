@@ -9,6 +9,7 @@ import '../config.dart';
 import '../models/festival.dart';
 import '../models/help.dart';
 import '../models/local_place.dart';
+import '../models/review.dart';
 import '../models/weather.dart';
 
 /// 서버가 돌려준 오류(또는 서버에 닿지 못한 상황)를 한국어 메시지로 담습니다.
@@ -92,6 +93,74 @@ class ApiClient {
     return ((json as Map<String, dynamic>)['free_left'] as num).toInt();
   }
 
+  // ---- 후기 ----
+
+  /// GET /reviews/options — 감정 · 제주어 태그 목록(화면이 목록을 따로 적지 않게)
+  Future<ReviewOptions> getReviewOptions() async =>
+      ReviewOptions.fromJson(await _get('/reviews/options') as Map<String, dynamic>);
+
+  /// GET /reviews — 한 곳의 후기. [token] 을 주면 내 글에 mine 이 붙습니다(틀린 토큰이어도 401 이 아님).
+  Future<ReviewList> getReviews(ReviewKind kind, String placeId, {String? token}) async {
+    final query = 'kind=${kind.name}&place_id=${Uri.encodeQueryComponent(placeId)}';
+    final json = await _send(
+      () => _client.get(
+        Uri.parse('$baseUrl/reviews?$query'),
+        headers: token == null ? {'Accept': 'application/json'} : _helpHeaders(token),
+      ),
+    );
+    return ReviewList.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// POST /reviews — 후기 쓰기(로그인 필요). 이미 썼으면 409, 금칙어면 400, 길이 · 감정이 틀리면 422.
+  Future<Review> createReview(
+    ReviewKind kind,
+    String placeId, {
+    required String token,
+    required String body,
+    String? emotion,
+    List<String> tags = const [],
+  }) async {
+    final json = await _sendJson('POST', '/reviews', token, {
+      'kind': kind.name,
+      'place_id': placeId,
+      'body': body,
+      'emotion': emotion,
+      'tags': tags,
+    });
+    return Review.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// PATCH /reviews/{id} — 내 후기 고치기. 내 글이 아니면 404.
+  Future<Review> updateReview(
+    int id, {
+    required String token,
+    required String body,
+    String? emotion,
+    List<String> tags = const [],
+  }) async {
+    final json = await _sendJson('PATCH', '/reviews/$id', token, {'body': body, 'emotion': emotion, 'tags': tags});
+    return Review.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// DELETE /reviews/{id} — 내 후기 지우기(204)
+  Future<void> deleteReview(int id, {required String token}) =>
+      _send(() => _client.delete(Uri.parse('$baseUrl/reviews/$id'), headers: _helpHeaders(token)));
+
+  /// POST /reviews/{id}/report — 신고. 서로 다른 3명이 신고해 숨겨졌으면 true
+  Future<bool> reportReview(int id, {required String token}) async {
+    final json = await _sendJson('POST', '/reviews/$id/report', token, const {});
+    return (json as Map<String, dynamic>)['hidden'] == true;
+  }
+
+  /// 로그인 토큰을 붙여 JSON 본문을 보냅니다(POST · PATCH).
+  Future<dynamic> _sendJson(String method, String path, String token, Map<String, dynamic> body) => _send(() {
+    final request = http.Request(method, Uri.parse('$baseUrl$path'))
+      ..headers.addAll({..._helpHeaders(token), 'Content-Type': 'application/json'})
+      ..body = jsonEncode(body);
+    return _client.send(request).then(http.Response.fromStream);
+  });
+
+  /// 로그인 토큰 헤더(도움말 AI · 후기가 함께 씀). [ownKey] 는 도움말 AI 에만
   Map<String, String> _helpHeaders(String token, [String? ownKey]) => {
     'Accept': 'application/json',
     'Authorization': 'Bearer $token',

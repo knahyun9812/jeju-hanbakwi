@@ -7,22 +7,30 @@ import '../controllers/local_detail_controller.dart';
 import '../logic/festival_map.dart' show osmUrl;
 import '../logic/local_places.dart';
 import '../models/local_place.dart';
+import '../models/review.dart';
 import '../theme.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/local_place_card.dart' show TagPill;
 import '../widgets/open_link.dart';
+import '../widgets/review_section.dart';
 import '../widgets/state_views.dart';
 
 /// 특별한 제주 상세: 「← 오일장」 → 칸 색 띠(칸 · 지역) → 이름 · 하트 → 한 줄(오일장은 장날 · 다음 장날) · 태그
 /// → 정보 표(장날 · 거리 · 높이 · 관람료 …, 서버가 칸마다 맞춰 줌) · 공식 안내 → 주소 · 지도에서 보기.
 /// 강조색은 그 칸 색입니다. 웹 app/special/[id]/page.tsx 와 같은 순서. 자료는 [LocalDetailController] 가 받습니다.
 class LocalDetailScreen extends StatefulWidget {
-  const LocalDetailScreen({super.key, required this.id});
+  const LocalDetailScreen({super.key, required this.id, this.toReviews = false});
   final String id;
 
-  /// 어디서든 특별한 제주 상세로 갈 때 이 함수 하나만 씁니다(카드 · 지도 핀 · 나만의 리스트).
-  static Future<void> open(BuildContext context, String id) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LocalDetailScreen(id: id)));
+  /// 나만의 리스트 「후기 쓰기」로 왔으면 후기 칸까지 내려 줍니다.
+  final bool toReviews;
+
+  /// 어디서든 특별한 제주 상세로 갈 때 이 함수 하나만 씁니다(카드 · 지도 핀 · 나만의 리스트 · 후기 쓰기).
+  static Future<void> open(BuildContext context, String id, {bool toReviews = false}) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => LocalDetailScreen(id: id, toReviews: toReviews),
+    ),
+  );
 
   @override
   State<LocalDetailScreen> createState() => _LocalDetailScreenState();
@@ -196,6 +204,8 @@ class _LocalDetailScreenState extends State<LocalDetailScreen> {
               ),
               const SizedBox(height: 8),
               Text('${place.source} · ${SpecialText.notice}', style: small),
+              const SizedBox(height: 32),
+              ReviewSection(kind: ReviewKind.local, placeId: place.id, color: color, scrollHere: widget.toReviews),
             ],
           ),
         ),

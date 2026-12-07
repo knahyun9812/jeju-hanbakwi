@@ -6,6 +6,7 @@ import 'package:jeju_hanbakwi/controllers/visited_controller.dart';
 import 'package:jeju_hanbakwi/logic/visited.dart';
 import 'package:jeju_hanbakwi/models/festival.dart';
 import 'package:jeju_hanbakwi/models/local_place.dart';
+import 'package:jeju_hanbakwi/models/review.dart';
 import 'package:jeju_hanbakwi/models/weather.dart';
 
 /// 테스트용 문화생활 한 곳. 기간(dates)이 있으면 팝업, 없으면 축제가 기본입니다.
@@ -240,6 +241,117 @@ class FakeApi extends ApiClient {
     if (failWeather) throw const ApiException('지금은 이 기능을 쓸 수 없어요.', statusCode: 503);
     return Weather.fromJson(weatherJson(rainy: rainy));
   }
+
+  // ---- 후기: 메모리에 두고 서버처럼 굴게 합니다(토큰 'tok' 이 내 글) ----
+  List<Review> reviews = [];
+  bool failReviews = false;
+  int reviewCalls = 0;
+  int _nextReview = 100;
+
+  /// 다음 쓰기 · 고치기에서 한 번 던질 오류(금칙어 400 등)
+  ApiException? nextWriteError;
+  final reported = <int>[];
+
+  @override
+  Future<ReviewOptions> getReviewOptions() async {
+    if (failReviews) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    return ReviewOptions.fromJson(reviewOptionsJson);
+  }
+
+  @override
+  Future<ReviewList> getReviews(ReviewKind kind, String placeId, {String? token}) async {
+    reviewCalls++;
+    if (failReviews) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    final items = [
+      for (final r in reviews)
+        Review(
+          id: r.id,
+          body: r.body,
+          emotion: r.emotion,
+          tags: r.tags,
+          author: r.author,
+          createdAt: r.createdAt,
+          edited: r.edited,
+          mine: token == 'tok' && r.author == 'to**',
+        ),
+    ];
+    final emotions = <String, int>{};
+    final tags = <String, int>{};
+    for (final r in items) {
+      if (r.emotion != null) emotions[r.emotion!] = (emotions[r.emotion!] ?? 0) + 1;
+      for (final t in r.tags) {
+        tags[t] = (tags[t] ?? 0) + 1;
+      }
+    }
+    return ReviewList(items: items, total: items.length, emotions: emotions, tags: tags);
+  }
+
+  void _throwWriteError() {
+    final e = nextWriteError;
+    nextWriteError = null;
+    if (e != null) throw e;
+  }
+
+  @override
+  Future<Review> createReview(
+    ReviewKind kind,
+    String placeId, {
+    required String token,
+    required String body,
+    String? emotion,
+    List<String> tags = const [],
+  }) async {
+    _throwWriteError();
+    final r = Review(
+      id: _nextReview++,
+      body: body,
+      emotion: emotion,
+      tags: tags,
+      author: 'to**',
+      createdAt: '2026-12-02T03:00:00+00:00',
+      mine: true,
+    );
+    reviews = [r, ...reviews];
+    return r;
+  }
+
+  @override
+  Future<Review> updateReview(
+    int id, {
+    required String token,
+    required String body,
+    String? emotion,
+    List<String> tags = const [],
+  }) async {
+    _throwWriteError();
+    final old = reviews.firstWhere((r) => r.id == id);
+    final r = Review(
+      id: id,
+      body: body,
+      emotion: emotion,
+      tags: tags,
+      author: old.author,
+      createdAt: old.createdAt,
+      mine: true,
+      edited: true,
+    );
+    reviews = [for (final x in reviews) x.id == id ? r : x];
+    return r;
+  }
+
+  @override
+  Future<void> deleteReview(int id, {required String token}) async {
+    reviews = [
+      for (final x in reviews)
+        if (x.id != id) x,
+    ];
+  }
+
+  @override
+  Future<bool> reportReview(int id, {required String token}) async {
+    reported.add(id);
+    return false;
+  }
 }
 
 /// 테스트용 즐겨찾기 저장소(휴대폰 대신 메모리). fail 이면 읽기에서 오류.
@@ -281,3 +393,39 @@ class MemoryPlansStorage implements PlansStorage {
   @override
   Future<void> save(Map<String, String> plans) async => saved = {...plans};
 }
+
+/// 서버 GET /reviews/options 와 같은 모양(감정 2개 · 태그 2개로 줄임)
+const reviewOptionsJson = <String, dynamic>{
+  'emotions': [
+    {'key': 'love', 'emoji': '😍', 'label': '좋아요'},
+    {'key': 'calm', 'emoji': '😌', 'label': '편안해요'},
+  ],
+  'tags': [
+    {'word': '지꺼지다', 'meaning': '기쁘다, 즐겁다'},
+    {'word': '곱닥하다', 'meaning': '곱다, 예쁘다'},
+  ],
+  'max_length': 300,
+  'max_tags': 5,
+};
+
+/// 서버가 주는 Review 모양 JSON
+Map<String, dynamic> reviewJson({int id = 7, bool mine = false, String body = '유채꽃이 곱닥했어요'}) => {
+  'id': id,
+  'kind': 'festival',
+  'place_id': 'canola',
+  'body': body,
+  'emotion': 'love',
+  'tags': ['곱닥하다'],
+  'author': 'ab**',
+  'mine': mine,
+  'created_at': '2026-12-07T03:00:00+00:00',
+  'edited': false,
+};
+
+/// 남이 쓴 후기 하나(테스트용)
+Review otherReview({
+  int id = 1,
+  String body = '바람이 좋아요',
+  String? emotion = 'calm',
+  List<String> tags = const ['곱닥하다'],
+}) => Review(id: id, body: body, emotion: emotion, tags: tags, author: 'ab**', createdAt: '2026-12-01T03:00:00+00:00');

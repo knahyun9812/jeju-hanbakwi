@@ -426,3 +426,53 @@ class PrivacyText {
   static const consentCancel = '취소';
   static const consentAgree = '동의하고 구글로 로그인';
 }
+
+/// 방문 후기 칸(문화생활 · 특별한 제주 상세 아래) 문구
+class ReviewText {
+  static const heading = '방문 후기';
+  static String count(int n) => '$n개';
+  static const loading = '후기를 불러오는 중이에요...';
+  static const loadError = '후기를 불러오지 못했어요.';
+  static const retry = '다시 불러오기';
+  static const empty = '아직 후기가 없어요. 다녀왔다면 첫 후기를 남겨 주세요.';
+  static const summaryHint = '다녀온 사람들의 마음';
+
+  // 쓰기 자리
+  static const off = '로그인을 쓸 수 없는 상태라 후기는 읽기만 할 수 있어요.';
+  static const login = '구글로 로그인하고 후기 쓰기';
+  static const loginWhy = '후기는 이 휴대폰에서 「다녀온 곳」으로 기록한 곳에만 쓸 수 있어요.';
+  static const notVisited = '「나만의 리스트」에서 「다녀왔어요」를 누른 곳에만 후기를 쓸 수 있어요.';
+  static const writeHeading = '내 후기 쓰기';
+  static const editHeading = '내 후기 고치기';
+  static const placeholder = '어땠는지 짧게 남겨 주세요';
+  static const emotionLabel = '그때 마음(하나만, 안 골라도 돼요)';
+  static String tagLabel(int max) => '제주어 태그(최대 $max개)';
+  static String length(int n, int max) => '$n/$max';
+  static String tooLong(int max) => '$max자까지 쓸 수 있어요.';
+  static const submit = '후기 남기기';
+  static const save = '고친 내용 저장';
+  static const cancel = '취소';
+  static const mineLabel = '내 후기';
+  static const edit = '수정';
+  static const delete = '삭제';
+  static const edited = '(수정됨)';
+  static const deleteConfirm = '내 후기를 지울까요? 지우면 되돌릴 수 없어요.';
+  static const report = '신고';
+  static const reportConfirm = '이 후기를 신고할까요? 여러 사람이 신고하면 숨겨져요.';
+  static const reportLogin = '로그인하면 신고할 수 있어요.';
+  static const reported = '신고했어요. 살펴볼게요.';
+  static const hidden = '신고가 모여 이 후기를 숨겼어요.';
+  static const saved = '후기를 남겼어요.';
+  static const updated = '후기를 고쳤어요.';
+  static const deleted = '후기를 지웠어요.';
+  static const logout = '로그아웃';
+
+  // 서버 오류 안내(400 금칙어 등은 서버 문구를 그대로)
+  static const relogin = '로그인이 끝났어요. 다시 로그인해 주세요.';
+  static const gone = '후기를 찾을 수 없어요. 이미 지워졌을 수 있어요.';
+  static const already = '이미 이곳에 후기를 남겼어요. 내 후기를 고쳐 주세요.';
+  static const invalid = '글은 1~300자로, 감정은 목록에서 골라 주세요.';
+
+  // 나만의 리스트 「다녀온 곳」 카드 아래 버튼
+  static const writeButton = '후기 쓰기';
+}
