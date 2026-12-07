@@ -22,7 +22,7 @@ void main() {
     test('질문을 고르면 정해 둔 답과 상태(준비 중 등)', () {
       final thread = helpThread([const HelpPick('my'), const HelpPick('my', 1)]);
       expect(thread[thread.length - 2].text, '후기는 어떻게 써요?');
-      expect(thread.last.status, HelpStatus.soon);
+      expect(thread.last.status, HelpStatus.ready);
     });
     test('처음 목차로', () {
       final thread = helpThread([const HelpPick('home'), const HelpPick(null)]);
@@ -60,7 +60,7 @@ void main() {
         for (final q in t.questions)
           if (q.status == HelpStatus.soon) q.q,
     ];
-    expect(soon, containsAll(['후기는 어떻게 써요?', '관광지 순환버스 정보가 있나요?', '인기 · 신규 추천이 있나요?']));
+    expect(soon, containsAll(['관광지 순환버스 정보가 있나요?', '인기 · 신규 추천이 있나요?']));
   });
 
   group('AI 질문 줄', () {

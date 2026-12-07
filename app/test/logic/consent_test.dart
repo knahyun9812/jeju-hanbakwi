@@ -18,5 +18,7 @@ void main() {
 
   test('예전 버전 동의는 다시 묻는다', () {
     expect(hasConsent(jsonEncode({'version': '2020-01-01'})), isFalse);
+    // 후기를 받는 항목에 더하기 전(웹과 같은 2026-12-04) 동의도 다시 묻습니다.
+    expect(hasConsent(jsonEncode({'version': '2026-12-04', 'agreedAt': '2026-12-04T01:00:00.000Z'})), isFalse);
   });
 }

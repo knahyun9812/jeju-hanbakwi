@@ -7,7 +7,7 @@ import 'dart:convert';
 const consentKey = 'jeju-moment:privacy-consent';
 
 /// 처리방침(brand.dart 의 PrivacyText) 시행일. 받는 항목을 바꾸면 함께 올립니다.
-const consentVersion = '2026-12-04';
+const consentVersion = '2026-12-07';
 
 /// 저장된 글 → 지금 버전에 동의했는지. 비었거나 깨졌거나 예전 버전이면 false
 bool hasConsent(String? raw) {
@@ -20,6 +20,6 @@ bool hasConsent(String? raw) {
   }
 }
 
-/// 동의한 순간 저장할 글: {"version":"2026-12-04","agreedAt":"2026-12-04T01:23:45.000Z"}
+/// 동의한 순간 저장할 글: {"version":"2026-12-07","agreedAt":"2026-12-07T01:23:45.000Z"}
 String consentRecord(DateTime now) =>
     jsonEncode({'version': consentVersion, 'agreedAt': now.toUtc().toIso8601String()});
