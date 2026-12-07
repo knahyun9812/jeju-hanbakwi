@@ -13,7 +13,7 @@ export function useLocalPlaces() {
 
   useEffect(() => {
     const controller = new AbortController();
-    getLocalPlaces(undefined, controller.signal)
+    getLocalPlaces(controller.signal)
       .then((items) => {
         setPlaces(items);
         setStatus("ready");

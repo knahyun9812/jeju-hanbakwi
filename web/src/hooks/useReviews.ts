@@ -1,7 +1,8 @@
 "use client";
 
 // 방문 후기 상태: 감정 · 태그 목록, 이곳의 후기 목록, 로그인, 다녀온 곳인지, 보내는 중, 실패 안내.
-// 서버는 lib/api.ts, 계산은 lib/reviews.ts. 서버가 꺼져 있어도 후기 칸만 오류 안내를 그리고 상세 화면은 그대로입니다.
+// 서버는 lib/api.ts, 계산은 lib/reviews.ts · lib/paging.ts. 서버가 꺼져 있어도 후기 칸만 오류 안내를 그리고 상세 화면은 그대로입니다.
+// 목록은 20개씩 나눠 받습니다(「더 보기」). 글을 쓰거나 지우면 처음 묶음부터 다시 받습니다.
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createReview,
@@ -14,8 +15,10 @@ import {
   type ReviewInput,
   type ReviewKind,
   type ReviewList,
+  type Review,
   type ReviewOptions,
 } from "@/lib/api";
+import { canLoadMore, emptyList, hasMore, startMore, withFirstPage, withMoreError, withMorePage, type PagedList } from "@/lib/paging";
 import { draftKey, mineFirst, parseDraft, reviewFailure, submitBlock, type ReviewDraft, type ReviewFailure } from "@/lib/reviews";
 import { useLogin } from "./useLogin";
 import { useVisited } from "./useVisited";
@@ -28,7 +31,9 @@ export function useReviews(kind: ReviewKind, placeId: string) {
   const login = useLogin();
   const { visits } = useVisited();
   const [options, setOptions] = useState<ReviewOptions | null>(null);
-  const [list, setList] = useState<ReviewList | null>(null);
+  const [list, setList] = useState<ReviewList | null>(null); // 마지막으로 받은 묶음(전체 수 · 감정 · 태그를 씀)
+  const [paged, setPaged] = useState<PagedList<Review>>(() => emptyList<Review>(""));
+  const moreBusy = useRef(false); // 「더 보기」를 두 번 눌러도 한 번만 받게
   const [status, setStatus] = useState<ReviewsStatus>("loading");
   const [reloadKey, setReloadKey] = useState(0);
   const [sending, setSending] = useState(false);
@@ -39,6 +44,8 @@ export function useReviews(kind: ReviewKind, placeId: string) {
   const sendingRef = useRef(false);
 
   const token = login.token && login.token !== staleToken ? login.token : null;
+  // 이 값이 바뀌면(곳 · 로그인 · 다시 받기) 받은 목록과 cursor 를 버리고 처음부터
+  const listKey = JSON.stringify([kind, placeId, token, reloadKey]);
 
   // 감정 · 태그 목록은 DB 를 쓰지 않아, 목록이 503 이어도 받아 와 쓰기 칸을 그릴 수 있습니다. 그래서 따로 불러옵니다.
   useEffect(() => {
@@ -57,13 +64,31 @@ export function useReviews(kind: ReviewKind, placeId: string) {
     fetchReviews(kind, placeId, token, controller.signal)
       .then((next) => {
         setList(next);
+        setPaged(withFirstPage(emptyList<Review>(listKey), listKey, next));
+        moreBusy.current = false;
         setStatus("ready");
       })
       .catch(() => {
         if (!controller.signal.aborted) setStatus("error");
       });
     return () => controller.abort();
-  }, [kind, placeId, token, login.checking, reloadKey]);
+  }, [kind, placeId, token, login.checking, reloadKey, listKey]);
+
+  const loadMore = useCallback(() => {
+    if (!canLoadMore(paged) || paged.key !== listKey || moreBusy.current) return;
+    const sent = paged.nextCursor as number; // 받은 값을 그대로 보냄
+    moreBusy.current = true;
+    setPaged(startMore);
+    fetchReviews(kind, placeId, token, undefined, sent)
+      .then((next) => {
+        setPaged((prev) => withMorePage(prev, listKey, sent, next));
+        setList((prev) => (prev ? { ...prev, total: next.total, emotions: next.emotions, tags: next.tags } : prev));
+      })
+      .catch(() => setPaged((prev) => withMoreError(prev, listKey)))
+      .finally(() => {
+        moreBusy.current = false;
+      });
+  }, [paged, listKey, kind, placeId, token]);
 
   const retry = useCallback(() => {
     setStatus("loading");
@@ -93,7 +118,8 @@ export function useReviews(kind: ReviewKind, placeId: string) {
     [token],
   );
 
-  const items = list ? mineFirst(list.items) : [];
+  // 다시 받는 동안에도 앞 목록을 보여 줍니다(빈칸으로 깜빡이지 않게). 더 보기는 지금 key 의 목록에서만.
+  const items = mineFirst(paged.items);
   const mine = items.find((r) => r.mine) ?? null;
 
   const save = useCallback(
@@ -159,5 +185,8 @@ export function useReviews(kind: ReviewKind, placeId: string) {
     }
   }, [key]);
 
-  return { status, retry, options, list, items, mine, blockFor, token, sending, notice, save, remove, report, signIn: login.signIn, keepDraft, readDraft, clearDraft };
+  const more = paged.key === listKey ? paged.more : "idle";
+  const canMore = paged.key === listKey && hasMore(paged);
+
+  return { status, retry, options, list, items, hasMore: canMore, more, loadMore, mine, blockFor, token, sending, notice, save, remove, report, signIn: login.signIn, keepDraft, readDraft, clearDraft };
 }

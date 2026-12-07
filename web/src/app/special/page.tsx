@@ -3,18 +3,22 @@
 // 특별한 제주 탭: 늘 그 자리에 있는 제주다운 곳(오일장 · 오름 · 해수욕장 · 올레길 · 향토음식 · 신화와 박물관).
 // 맨 위 여섯 칸 고르개 → (칸만의 띠) → 지도 한 장 + 카드 목록 → 자료 출처. 모든 칸이 같은 틀을 씁니다.
 // 칸은 주소의 ?section= 으로 받습니다(상세의 「← 오일장」이 이 주소로 옴). 없으면 오일장.
+// 카드 · 지도는 서버가 칸 · 거르개로 걸러 20곳씩 나눠 줍니다(GET /local). 「더 보기」로 이어 받고, 지도에는 받은 곳만 찍힙니다.
+// 칩 숫자 · 오늘 서는 장은 전체(GET /local/all)로 셉니다.
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { LoadMore } from "@/components/LoadMore";
 import { LoadState } from "@/components/LoadState";
 import { LocalMap } from "@/components/LocalMap";
 import { LocalPlaceCard } from "@/components/LocalPlaceCard";
 import { SectionChips } from "@/components/SectionChips";
 import { useJejuToday } from "@/hooks/useJejuToday";
 import { useLocalPlaces } from "@/hooks/useLocalPlaces";
-import type { LocalPlace, LocalSection } from "@/lib/api";
+import { usePagedList } from "@/hooks/usePagedList";
+import { fetchLocalPage, localQueryKey, type LocalPlace, type LocalSection } from "@/lib/api";
 import { SPECIAL_TEXT } from "@/lib/brand";
 import { chip } from "@/components/ui";
-import { applyFilter, countBySection, isBeachSeason, isOpenToday, parseSection, SECTION_FILTERS, sectionColor, sortMarkets } from "@/lib/localPlaces";
+import { countBySection, isBeachSeason, isOpenToday, parseSection, SECTION_FILTERS, sectionColor } from "@/lib/localPlaces";
 
 // useSearchParams 는 주소를 읽을 때까지 기다려야 해서 Suspense 안에서 씁니다(Next.js 규칙).
 export default function SpecialJejuPage() {
@@ -32,11 +36,13 @@ function SpecialFromUrl() {
 }
 
 function SpecialView({ section }: { section: LocalSection }) {
-  const { places, status, retry } = useLocalPlaces();
+  const all = useLocalPlaces(); // 칩 숫자 · 오늘 서는 장
   const today = useJejuToday();
   const [filter, setFilter] = useState<string | null>(null);
-  const inSection = applyFilter(places.filter((p) => p.section === section), section, filter);
-  const shown = section === "market" ? sortMarkets(inSection, today) : inSection;
+  // 거르개를 바꾸면 key 가 달라져 받은 카드 · cursor 를 버리고 처음부터 받습니다.
+  const query = { section, filter };
+  const list = usePagedList(localQueryKey(query), (cursor, signal) => fetchLocalPage(query, cursor, signal));
+  const { items: shown, status } = list;
   const filters = SECTION_FILTERS[section];
   const label = SPECIAL_TEXT.sections[section];
 
@@ -47,17 +53,17 @@ function SpecialView({ section }: { section: LocalSection }) {
         <p className="text-sm text-muted">{SPECIAL_TEXT.hint}</p>
       </header>
 
-      <SectionChips selected={section} counts={status === "ready" ? countBySection(places) : null} />
+      <SectionChips selected={section} counts={all.status === "ready" ? countBySection(all.places) : null} />
 
       <section aria-label={label} className="space-y-4">
         <h2 className="text-lg font-bold">
-          {label} {status === "ready" && <span className="text-muted">{SPECIAL_TEXT.count(shown.length)}</span>}
+          {label} {status === "ready" && <span className="text-muted">{SPECIAL_TEXT.count(list.total)}</span>}
         </h2>
         {status !== "ready" ? (
-          <LoadState status={status} onRetry={retry} loadingText={SPECIAL_TEXT.loading} errorText={SPECIAL_TEXT.loadError} />
+          <LoadState status={status} onRetry={list.retry} loadingText={SPECIAL_TEXT.loading} errorText={SPECIAL_TEXT.loadError} />
         ) : (
           <>
-            {section === "market" && <MarketTodayBand markets={shown} today={today} />}
+            {section === "market" && all.status === "ready" && <MarketTodayBand markets={all.places.filter((p) => p.section === "market")} today={today} />}
             {section === "beach" && isBeachSeason(today) && (
               <p className="rounded-card px-4 py-3 text-sm font-bold text-white" style={{ background: sectionColor("beach") }}>
                 {SPECIAL_TEXT.beachSeason}
@@ -91,6 +97,7 @@ function SpecialView({ section }: { section: LocalSection }) {
                     <LocalPlaceCard key={place.id} place={place} today={today} />
                   ))}
                 </div>
+                <LoadMore hasMore={list.hasMore} more={list.more} onMore={list.loadMore} shown={shown.length} total={list.total} />
               </>
             )}
             {section === "market" && <p className="text-xs text-muted">{SPECIAL_TEXT.marketNote}</p>}

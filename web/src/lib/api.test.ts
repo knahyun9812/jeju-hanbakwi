@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { askHelp, createReview, fetchHelpUsage, fetchReviews, getLocalPlace, getLocalPlaces, NotFoundError, reportReview, ReviewError, toFestival, UnauthorizedError, type ApiFestival } from "./api";
+import { askHelp, createReview, fetchFestivalPage, fetchHelpUsage, fetchLocalPage, fetchReviews, getLocalPlace, getLocalPlaces, NotFoundError, reportReview, ReviewError, toFestival, UnauthorizedError, type ApiFestival } from "./api";
 
 const base: ApiFestival = {
   id: "canola",
@@ -48,17 +48,35 @@ describe("toFestival (서버 모양 → 화면 모양)", () => {
   });
 });
 
-describe("특별한 제주 (GET /local · /local/{id})", () => {
-  it("section 을 주면 ?section= 으로, 없으면 전체를 부름", async () => {
+describe("문화생활 나눠 받기 (GET /festivals)", () => {
+  it("조건은 매 묶음에 붙이고, cursor 는 받은 값을 그대로. 받은 모양을 화면 모양으로 바꿈", async () => {
     const calls: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       calls.push(url);
-      return new Response(JSON.stringify({ items: [], total: 0 }));
+      return new Response(JSON.stringify({ items: [], next_cursor: 40, total: 57 }));
     });
-    await getLocalPlaces("market");
+    const page = await fetchFestivalPage({ genre: "art", region: null, q: "" }, null);
+    await fetchFestivalPage({ genre: "art", region: null, q: "" }, page.next_cursor);
+    expect(calls[0]).toMatch(/\/festivals\?genre=art&size=20$/);
+    expect(calls[1]).toMatch(/\/festivals\?genre=art&cursor=40&size=20$/);
+    expect(page).toEqual({ items: [], next_cursor: 40, total: 57 });
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("특별한 제주 (GET /local · /local/{id})", () => {
+  it("전체는 /local/all, 나눠 받기는 처음엔 cursor 없이 · 다음엔 받은 cursor 와 같은 조건으로", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      calls.push(url);
+      return new Response(JSON.stringify({ items: [], next_cursor: null, total: 0 }));
+    });
     await getLocalPlaces();
-    expect(calls[0]).toMatch(/\/local\?section=market$/);
-    expect(calls[1]).toMatch(/\/local$/);
+    await fetchLocalPage({ section: "oreum", filter: "보통" }, null);
+    await fetchLocalPage({ section: "oreum", filter: "보통" }, 20);
+    expect(calls[0]).toMatch(/\/local\/all$/);
+    expect(calls[1]).toMatch(/\/local\?section=oreum&filter=%EB%B3%B4%ED%86%B5&size=20$/);
+    expect(calls[2]).toMatch(/\/local\?section=oreum&filter=%EB%B3%B4%ED%86%B5&cursor=20&size=20$/);
     vi.unstubAllGlobals();
   });
   it("없는 곳은 NotFoundError, 서버 오류는 Error", async () => {

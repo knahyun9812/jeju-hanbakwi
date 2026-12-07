@@ -56,6 +56,15 @@ export const SPECIAL_TEXT = {
     "공공데이터포털(전국전통시장표준데이터 · 제주 오름 요약설명 · 서귀포시 이용가능 오름 · 해수욕장현황 · 올레코스현황 · 향토음식업소 지정 현황 · 전국박물관미술관정보표준데이터)에서 모았어요. 운영 정보는 바뀔 수 있으니 가기 전에 확인하세요.",
 };
 
+/** 목록 「더 보기」(나눠 받기) 문구 — 문화생활 · 특별한 제주 · 후기가 함께 씀 */
+export const PAGING_TEXT = {
+  more: "더 보기",
+  loadingMore: "더 불러오는 중...",
+  moreError: "다음 목록을 불러오지 못했어요.",
+  retry: "다시 시도",
+  shown: (shown: number, total: number) => `${total}개 중 ${shown}개를 보고 있어요`,
+};
+
 /** 문화생활 탭(분야별 카드 넘겨보기) 문구 */
 export const CULTURE_TEXT = {
   title: "문화생활",

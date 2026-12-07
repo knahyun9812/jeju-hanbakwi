@@ -1,6 +1,7 @@
 // 서버(api)를 부르는 곳은 이 파일 하나입니다. 화면 · 훅은 fetch 를 직접 부르지 않고 여기 함수만 씁니다.
 // 서버 주소와 응답 모양은 docs/api.md 를 따릅니다.
 import { KIND_GENRE, type Festival, type FestivalGenre, type FestivalIcon, type FestivalKind, type FestivalTag, type PopupDates } from "./festivals";
+import { pageQuery, type Page, type PageCursor } from "./paging";
 import type { Weather } from "./weather";
 
 /** 서버 주소. web/.env.local 의 NEXT_PUBLIC_API_URL (로컬은 http://localhost:8000) */
@@ -55,12 +56,39 @@ export function toFestival(api: ApiFestival): Festival {
   };
 }
 
-/** GET /festivals — 서버가 꺼져 있거나 오류면 Error 를 던집니다(훅이 받아서 오류 화면을 그림). */
+/** GET /festivals/all — 전체 한꺼번에(지도 · 칸마다 개수 · 나만의 리스트). 서버가 꺼져 있거나 오류면 Error 를 던집니다. */
 export async function fetchFestivals(signal?: AbortSignal): Promise<Festival[]> {
-  const response = await fetch(`${API_URL}/festivals`, { signal });
+  const response = await fetch(`${API_URL}/festivals/all`, { signal });
   if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
   const body: { items: ApiFestival[] } = await response.json();
   return body.items.map(toFestival);
+}
+
+/** 한 묶음의 개수(docs/api.md 「목록을 나눠 받기」, 서버는 1~50) */
+export const PAGE_SIZE = 20;
+
+/** GET /festivals 의 조건. 끝난 것 빼기 · 곧 열리는 순 정렬은 서버가 오늘(한국 날짜)로 합니다. */
+export type FestivalQuery = {
+  genre?: FestivalGenre | null;
+  tag?: FestivalTag | null;
+  region?: "제주시" | "서귀포시" | null;
+  q?: string;
+  month?: number | null;
+  when?: string | null;
+  indoor?: boolean;
+};
+
+/** 조건을 주소 뒤쪽 글자로(cursor · size 없이). 같은 조건이면 같은 글자라 목록의 key 로 씁니다. */
+export function festivalQueryKey(query: FestivalQuery): string {
+  return pageQuery({ ...query });
+}
+
+/** GET /festivals — 한 묶음. 처음엔 cursor 를 null 로, 다음엔 받은 next_cursor 를 그대로 넣습니다. */
+export async function fetchFestivalPage(query: FestivalQuery, cursor: PageCursor | null, signal?: AbortSignal): Promise<Page<Festival>> {
+  const response = await fetch(`${API_URL}/festivals${pageQuery({ ...query }, cursor, PAGE_SIZE)}`, { signal });
+  if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
+  const body: Page<ApiFestival> = await response.json();
+  return { ...body, items: body.items.map(toFestival) };
 }
 
 // ---------------------------------------------------------------- 상세 · AI 꿀팁 (docs/api.md)
@@ -128,13 +156,26 @@ export type LocalPlace = {
   menus: string[] | null;
 };
 
-/** GET /local — 특별한 제주 전체(section 을 주면 그 칸만). 서버가 꺼져 있으면 Error. */
-export async function getLocalPlaces(section?: LocalSection, signal?: AbortSignal): Promise<LocalPlace[]> {
-  const query = section ? `?section=${section}` : "";
-  const response = await fetch(`${API_URL}/local${query}`, { signal });
+/** GET /local/all — 특별한 제주 전체 한꺼번에(칸마다 개수 · 오늘 서는 장 · 나만의 리스트). 서버가 꺼져 있으면 Error. */
+export async function getLocalPlaces(signal?: AbortSignal): Promise<LocalPlace[]> {
+  const response = await fetch(`${API_URL}/local/all`, { signal });
   if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
   const body: { items: LocalPlace[] } = await response.json();
   return body.items;
+}
+
+/** GET /local 의 조건: 칸 · 칸 안의 거르개(lib/localPlaces.ts 의 SECTION_FILTERS key) · 검색어 */
+export type LocalQuery = { section: LocalSection; filter?: string | null; q?: string };
+
+export function localQueryKey(query: LocalQuery): string {
+  return pageQuery({ ...query });
+}
+
+/** GET /local — 한 묶음. 처음엔 cursor 를 null 로, 다음엔 받은 next_cursor 를 그대로 넣습니다. */
+export async function fetchLocalPage(query: LocalQuery, cursor: PageCursor | null, signal?: AbortSignal): Promise<Page<LocalPlace>> {
+  const response = await fetch(`${API_URL}/local${pageQuery({ ...query }, cursor, PAGE_SIZE)}`, { signal });
+  if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
+  return response.json();
 }
 
 /** GET /local/{id} — 한 곳. 없으면 NotFoundError(상세 화면이 "없어요"를 그림). */
@@ -208,8 +249,8 @@ export type ReviewEmotion = { key: string; emoji: string; label: string };
 export type ReviewTag = { word: string; meaning: string };
 /** GET /reviews/options — 감정 · 태그 목록은 서버 한 곳에서만 정합니다(화면에 따로 적지 않음). */
 export type ReviewOptions = { emotions: ReviewEmotion[]; tags: ReviewTag[]; max_length: number; max_tags: number };
-/** GET /reviews — 목록 + 감정 · 태그를 모아 센 수 */
-export type ReviewList = { items: Review[]; total: number; emotions: Record<string, number>; tags: Record<string, number> };
+/** GET /reviews — 한 묶음 + 그곳 후기 전체로 센 수(total · 감정 · 태그). 로그인했으면 내 글이 맨 앞 */
+export type ReviewList = Page<Review> & { emotions: Record<string, number>; tags: Record<string, number> };
 /** 쓰기 · 고치기 요청 본문 */
 export type ReviewInput = { body: string; emotion: string | null; tags: string[] };
 
@@ -242,10 +283,16 @@ export async function fetchReviewOptions(signal?: AbortSignal): Promise<ReviewOp
   return response.json();
 }
 
-/** GET /reviews — 토큰을 보내면 내 글에 mine 이 채워집니다(보기는 로그인 없이도 됨). */
-export async function fetchReviews(kind: ReviewKind, placeId: string, token: string | null, signal?: AbortSignal): Promise<ReviewList> {
-  const query = `kind=${kind}&place_id=${encodeURIComponent(placeId)}`;
-  const response = await fetch(`${API_URL}/reviews?${query}`, { headers: reviewHeaders(token), signal });
+/** GET /reviews — 토큰을 보내면 내 글에 mine 이 채워집니다(보기는 로그인 없이도 됨). 처음엔 cursor 없이, 다음엔 받은 next_cursor 그대로. */
+export async function fetchReviews(
+  kind: ReviewKind,
+  placeId: string,
+  token: string | null,
+  signal?: AbortSignal,
+  cursor: PageCursor | null = null,
+): Promise<ReviewList> {
+  const query = pageQuery({ kind, place_id: placeId }, cursor, PAGE_SIZE);
+  const response = await fetch(`${API_URL}/reviews${query}`, { headers: reviewHeaders(token), signal });
   if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
   return response.json();
 }

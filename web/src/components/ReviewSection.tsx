@@ -9,6 +9,7 @@ import { Flag, LogIn, MessageCircle, Pencil, Trash2 } from "lucide-react";
 import { ConsentDialog } from "./ConsentDialog";
 import { useConsent } from "@/hooks/useConsent";
 import { useReviews } from "@/hooks/useReviews";
+import { LoadMore } from "./LoadMore";
 import type { Review, ReviewKind, ReviewOptions } from "@/lib/api";
 import { REVIEW_TEXT as T } from "@/lib/brand";
 import { bodyProblem, emotionSummary, reviewDate, tagSummary, toggleEmotion, toggleTag, type SubmitBlock } from "@/lib/reviews";
@@ -63,6 +64,9 @@ export function ReviewSection({ kind, placeId }: { kind: ReviewKind; placeId: st
             <ReviewItem key={review.id} review={review} options={r.options} r={r} onEdit={() => setEditing(true)} />
           ))}
         </ul>
+      )}
+      {r.status === "ready" && r.list && (
+        <LoadMore hasMore={r.hasMore} more={r.more} onMore={r.loadMore} shown={r.items.length} total={r.list.total} />
       )}
     </section>
   );
