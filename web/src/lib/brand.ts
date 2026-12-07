@@ -70,6 +70,21 @@ export const CULTURE_TEXT = {
   title: "문화생활",
   hint: "분야를 고르고 카드를 옆으로 넘겨 보세요. 카드를 누르면 자세히 볼 수 있어요.",
   deckTitle: (label: string) => (label === "문화공간" ? "언제든 들를 수 있는 문화공간" : `곧 열리는 ${label}`),
+  /** 상태 칩(진행 중 · 곧 시작 · 지난). 문화공간은 늘 열려 있어 칩을 두지 않습니다. */
+  statuses: [
+    { status: "now", label: "진행 중" },
+    { status: "soon", label: "곧 시작" },
+    { status: "past", label: "지난" },
+  ] as const,
+  statusAria: "기간으로 거르기",
+  statusTitle: (status: "now" | "soon" | "past", label: string) =>
+    status === "now" ? `지금 볼 수 있는 ${label}` : status === "soon" ? `곧 시작하는 ${label}` : `지난 ${label}`,
+  statusNone: (status: "now" | "soon" | "past", label: string) =>
+    status === "now"
+      ? `지금 진행 중인 「${label}」이 없어요. 「곧 시작」을 눌러 보세요.`
+      : status === "soon"
+        ? `곧 시작하는 「${label}」이 아직 없어요.`
+        : `지난 「${label}」 기록이 없어요.`,
   detail: "자세히 보기",
 };
 

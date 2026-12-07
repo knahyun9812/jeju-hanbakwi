@@ -76,7 +76,12 @@ export type FestivalQuery = {
   month?: number | null;
   when?: string | null;
   indoor?: boolean;
+  /** 상태 칩: 진행 중 · 곧 시작 · 지난(없으면 진행 중 + 곧 시작) */
+  status?: FestivalStatus | null;
 };
+
+/** GET /festivals 의 status 값(docs/api.md) */
+export type FestivalStatus = "now" | "soon" | "past";
 
 /** 조건을 주소 뒤쪽 글자로(cursor · size 없이). 같은 조건이면 같은 글자라 목록의 key 로 씁니다. */
 export function festivalQueryKey(query: FestivalQuery): string {

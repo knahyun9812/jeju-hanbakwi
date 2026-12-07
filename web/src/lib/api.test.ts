@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { askHelp, createReview, fetchFestivalPage, fetchHelpUsage, fetchLocalPage, fetchReviews, getLocalPlace, getLocalPlaces, NotFoundError, reportReview, ReviewError, toFestival, UnauthorizedError, type ApiFestival } from "./api";
+import { askHelp, createReview, fetchFestivalPage, festivalQueryKey, fetchHelpUsage, fetchLocalPage, fetchReviews, getLocalPlace, getLocalPlaces, NotFoundError, reportReview, ReviewError, toFestival, UnauthorizedError, type ApiFestival } from "./api";
 
 const base: ApiFestival = {
   id: "canola",
@@ -162,5 +162,15 @@ describe("후기 (GET /reviews · POST /reviews · 신고)", () => {
     expect(dup.status).toBe(409);
     expect(dup.detail).toBeNull();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("festivalQueryKey · 상태 칩", () => {
+  it("칩마다 다른 key 라 칩을 바꾸면 처음부터 다시 받는다", () => {
+    expect(festivalQueryKey({ genre: "art", status: "now" })).toBe("?genre=art&status=now");
+    expect(festivalQueryKey({ genre: "art", status: "past" })).not.toBe(festivalQueryKey({ genre: "art", status: "now" }));
+  });
+  it("문화공간(status 없음)은 주소에 status 를 붙이지 않는다", () => {
+    expect(festivalQueryKey({ genre: "space", status: null })).toBe("?genre=space");
   });
 });

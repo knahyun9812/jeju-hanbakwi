@@ -2,17 +2,19 @@
 
 // 문화생활 탭: 분야 줄(아홉 분야, 분야 색) → 그 분야 카드를 한 장씩 옆으로 넘겨 보기 → 자료 출처.
 // 분야는 주소의 ?genre= 로 받습니다(홈 3 × 3 아래 버튼 · 지도 핀 · 상세의 "← 분야 카드"가 이 주소로 옴). 없으면 전시·예술.
-// 카드는 서버가 끝난 것을 빼고 곧 열리는 순으로 20장씩 나눠 줍니다(GET /festivals?genre=). 아래 「더 보기」로 이어 받습니다.
+// 카드는 상태 칩(진행 중 · 곧 시작 · 지난, 처음엔 진행 중)으로 나눠 20장씩 받습니다(GET /festivals?genre=&status=).
+// 행사가 50개 넘는 달에도 지금 볼 수 있는 것부터 보이게 하려는 것. 아래 「더 보기」로 이어 받습니다.
 // 분야 칸의 개수는 전체(GET /festivals/all)로 셉니다.
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CardDeck } from "@/components/CardDeck";
 import { GenreTabs } from "@/components/GenreTabs";
 import { LoadMore } from "@/components/LoadMore";
 import { LoadState } from "@/components/LoadState";
+import { StatusChips } from "@/components/StatusChips";
 import { useFestivalExplorer } from "@/hooks/useFestivalExplorer";
 import { usePagedList } from "@/hooks/usePagedList";
-import { fetchFestivalPage, festivalQueryKey } from "@/lib/api";
+import { fetchFestivalPage, festivalQueryKey, type FestivalStatus } from "@/lib/api";
 import { genreLabel, parseGenre, type FestivalGenre } from "@/lib/festivals";
 import { CULTURE_TEXT, FESTIVAL_TEXT } from "@/lib/brand";
 
@@ -33,10 +35,13 @@ function CultureFromUrl() {
 
 function CultureView({ genre }: { genre: FestivalGenre }) {
   const explorer = useFestivalExplorer({ genre });
-  // 분야가 바뀌면 key 가 달라져 받은 카드 · cursor 를 버리고 처음부터 받습니다.
-  const query = { genre };
+  const [chosen, setChosen] = useState<FestivalStatus>("now");
+  // 문화공간은 늘 열려 있어 칩 없이 전부 보여 줍니다.
+  const status = genre === "space" ? null : chosen;
+  // 분야 · 칩이 바뀌면 key 가 달라져 받은 카드 · cursor 를 버리고 처음부터 받습니다.
+  const query = { genre, status };
   const cards = usePagedList(festivalQueryKey(query), (cursor, signal) => fetchFestivalPage(query, cursor, signal));
-  const { items: festivals, status } = cards;
+  const { items: festivals, status: loadStatus } = cards;
   const label = genreLabel(genre);
   return (
     <div className="space-y-6">
@@ -49,17 +54,19 @@ function CultureView({ genre }: { genre: FestivalGenre }) {
 
       <section aria-label={`${label} 카드`} className="space-y-3">
         <h2 className="text-lg font-bold">
-          {CULTURE_TEXT.deckTitle(label)} {status === "ready" && <span className="text-muted">{cards.total}곳</span>}
+          {status ? CULTURE_TEXT.statusTitle(status, label) : CULTURE_TEXT.deckTitle(label)}{" "}
+          {loadStatus === "ready" && <span className="text-muted">{cards.total}곳</span>}
         </h2>
-        {status !== "ready" ? (
-          <LoadState status={status} onRetry={cards.retry} />
+        {status && <StatusChips selected={status} color={`var(--genre-${genre})`} onSelect={setChosen} />}
+        {loadStatus !== "ready" ? (
+          <LoadState status={loadStatus} onRetry={cards.retry} />
         ) : festivals.length === 0 ? (
           <p className="rounded-card border border-dashed border-line bg-surface p-8 text-center font-semibold">
-            {FESTIVAL_TEXT.genreNone(label)}
+            {status ? CULTURE_TEXT.statusNone(status, label) : FESTIVAL_TEXT.genreNone(label)}
           </p>
         ) : (
           <>
-            <CardDeck festivals={festivals} today={explorer.today} />
+            <CardDeck key={status ?? "all"} festivals={festivals} today={explorer.today} />
             <LoadMore hasMore={cards.hasMore} more={cards.more} onMore={cards.loadMore} shown={festivals.length} total={cards.total} />
           </>
         )}
