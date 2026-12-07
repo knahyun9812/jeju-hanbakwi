@@ -74,6 +74,18 @@ body {
   font-family: var(--font-sans);
 }
 
+/* 홈만: 맨 아래 땅 그림이 바닥글에 바로 붙고, 땅 색이 바닥글을 지나 페이지 끝까지 이어지게 합니다(다른 화면은 그대로). */
+body:has(.cover-ground) main {
+  padding-bottom: 0;
+}
+body:has(.cover-ground) footer {
+  max-width: none;
+  background: var(--color-map-land);
+  padding-top: 1rem;
+  /* 배경은 화면 끝까지, 글자는 본문(최대 6xl) 왼쪽 줄에 맞춤 */
+  padding-inline: max(1rem, calc((100% - 72rem) / 2 + 1rem));
+}
+
 /*
   표지 거리 그림 움직임: 음표는 둥실둥실, 축제 팡파레는 톡톡 터지듯.
   transform-box 를 fill-box 로 두어 SVG 안에서도 제 자리를 기준으로 움직입니다.

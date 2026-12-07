@@ -1,5 +1,5 @@
 // 홈 화면을 하나의 세상처럼 꾸미는 바탕 그림 세 조각. 한곳에 몰아 두지 않고 화면 위 · 가운데 · 아래로 나눠 깝니다.
-//  - CoverSky(표지, 맨 위): 해 · 구름(날씨), 하늘에 터지는 축제 팡파레, 체험 카메라
+//  - CoverSky(표지, 맨 위): 해 · 구름(날씨). 체험 카메라 · 축제 팡파레는 제목 글자 옆에 붙여 app/page.tsx 에 둡니다(화면 폭이 바뀌어도 글자와 겹치지 않게)
 //  - CoverPerson(분야 3 × 3 옆): 걷는 사람, 주변에 떠다니는 음표(공연·음악) · 전시 팔레트 · 영화 슬레이트 · 신화 가면
 //  - CoverGround(맨 아래): 바다 · 오름 · 구불구불한 올레길(파랑 · 주황 리본), 나무(자연·야외) · 팝업 가게 · 옛 건물(전통·역사)
 //    + 책(문화공간) · 특별한 제주 칸 그림(파도 · 산 · 발자국 · 장바구니 · 국그릇)을 그 칸 색(--local-*)으로
@@ -10,7 +10,6 @@
 // 앱 app/lib/widgets/cover_scene.dart 가 같은 좌표로 같은 그림을 그립니다.
 import {
   BookOpen,
-  Camera,
   Clapperboard,
   Cloud,
   Drama,
@@ -19,7 +18,6 @@ import {
   Mountain,
   Music,
   Palette,
-  PartyPopper,
   ShoppingBasket,
   Soup,
   Store,
@@ -30,7 +28,7 @@ import {
 
 type Props = { className?: string };
 
-/** 맨 위 하늘: 해 · 구름 · 축제 팡파레 · 팔레트 · 영화 */
+/** 맨 위 하늘: 해 · 구름 */
 export function CoverSky({ className = "" }: Props) {
   return (
     // 꾸밈 그림이라 화면 낭독기는 건너뜁니다(뜻은 제목 · 소개 글이 전함).
@@ -39,14 +37,6 @@ export function CoverSky({ className = "" }: Props) {
       <g>
         <Cloud x={246} y={49} size={42} color="var(--color-map-sea)" strokeWidth={2.5} />
         <Cloud x={209} y={31} size={26} color="var(--color-map-sea)" strokeWidth={2.5} />
-        <g className="cover-pop">
-          <PartyPopper x={155} y={85} size={30} color="var(--genre-festival)" />
-        </g>
-        <g className="cover-pop cover-delay-2">
-          <PartyPopper x={319} y={18} size={13} color="var(--genre-festival)" />
-        </g>
-        {/* 체험·취미는 가위 대신 여행 체험 느낌의 카메라 */}
-        <Camera x={3} y={32} size={22} color="var(--genre-hobby)" />
       </g>
     </svg>
   );
@@ -85,17 +75,45 @@ export function CoverPerson({ className = "" }: Props) {
   );
 }
 
-/** 맨 아래 땅: 바다 · 오름 · 올레길과 나무 · 팝업 가게. 넓은 화면에서도 땅 · 길이 양끝까지 이어지게 밖으로 길게 그립니다. */
-export function CoverGround({ className = "" }: Props) {
+/** 땅 위 물건(x · y 는 폰 폭 그림 좌표, 넓은 화면에서는 x 만 [WIDE_STRETCH] 배로 벌림) */
+const GROUND_ITEMS = [
+  // 바다 위로 보이지 않게, 올레길 바로 옆 길가에 둡니다
+  { Icon: Store, x: 234, y: 164, size: 30, color: "var(--genre-popup)" },
+  { Icon: TreeDeciduous, x: -21, y: 129, size: 38, color: "var(--genre-nature)" },
+  { Icon: Trees, x: 103, y: 132, size: 30, color: "var(--genre-nature)" },
+  { Icon: TreeDeciduous, x: 205, y: 132, size: 30, color: "var(--genre-nature)" },
+  { Icon: Landmark, x: -18, y: 167, size: 30, color: "var(--genre-heritage)" },
+  // 특별한 제주 칸: 바다엔 파도(바다 띠 높이 26 을 넘지 않게), 큰 산(오름), 올레길 위엔 발자국, 길가엔 장바구니 · 국그릇
+  { Icon: Waves, x: 298, y: 135, size: 24, color: "var(--local-beach)" },
+  { Icon: Mountain, x: 14, y: 82, size: 90, color: "var(--local-oreum)" },
+  { Icon: Footprints, x: 135, y: 176, size: 18, color: "var(--local-olle)" },
+  { Icon: ShoppingBasket, x: 42, y: 191, size: 31, color: "var(--local-market)" },
+  { Icon: Soup, x: 330, y: 186, size: 27, color: "var(--local-food)" },
+  // 책(문화공간)은 사람 손에서 내려 길가에
+  { Icon: BookOpen, x: 184, y: 193, size: 28, color: "var(--genre-space)" },
+];
+
+/** 올레길 리본 기둥 자리 */
+const OLLE_POLES = [
+  [96, 186],
+  [316, 180],
+];
+
+/** 넓은 화면에서 땅을 가로로 몇 배 늘릴지. 높이 192px 에서 그림 폭이 화면(최대 6xl)에 맞도록 */
+const WIDE_STRETCH = 2.5;
+
+/** 땅 한 장. stretch 만큼 땅 · 바다 · 길은 가로로 늘리고, 물건은 크기는 그대로 둔 채 자리만 벌립니다. */
+function GroundSvg({ stretch, className }: { stretch: number; className: string }) {
+  const sx = (x: number) => -30 + (x + 30) * stretch;
   return (
     <svg
-      viewBox="-30 64 400 166"
+      viewBox={`-30 64 ${400 * stretch} 166`}
       preserveAspectRatio="xMidYMax meet"
-      className={`cover-scene overflow-visible ${className}`}
+      className={`cover-scene cover-ground overflow-visible ${className}`}
       aria-hidden="true"
       focusable="false"
     >
-      <g>
+      <g transform={`translate(-30 0) scale(${stretch} 1) translate(30 0)`}>
         <rect x="-1000" y="134" width="2400" height="26" fill="var(--color-map-sea)" />
         <ellipse cx="75" cy="160" rx="115" ry="90" fill="var(--color-map-land)" />
         <ellipse cx="195" cy="160" rx="75" ry="58" fill="var(--color-map-land-high)" />
@@ -108,35 +126,30 @@ export function CoverGround({ className = "" }: Props) {
           strokeWidth="12"
           strokeLinecap="round"
         />
-        {/* 올레길 표시: 길가 기둥에 묶은 파랑 · 주황 리본 */}
-        {[
-          [96, 186],
-          [316, 180],
-        ].map(([x, y]) => (
-          <g key={x}>
-            <line x1={x} y1={y} x2={x} y2={y - 18} stroke="var(--color-ink)" strokeWidth="1.5" />
-            <rect x={x} y={y - 18} width="9" height="3" fill="var(--color-olle-blue)" />
-            <rect x={x} y={y - 14} width="9" height="3" fill="var(--color-primary)" />
-          </g>
+      </g>
+      {/* 올레길 표시: 길가 기둥에 묶은 파랑 · 주황 리본(늘리지 않고 자리만 옮김) */}
+      {OLLE_POLES.map(([x, y]) => (
+        <g key={x}>
+          <line x1={sx(x)} y1={y} x2={sx(x)} y2={y - 18} stroke="var(--color-ink)" strokeWidth="1.5" />
+          <rect x={sx(x)} y={y - 18} width="9" height="3" fill="var(--color-olle-blue)" />
+          <rect x={sx(x)} y={y - 14} width="9" height="3" fill="var(--color-primary)" />
+        </g>
+      ))}
+      <g>
+        {GROUND_ITEMS.map(({ Icon, x, y, size, color }, i) => (
+          <Icon key={i} x={sx(x)} y={y} size={size} color={color} strokeWidth={Icon === BookOpen ? 2.5 : 2} />
         ))}
       </g>
-      <g>
-        {/* 팝업 가게는 다른 물건처럼 아이콘 하나로 */}
-        {/* 바다 위로 보이지 않게, 올레길 바로 옆 길가에 둡니다 */}
-        <Store x={234} y={164} size={30} color="var(--genre-popup)" />
-        <TreeDeciduous x={-21} y={129} size={38} color="var(--genre-nature)" />
-        <Trees x={103} y={132} size={30} color="var(--genre-nature)" />
-        <TreeDeciduous x={205} y={132} size={30} color="var(--genre-nature)" />
-        <Landmark x={-18} y={167} size={30} color="var(--genre-heritage)" />
-        {/* 특별한 제주 칸: 바다엔 파도, 오름 꼭대기엔 산, 올레길 위엔 발자국, 길가엔 장바구니(오일장) · 국그릇(향토음식) */}
-        <Waves x={298} y={127} size={41} color="var(--local-beach)" />
-        <Mountain x={14} y={82} size={90} color="var(--local-oreum)" />
-        <Footprints x={135} y={176} size={18} color="var(--local-olle)" />
-        <ShoppingBasket x={42} y={191} size={31} color="var(--local-market)" />
-        <Soup x={330} y={186} size={27} color="var(--local-food)" />
-        {/* 책(문화공간)은 사람 손에서 내려 길가에 */}
-        <BookOpen x={184} y={193} size={28} color="var(--genre-space)" strokeWidth={2.5} />
-      </g>
     </svg>
+  );
+}
+
+/** 맨 아래 땅: 바다 · 오름 · 올레길과 나무 · 팝업 가게. 폰은 한 장 그대로, 넓은 화면은 가로로 길게 벌려 폭을 다 씁니다. */
+export function CoverGround({ className = "" }: Props) {
+  return (
+    <>
+      <GroundSvg stretch={1} className={`md:hidden ${className}`} />
+      <GroundSvg stretch={WIDE_STRETCH} className={`hidden md:block ${className}`} />
+    </>
   );
 }

@@ -8,7 +8,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Camera, PartyPopper } from "lucide-react";
 import { CoverGround, CoverPerson, CoverSky } from "@/components/CoverScene";
 import { CultureMap } from "@/components/CultureMap";
 import { GenreGrid } from "@/components/GenreGrid";
@@ -66,11 +66,21 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
       <section className="relative pb-6 pt-6 md:pb-10 md:pt-10">
         <CoverSky className="pointer-events-none absolute -right-4 -top-2 w-[85%] md:right-0 md:w-[560px] md:max-w-[55%]" />
         <div className="relative max-w-2xl space-y-5">
-          <span className="block h-0.5 w-12 bg-primary" aria-hidden="true" />
+          {/* 감귤색 선 옆에 체험 카메라: 제목 「제주」의 왼쪽 위. 글자에 붙여 두어 화면 폭이 바뀌어도 겹치지 않습니다. */}
+          <span className="flex items-center gap-2" aria-hidden="true">
+            <span className="block h-0.5 w-12 bg-primary" />
+            <Camera size={24} color="var(--genre-hobby)" />
+          </span>
           <h1 className="text-[2.6rem] font-black leading-[1.1] tracking-[-0.04em] md:text-7xl">
-            {FESTIVAL_TEXT.coverLines.map((line) => (
+            {FESTIVAL_TEXT.coverLines.map((line, i) => (
               <span key={line} className="block">
                 {line}
+                {/* 마지막 줄 「순간」 오른쪽에 축제 팡파레(꾸밈이라 낭독기는 건너뜀) */}
+                {i === FESTIVAL_TEXT.coverLines.length - 1 && (
+                  <span className="cover-scene ml-2 inline-block align-top" aria-hidden="true">
+                    <PartyPopper className="cover-pop h-[0.7em] w-[0.7em]" color="var(--genre-festival)" />
+                  </span>
+                )}
               </span>
             ))}
           </h1>
@@ -149,8 +159,8 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
         </Link>
       </section>
 
-      {/* 맨 아래 땅: 오름 · 길 · 나무 · 팝업 가게. 양옆 여백까지 꽉 채웁니다. */}
-      <CoverGround className="pointer-events-none -mx-4 -mb-12 block h-auto w-[calc(100%+2rem)] md:h-48" />
+      {/* 맨 아래 땅: 오름 · 길 · 나무 · 팝업 가게. 양옆 여백까지 꽉 채우고, 땅 색은 globals.css 에서 바닥글 끝까지 잇습니다. */}
+      <CoverGround className="pointer-events-none -mx-4 block h-auto w-[calc(100%+2rem)] md:h-48" />
     </div>
   );
 }
