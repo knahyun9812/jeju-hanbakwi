@@ -140,6 +140,10 @@ export const FESTIVAL_TEXT = {
   mapSource: "읍면동 경계: 통계청 SGIS(공공누리 제1유형) · 가공 vuski/admdongkor(CC BY 4.0)",
   mapSourceUrl: "https://github.com/vuski/admdongkor",
   kindHeading: "분야별로 보기",
+  /** 3 × 3 옆 「특별한 제주」 탭으로 가는 칸(주황 바탕 · 귤) */
+  specialTile: "특별한 제주",
+  specialTileHint: "오름 · 해변 · 올레길",
+  specialTileAria: "특별한 제주 탭으로 가기",
   /** 그 분야에 모은 행사가 아직 하나도 없을 때(문화공간 등) */
   genreNone: (label: string) => `아직 모아 둔 「${label}」 소식이 없어요. 새 소식이 생기면 여기에 채워 둘게요.`,
   loading: "문화생활 정보를 불러오는 중이에요...",

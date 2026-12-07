@@ -8,7 +8,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, Camera, PartyPopper } from "lucide-react";
+import { ArrowRight, Camera, Citrus, PartyPopper } from "lucide-react";
 import { CoverGround, CoverPerson, CoverSky } from "@/components/CoverScene";
 import { CultureMap } from "@/components/CultureMap";
 import { GenreGrid } from "@/components/GenreGrid";
@@ -134,7 +134,7 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
       </section>
 
       {/* 분야 아홉 칸(3 × 3): 누르면 지도가 그 분야로, 한 번 더 누르면 전체. 카드는 문화생활 탭에서 넘겨 봅니다. */}
-      {/* 3 × 3 오른쪽에 걷는 사람(분야를 고르는 사람)이 3 × 3 높이만큼 나란히 섭니다. */}
+      {/* 3 × 3 오른쪽에 「특별한 제주」 칸과 걷는 사람(분야를 고르는 사람)이 3 × 3 높이만큼 나란히 섭니다. */}
       <section aria-label={FESTIVAL_TEXT.kindHeading} className="space-y-3">
         <h2 className="text-lg font-bold">{FESTIVAL_TEXT.kindHeading}</h2>
         <div className="flex gap-3 md:gap-6">
@@ -145,8 +145,21 @@ function FestivalsView({ initialGenre, initialWhen, initialIndoorOnly }: ViewPro
               onSelect={(g) => explorer.setCategory(g === picked ? "전체" : genreLabel(g))}
             />
           </div>
-          <div className="relative w-[28%] shrink-0 md:w-[30%]">
-            <CoverPerson className="pointer-events-none absolute inset-0 h-full w-full" />
+          {/* 오른쪽 칸: 맨 위에 「특별한 제주」로 가는 칸(3 × 3 한 칸과 같은 모양, 주황 바탕 · 귤), 그 아래에 걷는 사람 */}
+          <div className="flex w-[28%] shrink-0 flex-col gap-2 md:w-[30%]">
+            <Link
+              href="/special"
+              aria-label={FESTIVAL_TEXT.specialTileAria}
+              className="flex flex-col items-center gap-1 rounded-card border border-primary bg-primary px-1 py-3 text-center text-sm font-bold text-white sm:py-4"
+            >
+              <Citrus size={24} strokeWidth={1.8} aria-hidden="true" />
+              {FESTIVAL_TEXT.specialTile}
+              <span className="hidden text-xs font-normal text-white/70 sm:block">{FESTIVAL_TEXT.specialTileHint}</span>
+              <ArrowRight size={14} aria-hidden="true" className="text-white/80" />
+            </Link>
+            <div className="relative min-h-0 flex-1">
+              <CoverPerson className="pointer-events-none absolute inset-0 h-full w-full" />
+            </div>
           </div>
         </div>
         <Link
