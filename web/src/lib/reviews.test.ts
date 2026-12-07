@@ -1,23 +1,32 @@
 import { describe, expect, it } from "vitest";
 import { ReviewError, UnauthorizedError, type Review } from "./api";
-import { bodyProblem, emotionSummary, mineFirst, reviewDate, reviewFailure, reviewMode, tagSummary, toggleEmotion, toggleTag } from "./reviews";
+import { bodyProblem, emotionSummary, mineFirst, reviewDate, parseDraft, reviewFailure, submitBlock, tagSummary, toggleEmotion, toggleTag } from "./reviews";
 
-const on = { configured: true, checking: false, token: "t", visited: true, hasMine: false };
+const on = { configured: true, checking: false, token: "t", visited: true, editing: false };
 
-describe("reviewMode (쓰기 자리에 무엇을 그릴지)", () => {
+describe("submitBlock (등록을 눌렀을 때 막는 까닭)", () => {
   it("로그인 설정이 없으면 off, 확인 중이면 checking", () => {
-    expect(reviewMode({ ...on, configured: false })).toBe("off");
-    expect(reviewMode({ ...on, checking: true })).toBe("checking");
+    expect(submitBlock({ ...on, configured: false })).toBe("off");
+    expect(submitBlock({ ...on, checking: true })).toBe("checking");
   });
-  it("로그인 안 했으면 login", () => {
-    expect(reviewMode({ ...on, token: null })).toBe("login");
+  it("로그인 안 했으면 login (다녀온 곳이어도)", () => {
+    expect(submitBlock({ ...on, token: null })).toBe("login");
   });
-  it("다녀온 곳이 아니면 notVisited, 맞으면 write", () => {
-    expect(reviewMode({ ...on, visited: false })).toBe("notVisited");
-    expect(reviewMode(on)).toBe("write");
+  it("로그인했지만 다녀온 곳이 아니면 notVisited, 맞으면 바로 보냄(null)", () => {
+    expect(submitBlock({ ...on, visited: false })).toBe("notVisited");
+    expect(submitBlock(on)).toBeNull();
   });
-  it("이미 쓴 글이 있으면 다녀온 기록이 없어도 mine(고치기 · 지우기)", () => {
-    expect(reviewMode({ ...on, visited: false, hasMine: true })).toBe("mine");
+  it("내 글 고치기는 다녀온 기록이 없어도 보냄", () => {
+    expect(submitBlock({ ...on, visited: false, editing: true })).toBeNull();
+  });
+});
+
+describe("parseDraft (로그인하러 다녀오는 동안 맡긴 글)", () => {
+  it("맡긴 글을 되찾고, 깨졌으면 null", () => {
+    expect(parseDraft(JSON.stringify({ body: "좋았어요", emotion: "love", tags: ["지꺼지다", 3] }))).toEqual({ body: "좋았어요", emotion: "love", tags: ["지꺼지다"] });
+    expect(parseDraft(null)).toBeNull();
+    expect(parseDraft("{깨짐")).toBeNull();
+    expect(parseDraft(JSON.stringify({ emotion: "love" }))).toBeNull();
   });
 });
 

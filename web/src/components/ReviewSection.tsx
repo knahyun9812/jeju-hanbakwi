@@ -1,6 +1,6 @@
 "use client";
 
-// 상세 화면 맨 아래 「방문 후기」 칸: 감정 · 제주어 태그 모아 센 수 → 쓰기 자리(로그인 · 다녀온 곳 · 내 글) → 후기 목록.
+// 상세 화면 맨 아래 「방문 후기」 칸: 감정 · 제주어 태그 모아 센 수 → 쓰기 칸(늘 보임, 로그인 · 다녀온 곳은 올릴 때 확인) → 후기 목록.
 // 상태는 hooks/useReviews.ts 가 갖고 여기는 그리기만 합니다. 강조색은 상세 화면의 --accent(분야 · 칸 색)를 따릅니다.
 // id="reviews" 는 나만의 리스트 「후기 쓰기」 버튼이 이 칸으로 바로 내려오게 하려고 둡니다.
 import { useEffect, useState, type FormEvent } from "react";
@@ -11,7 +11,7 @@ import { useConsent } from "@/hooks/useConsent";
 import { useReviews } from "@/hooks/useReviews";
 import type { Review, ReviewKind, ReviewOptions } from "@/lib/api";
 import { REVIEW_TEXT as T } from "@/lib/brand";
-import { bodyProblem, emotionSummary, reviewDate, tagSummary, toggleEmotion, toggleTag } from "@/lib/reviews";
+import { bodyProblem, emotionSummary, reviewDate, tagSummary, toggleEmotion, toggleTag, type SubmitBlock } from "@/lib/reviews";
 
 const smallBtn = "inline-flex items-center gap-1 rounded-pill border border-line px-2.5 py-1 text-xs font-bold text-muted hover:text-ink disabled:opacity-40";
 
@@ -34,36 +34,35 @@ export function ReviewSection({ kind, placeId }: { kind: ReviewKind; placeId: st
       </h2>
       <p className="text-xs text-muted">{T.note}</p>
 
+      {r.list && r.options && <Summary options={r.options} emotions={r.list.emotions} tags={r.list.tags} />}
+      {r.notice && (
+        <p role="status" className={`text-sm font-bold ${"failure" in r.notice ? "text-primary-dark" : "text-(--accent)"}`}>
+          {"failure" in r.notice ? T.errors[r.notice.failure] : T.ok[r.notice.ok]}
+        </p>
+      )}
+      {/* 쓰기 칸은 로그인 · 목록 상태와 상관없이 늘 보입니다. 막는 까닭은 「올리기」를 누를 때 알립니다. */}
+      {r.options && <WriteArea r={r} options={r.options} editing={editing} setEditing={setEditing} />}
+
       {r.status === "loading" ? (
         <p role="status" className="rounded-card border border-line bg-surface p-5 text-center text-sm text-muted">
           {T.loading}
         </p>
-      ) : r.status === "error" || !r.options || !r.list ? (
+      ) : r.status === "error" || !r.list ? (
+        // 진짜 오류(503 · 서버 꺼짐)만 여기로 옵니다. 후기 0개는 서버가 빈 목록(200)을 주므로 아래 「아직 없어요」.
         <div role="alert" className="space-y-2 rounded-card border border-dashed border-line bg-surface p-5 text-center">
           <p className="text-sm font-semibold">{T.loadError}</p>
           <button type="button" onClick={r.retry} className="rounded-pill bg-primary px-4 py-1.5 text-sm font-bold text-white hover:bg-primary-dark">
             {T.retry}
           </button>
         </div>
+      ) : r.items.length === 0 ? (
+        <p className="rounded-card border border-dashed border-line bg-surface p-5 text-center text-sm text-muted">{T.empty}</p>
       ) : (
-        <>
-          <Summary options={r.options} emotions={r.list.emotions} tags={r.list.tags} />
-          {r.notice && (
-            <p role="status" className={`text-sm font-bold ${"failure" in r.notice ? "text-primary-dark" : "text-(--accent)"}`}>
-              {"failure" in r.notice ? T.errors[r.notice.failure] : T.ok[r.notice.ok]}
-            </p>
-          )}
-          <WriteArea r={r} options={r.options} editing={editing} setEditing={setEditing} />
-          {r.items.length === 0 ? (
-            <p className="rounded-card border border-dashed border-line bg-surface p-5 text-center text-sm text-muted">{T.empty}</p>
-          ) : (
-            <ul className="space-y-2">
-              {r.items.map((review) => (
-                <ReviewItem key={review.id} review={review} options={r.options!} r={r} onEdit={() => setEditing(true)} />
-              ))}
-            </ul>
-          )}
-        </>
+        <ul className="space-y-2">
+          {r.items.map((review) => (
+            <ReviewItem key={review.id} review={review} options={r.options} r={r} onEdit={() => setEditing(true)} />
+          ))}
+        </ul>
       )}
     </section>
   );
@@ -92,27 +91,35 @@ function Summary({ options, emotions, tags }: { options: ReviewOptions; emotions
   );
 }
 
-/** 쓰기 자리: 로그인 · 다녀온 곳 아님 · 새로 쓰기 · 내 글 고치기 */
+/** 쓰기 자리: 새로 쓰기, 또는 내 글이 있으면 목록의 「고치기」를 눌렀을 때만 고치기 */
 function WriteArea({ r, options, editing, setEditing }: { r: Reviews; options: ReviewOptions; editing: boolean; setEditing: (v: boolean) => void }) {
-  if (r.mode === "off") return <p className="text-xs text-muted">{T.loginOff}</p>;
-  if (r.mode === "checking") return <p className="text-xs text-muted">{T.checking}</p>;
-  if (r.mode === "login") return <LoginButton signIn={r.signIn} />;
-  if (r.mode === "notVisited") {
-    return (
-      <div className="space-y-1 rounded-card bg-sand p-3 text-sm">
-        <p>{T.notVisited}</p>
-        <Link href="/my" className="text-xs font-bold text-secondary underline">
-          {T.myListLink} →
-        </Link>
-      </div>
-    );
-  }
-  // 내 글이 있으면 목록의 「고치기」를 눌렀을 때만 입력칸을 엽니다.
-  if (r.mode === "mine") {
-    if (!editing || !r.mine) return null;
+  if (r.mine) {
+    if (!editing) return null;
     return <ReviewForm key={r.mine.id} r={r} options={options} initial={r.mine} onDone={() => setEditing(false)} />;
   }
   return <ReviewForm key="new" r={r} options={options} initial={null} onDone={() => {}} />;
+}
+
+/** 「올리기」를 눌렀는데 막혔을 때 쓰기 칸 아래에 띄우는 알림 */
+function BlockNotice({ block, onLogin }: { block: SubmitBlock; onLogin: () => void }) {
+  if (block === "off") return <p role="alert" className="text-sm font-bold text-primary-dark">{T.loginOff}</p>;
+  if (block === "checking") return <p role="status" className="text-sm text-muted">{T.checking}</p>;
+  if (block === "login") {
+    return (
+      <div role="alert" className="space-y-2 rounded-card bg-sand p-3">
+        <p className="text-sm font-bold">{T.needLogin}</p>
+        <LoginButton signIn={onLogin} />
+      </div>
+    );
+  }
+  return (
+    <div role="alert" className="space-y-1 rounded-card bg-sand p-3 text-sm">
+      <p className="font-bold">{T.notVisited}</p>
+      <Link href="/my" className="text-xs font-bold text-secondary underline">
+        {T.myListLink} →
+      </Link>
+    </div>
+  );
 }
 
 /** 로그인 버튼. 개인정보 수집 · 이용에 아직 동의하지 않았으면 동의 창부터 띄웁니다(도움말 AI 와 같은 방식). */
@@ -146,15 +153,24 @@ function LoginButton({ signIn }: { signIn: () => void }) {
 }
 
 function ReviewForm({ r, options, initial, onDone }: { r: Reviews; options: ReviewOptions; initial: Review | null; onDone: () => void }) {
-  const [body, setBody] = useState(initial?.body ?? "");
-  const [emotion, setEmotion] = useState<string | null>(initial?.emotion ?? null);
-  const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
+  // 새로 쓰는 칸은 로그인하러 다녀오기 전에 맡겨 둔 글이 있으면 그것으로 시작합니다.
+  const [start] = useState(() => initial ?? r.readDraft());
+  const [body, setBody] = useState(start?.body ?? "");
+  const [emotion, setEmotion] = useState<string | null>(start?.emotion ?? null);
+  const [tags, setTags] = useState<string[]>(start?.tags ?? []);
+  const [block, setBlock] = useState<SubmitBlock | null>(null);
   const problem = bodyProblem(body, options.max_length);
+  const still = block ? r.blockFor(Boolean(initial)) : null;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (problem || r.sending) return;
+    // 로그인 · 다녀온 곳은 누를 때 확인합니다. 막혀도 쓰던 글은 그대로 둡니다.
+    const why = r.blockFor(Boolean(initial));
+    setBlock(why);
+    if (why) return;
     if (await r.save({ body: body.trim(), emotion, tags })) {
+      r.clearDraft();
       setBody("");
       setEmotion(null);
       setTags([]);
@@ -231,12 +247,22 @@ function ReviewForm({ r, options, initial, onDone }: { r: Reviews; options: Revi
           {initial ? T.update : T.submit}
         </button>
       </div>
+      {/* 로그인하고 돌아오면 까닭이 풀리므로, 지금도 막혀 있을 때만 보입니다. */}
+      {still && (
+        <BlockNotice
+          block={still}
+          onLogin={() => {
+            r.keepDraft({ body, emotion, tags });
+            r.signIn();
+          }}
+        />
+      )}
     </form>
   );
 }
 
-function ReviewItem({ review, options, r, onEdit }: { review: Review; options: ReviewOptions; r: Reviews; onEdit: () => void }) {
-  const emotion = options.emotions.find((e) => e.key === review.emotion);
+function ReviewItem({ review, options, r, onEdit }: { review: Review; options: ReviewOptions | null; r: Reviews; onEdit: () => void }) {
+  const emotion = options?.emotions.find((e) => e.key === review.emotion);
   const remove = () => {
     if (window.confirm(T.removeConfirm)) void r.remove(review.id);
   };

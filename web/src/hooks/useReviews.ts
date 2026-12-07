@@ -16,7 +16,7 @@ import {
   type ReviewList,
   type ReviewOptions,
 } from "@/lib/api";
-import { mineFirst, reviewFailure, reviewMode, type ReviewFailure } from "@/lib/reviews";
+import { draftKey, mineFirst, parseDraft, reviewFailure, submitBlock, type ReviewDraft, type ReviewFailure } from "@/lib/reviews";
 import { useLogin } from "./useLogin";
 import { useVisited } from "./useVisited";
 
@@ -40,14 +40,23 @@ export function useReviews(kind: ReviewKind, placeId: string) {
 
   const token = login.token && login.token !== staleToken ? login.token : null;
 
-  // 로그인 확인이 끝난 뒤 한 번에 불러옵니다(토큰이 있어야 내 글 표시 mine 이 채워짐).
+  // 감정 · 태그 목록은 DB 를 쓰지 않아, 목록이 503 이어도 받아 와 쓰기 칸을 그릴 수 있습니다. 그래서 따로 불러옵니다.
+  useEffect(() => {
+    if (options) return;
+    const controller = new AbortController();
+    fetchReviewOptions(controller.signal)
+      .then(setOptions)
+      .catch(() => {}); // 못 받으면 서버가 꺼진 것이라 목록 쪽 오류 안내가 함께 보입니다.
+    return () => controller.abort();
+  }, [options, reloadKey]);
+
+  // 목록은 로그인 확인이 끝난 뒤에 부릅니다(토큰이 있어야 내 글 표시 mine 이 채워짐).
   useEffect(() => {
     if (login.checking) return;
     const controller = new AbortController();
-    Promise.all([fetchReviewOptions(controller.signal), fetchReviews(kind, placeId, token, controller.signal)])
-      .then(([nextOptions, nextList]) => {
-        setOptions(nextOptions);
-        setList(nextList);
+    fetchReviews(kind, placeId, token, controller.signal)
+      .then((next) => {
+        setList(next);
         setStatus("ready");
       })
       .catch(() => {
@@ -118,13 +127,37 @@ export function useReviews(kind: ReviewKind, placeId: string) {
     [run],
   );
 
-  const mode = reviewMode({
-    configured: login.configured,
-    checking: login.checking,
-    token,
-    visited: visits.some((v) => v.id === placeId),
-    hasMine: Boolean(mine),
-  });
+  /** 등록을 눌렀을 때 막는 까닭(없으면 null). editing: 내 글 고치기 */
+  const blockFor = (editing: boolean) =>
+    submitBlock({ configured: login.configured, checking: login.checking, token, visited: visits.some((v) => v.id === placeId), editing });
 
-  return { status, retry, options, list, items, mine, mode, token, sending, notice, save, remove, report, signIn: login.signIn };
+  // 로그인하러 구글에 다녀오면 화면이 새로 열려 쓰던 글이 사라지므로, 이 탭의 sessionStorage 에 잠시 맡깁니다.
+  const key = draftKey(kind, placeId);
+  const keepDraft = useCallback(
+    (draft: ReviewDraft) => {
+      try {
+        window.sessionStorage.setItem(key, JSON.stringify(draft));
+      } catch {
+        // 저장소를 못 쓰면 맡기지 못할 뿐, 로그인은 그대로 합니다.
+      }
+    },
+    [key],
+  );
+  /** 맡겨 둔 글을 읽습니다. 지우는 것은 올리기에 성공한 뒤(clearDraft) — 그 전에 화면이 다시 그려져도 글이 남게 */
+  const readDraft = useCallback((): ReviewDraft | null => {
+    try {
+      return parseDraft(window.sessionStorage.getItem(key));
+    } catch {
+      return null;
+    }
+  }, [key]);
+  const clearDraft = useCallback(() => {
+    try {
+      window.sessionStorage.removeItem(key);
+    } catch {
+      // 못 지워도 이 탭에서만 남습니다.
+    }
+  }, [key]);
+
+  return { status, retry, options, list, items, mine, blockFor, token, sending, notice, save, remove, report, signIn: login.signIn, keepDraft, readDraft, clearDraft };
 }

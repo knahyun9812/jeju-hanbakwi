@@ -3,19 +3,42 @@
 import { ReviewError, UnauthorizedError, type Review, type ReviewEmotion } from "./api";
 
 /**
- * 후기 칸 아래쪽(쓰기 자리)에 무엇을 그릴지.
+ * 「등록」을 눌렀을 때 막아야 하는 까닭. null 이면 바로 보냅니다. 쓰기 칸은 늘 보이고, 막는 것은 누를 때만 알립니다.
  * off: 로그인 설정 없음 · checking: 로그인 확인 중 · login: 로그인 안 함
- * notVisited: 로그인했지만 이 기기에서 「다녀왔어요」를 누르지 않은 곳 · mine: 이미 쓴 글이 있음(고치기) · write: 새로 쓰기
+ * notVisited: 이 기기에서 「다녀왔어요」를 누르지 않은 곳(서버는 다녀온 기록을 모르므로 화면이 막음)
  */
-export type ReviewMode = "off" | "checking" | "login" | "notVisited" | "mine" | "write";
+export type SubmitBlock = "off" | "checking" | "login" | "notVisited";
 
-export function reviewMode(input: { configured: boolean; checking: boolean; token: string | null; visited: boolean; hasMine: boolean }): ReviewMode {
+export function submitBlock(input: { configured: boolean; checking: boolean; token: string | null; visited: boolean; editing: boolean }): SubmitBlock | null {
   if (!input.configured) return "off";
   if (input.checking) return "checking";
   if (!input.token) return "login";
-  // 이미 쓴 글은 다녀온 기록을 되돌렸더라도 고치거나 지울 수 있어야 합니다.
-  if (input.hasMine) return "mine";
-  return input.visited ? "write" : "notVisited";
+  // 이미 쓴 글은 다녀온 기록을 되돌렸더라도 고칠 수 있어야 합니다.
+  if (!input.visited && !input.editing) return "notVisited";
+  return null;
+}
+
+/** 로그인하러 구글에 다녀오는 동안 쓰던 글을 잠시 맡겨 두는 곳(sessionStorage, 이 탭에서만) */
+export function draftKey(kind: string, placeId: string): string {
+  return `jeju-moment:review-draft:${kind}:${placeId}`;
+}
+
+export type ReviewDraft = { body: string; emotion: string | null; tags: string[] };
+
+/** 맡겨 둔 글 → 초안. 비었거나 깨졌으면 null */
+export function parseDraft(raw: string | null): ReviewDraft | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as Partial<ReviewDraft>;
+    if (typeof v.body !== "string") return null;
+    return {
+      body: v.body,
+      emotion: typeof v.emotion === "string" ? v.emotion : null,
+      tags: Array.isArray(v.tags) ? v.tags.filter((t): t is string => typeof t === "string") : [],
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** 글이 보낼 수 있는지: 앞뒤 빈칸을 뺀 1 ~ max 자(서버 규칙과 같음) */
