@@ -1,6 +1,6 @@
 """주고받는 자료의 모양. docs/api.md 와 같아야 합니다."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -170,3 +170,63 @@ class LocalPlace(BaseModel):
 class LocalPlaceList(BaseModel):
     items: list[LocalPlace]
     total: int
+
+
+# ---------------------------------------------------------------- 후기 (GET · POST /reviews)
+
+ReviewBody = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+
+
+class ReviewEdit(BaseModel):
+    """고칠 때 보내는 것. 감정 key 가 목록에 있는지 · 태그 걸러내기는 services/reviews.py 가 합니다."""
+    body: ReviewBody
+    emotion: str | None = None
+    tags: list[str] = Field(default_factory=list, max_length=20)
+
+
+class ReviewIn(ReviewEdit):
+    """쓸 때 보내는 것: 어느 곳(kind + place_id)에 쓰는지 더합니다."""
+    kind: Literal["festival", "local"]
+    place_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
+class Review(BaseModel):
+    id: int
+    kind: str
+    place_id: str
+    body: str
+    emotion: str | None
+    tags: list[str]
+    author: str       # 이메일 앞 두 글자 + **
+    mine: bool        # 로그인해서 부른 사람의 글인지
+    created_at: str
+    edited: bool
+
+
+class ReviewList(BaseModel):
+    items: list[Review]
+    total: int
+    emotions: dict[str, int]   # 감정 key → 고른 후기 수
+    tags: dict[str, int]       # 제주어 태그 → 붙인 후기 수
+
+
+class ReviewEmotion(BaseModel):
+    key: str
+    emoji: str
+    label: str
+
+
+class ReviewTag(BaseModel):
+    word: str
+    meaning: str
+
+
+class ReviewOptions(BaseModel):
+    emotions: list[ReviewEmotion]
+    tags: list[ReviewTag]
+    max_length: int
+    max_tags: int
+
+
+class ReportResult(BaseModel):
+    hidden: bool   # 이번 신고로 숨겨졌는지

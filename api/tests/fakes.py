@@ -98,6 +98,9 @@ class FakeRepo:
         self.local_places = [dict(row) for row in LOCAL_ROWS]
         self.ai_tips = {}
         self.help_usage = {}   # (user_id, day) → 횟수
+        self.reviews = []      # 후기 행 (011_reviews.sql 모양)
+        self.review_reports = set()   # (review_id, user_id)
+        self._clock = 0        # created_at 이 차례대로 커지게 (최신 순 정렬 확인용)
 
     def get_help_usage(self, user_id, day):
         return self.help_usage.get((user_id, day), 0)
@@ -105,6 +108,50 @@ class FakeRepo:
     def add_help_usage(self, user_id, day):
         self.help_usage[(user_id, day)] = self.get_help_usage(user_id, day) + 1
         return self.help_usage[(user_id, day)]
+
+    # ---------- 후기 ----------
+    def _now(self):
+        self._clock += 1
+        return f"2026-12-07T00:00:{self._clock:02d}+00:00"
+
+    def list_reviews(self, kind, place_id, limit=50):
+        rows = [r for r in self.reviews if r["kind"] == kind and r["place_id"] == place_id and not r["hidden"]]
+        return sorted(rows, key=lambda r: r["created_at"], reverse=True)[:limit]
+
+    def get_review(self, review_id):
+        return next((r for r in self.reviews if r["id"] == review_id), None)
+
+    def find_my_review(self, user_id, kind, place_id):
+        return next(
+            (r for r in self.reviews if (r["user_id"], r["kind"], r["place_id"]) == (user_id, kind, place_id)), None
+        )
+
+    def add_review(self, row):
+        now = self._now()
+        saved = {"id": len(self.reviews) + 1, "hidden": False, "created_at": now, "updated_at": now, **row}
+        self.reviews.append(saved)
+        return dict(saved)
+
+    def update_my_review(self, user_id, review_id, fields):
+        row = self.get_review(review_id)
+        if row is None or row["user_id"] != user_id:
+            return None
+        row.update(fields, updated_at=self._now())
+        return dict(row)
+
+    def delete_my_review(self, user_id, review_id):
+        row = self.get_review(review_id)
+        if row is None or row["user_id"] != user_id:
+            return False
+        self.reviews.remove(row)
+        return True
+
+    def add_review_report(self, review_id, user_id):
+        self.review_reports.add((review_id, user_id))
+        return sum(1 for rid, _ in self.review_reports if rid == review_id)
+
+    def hide_review(self, review_id):
+        self.get_review(review_id)["hidden"] = True
 
     def list_local_places(self, section=None):
         rows = [r for r in self.local_places if section in (None, r["section"])]

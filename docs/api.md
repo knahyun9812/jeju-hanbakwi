@@ -152,6 +152,12 @@
 | GET | `/festivals/{id}/ai-tips` | - | AI 꿀팁(Gemini, 공식 정보만 근거, 행사마다 한 번 만들어 저장) |
 | POST | `/help/ask` | 필요 | 도움말 챗봇 AI 자유 질문(Gemini, 서버의 도움말 지식 파일만 근거). 하루 3번 무료, 그 뒤는 본인 키 |
 | GET | `/help/usage` | 필요 | 오늘 남은 무료 AI 질문 수 |
+| GET | `/reviews/options` | - | 후기에 고를 수 있는 감정 이모지 · 제주어 태그 목록 |
+| GET | `/reviews?kind=festival&place_id=canola` | - | 한 곳의 후기 목록(최신 순) · 감정 · 태그 모아 센 수 |
+| POST | `/reviews` | 필요 | 후기 쓰기 (한 사람이 한 곳에 하나) |
+| PATCH | `/reviews/{id}` | 필요 | 내 후기 고치기 (내 글이 아니면 404) |
+| DELETE | `/reviews/{id}` | 필요 | 내 후기 지우기 (내 글이 아니면 404) |
+| POST | `/reviews/{id}/report` | 필요 | 후기 신고 (서로 다른 3명이 신고하면 숨김) |
 | GET | `/local` | - | 특별한 제주 전체. `?section=market` 처럼 한 칸만 |
 | GET | `/local/{id}` | - | 특별한 제주 한 곳 (없으면 404) |
 | GET | `/weather` | - | 제주시·서귀포시 오늘부터 4일 날씨 |
@@ -276,6 +282,83 @@
 ```json
 { "free_limit": 3, "free_left": 2 }
 ```
+
+## 후기 (방문 후기 · 감정 · 제주어 태그)
+
+다녀온 사람이 문화생활 · 특별한 제주 한 곳에 짧은 글을 남깁니다. 별점은 없습니다.
+글에 **감정 이모지 하나**(고르지 않아도 됨)와 **제주어 태그 여러 개**를 붙입니다. 표는 `reviews` · `review_reports`(`011_reviews.sql`).
+
+### Review
+
+```json
+{
+  "id": 7,
+  "kind": "festival",            // festival(문화생활) · local(특별한 제주)
+  "place_id": "canola",          // festivals.id 또는 local_places.id
+  "body": "유채꽃이 정말 곱닥했어요",
+  "emotion": "love",             // /reviews/options 의 감정 key, 없으면 null
+  "tags": ["곱닥하다", "지꺼지다"],
+  "author": "ab**",              // 이메일 앞 두 글자 + ** (이메일 전체는 저장 · 공개하지 않음)
+  "mine": true,                  // 로그인해서 부른 경우 내 글인지. 로그인 안 했으면 항상 false
+  "created_at": "2026-12-07T03:00:00+00:00",
+  "edited": false                // 고친 적이 있는지
+}
+```
+
+### GET /reviews/options
+
+화면이 감정 · 태그 목록을 따로 적지 않도록 서버가 한 곳(`api/constants.py`)에서 줍니다.
+
+```json
+{
+  "emotions": [ { "key": "love", "emoji": "😍", "label": "좋아요" }, ... ],
+  "tags": [ { "word": "지꺼지다", "meaning": "기쁘다, 즐겁다" }, ... ],
+  "max_length": 300,
+  "max_tags": 5
+}
+```
+
+- 감정 5개: `love` 😍 좋아요 · `joy` 😊 즐거워요 · `wow` 🤩 놀라워요 · `moved` 🥹 감동이에요 · `calm` 😌 편안해요
+- 제주어 태그 10개: 지꺼지다 · 곱닥하다 · 코시롱하다 · 좋아마씨 · 아꼽다 · 하영 좋수다 · 놀멍 쉬멍 · 폭삭 속았수다 · 고맙수다 · 또 오쿠다. 뜻 풀이는 초안이라 확인 뒤 고칩니다.
+
+### GET /reviews
+
+`?kind=festival|local&place_id=...` (둘 다 필요). 숨긴 후기는 빼고 최신 순으로 50개까지.
+로그인 토큰을 함께 보내면 `mine` 이 채워집니다(토큰이 틀려도 401 이 아니라 로그인 안 한 것으로 봅니다).
+
+```json
+{ "items": [ Review, ... ], "total": 3, "emotions": { "love": 2, "joy": 1 }, "tags": { "곱닥하다": 2 } }
+```
+
+### POST /reviews
+
+로그인 필요. `201` 과 만든 `Review`.
+
+```json
+요청 { "kind": "festival", "place_id": "canola", "body": "정말 좋았어요", "emotion": "love", "tags": ["지꺼지다"] }
+```
+
+- `body`: 앞뒤 빈칸을 뺀 1 ~ 300자. 아니면 `422`.
+- `emotion`: 목록의 key 또는 `null`. 목록에 없으면 `422`.
+- `tags`: 목록에 없는 말은 버리고, 겹친 것은 하나로, 5개까지 둡니다.
+- 없는 곳이면 `404`. 이미 그곳에 후기를 남겼으면 `409`(고치기를 쓰세요).
+- 금칙어(욕설)가 있으면 저장하지 않고 `400` `{ "detail": "고운 말로 다시 써 주세요." }`.
+- 「다녀온 곳에만 쓰기」는 다녀온 기록이 기기에만 있어 **화면이 막습니다**. 서버는 로그인만 확인합니다.
+
+### PATCH /reviews/{id}
+
+로그인 필요. 요청 `{ "body": "...", "emotion": "joy", "tags": [ ... ] }` (규칙은 POST 와 같음) → `200` `Review`.
+내 글이 아니거나 없으면 `404`.
+
+### DELETE /reviews/{id}
+
+로그인 필요. → `204`. 내 글이 아니거나 없으면 `404`.
+
+### POST /reviews/{id}/report
+
+로그인 필요. → `200` `{ "hidden": false }`.
+- 같은 사람이 여러 번 신고해도 한 번으로 셉니다. **서로 다른 3명**이 신고하면 숨겨져 목록에 나오지 않습니다(`hidden: true`).
+- 내 글은 신고할 수 없습니다(`400`). 없거나 이미 숨긴 후기는 `404`.
 
 ### GET /local
 

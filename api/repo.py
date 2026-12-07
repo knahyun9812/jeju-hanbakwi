@@ -14,8 +14,17 @@
   get_local_place(place_id) → 한 행 또는 None
   get_help_usage(user_id, day) → 그날 서버 키로 쓴 도움말 AI 횟수
   add_help_usage(user_id, day) → 한 번 더 센 뒤 횟수
+  list_reviews(kind, place_id, limit) → 숨기지 않은 후기 행 (최신 순)
+  get_review(review_id) → 한 행 또는 None
+  find_my_review(user_id, kind, place_id) → 내 후기 행 또는 None
+  add_review(row) → 저장된 행
+  update_my_review(user_id, review_id, fields) → 고친 행 또는 None (내 글이 아니면 None)
+  delete_my_review(user_id, review_id) → 지웠는지
+  add_review_report(review_id, user_id) → 그 후기를 신고한 서로 다른 사람 수
+  hide_review(review_id) → 숨김
 """
 
+from datetime import datetime, timezone
 from functools import lru_cache
 
 from supabase import Client, create_client
@@ -89,6 +98,52 @@ class SupabaseRepo:
         count = self.get_help_usage(user_id, day) + 1
         self.db.table("help_ai_usage").upsert({"user_id": user_id, "day": day, "count": count}).execute()
         return count
+
+
+    # ---------- 후기 (011_reviews.sql) — 고치기 · 지우기는 항상 user_id 조건 ----------
+    def list_reviews(self, kind: str, place_id: str, limit: int = 50):
+        result = (
+            self.db.table("reviews").select("*")
+            .eq("kind", kind).eq("place_id", place_id).eq("hidden", False)
+            .order("created_at", desc=True).limit(limit).execute()
+        )
+        return result.data
+
+    def get_review(self, review_id: int):
+        result = self.db.table("reviews").select("*").eq("id", review_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    def find_my_review(self, user_id: str, kind: str, place_id: str):
+        result = (
+            self.db.table("reviews").select("*")
+            .eq("user_id", user_id).eq("kind", kind).eq("place_id", place_id).limit(1).execute()
+        )
+        return result.data[0] if result.data else None
+
+    def add_review(self, row: dict):
+        return self.db.table("reviews").insert(row).execute().data[0]
+
+    def update_my_review(self, user_id: str, review_id: int, fields: dict):
+        result = (
+            self.db.table("reviews").update({**fields, "updated_at": datetime.now(timezone.utc).isoformat()})
+            .eq("id", review_id).eq("user_id", user_id).execute()
+        )
+        return result.data[0] if result.data else None
+
+    def delete_my_review(self, user_id: str, review_id: int) -> bool:
+        result = self.db.table("reviews").delete().eq("id", review_id).eq("user_id", user_id).execute()
+        return bool(result.data)
+
+    def add_review_report(self, review_id: int, user_id: str) -> int:
+        """같은 사람이 또 신고하면 기본 키가 겹쳐 그대로 둡니다(ignore_duplicates)."""
+        self.db.table("review_reports").upsert(
+            {"review_id": review_id, "user_id": user_id}, ignore_duplicates=True
+        ).execute()
+        result = self.db.table("review_reports").select("user_id", count="exact").eq("review_id", review_id).execute()
+        return result.count or 0
+
+    def hide_review(self, review_id: int):
+        self.db.table("reviews").update({"hidden": True}).eq("id", review_id).execute()
 
 
 def get_repo() -> SupabaseRepo:
