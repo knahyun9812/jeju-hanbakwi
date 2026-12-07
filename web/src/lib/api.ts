@@ -277,3 +277,126 @@ export async function reportReview(id: number, token: string): Promise<{ hidden:
   if (!response.ok) return reviewFailure(response);
   return response.json();
 }
+
+// ---------------------------------------------------------------- 관리자 (docs/api.md 의 「관리자 주소」)
+// 관리자인지는 서버가 정합니다(ADMIN_EMAILS). 화면은 서버가 403 을 주면 「관리자만」 안내를 보일 뿐입니다.
+
+export type AdminUser = { id: string; email: string | null; suspended: boolean; created_at: string; review_count: number };
+
+/** 문화생활 한 곳(DB 한 줄 모양). start_date · end_date 는 "2026-05-01" 글자, 문화공간(space)은 null */
+export type AdminFestival = {
+  id: string;
+  kind: string;
+  icon: string;
+  name: string;
+  region: string;
+  place: string;
+  lat: number;
+  lng: number;
+  start_date: string | null;
+  end_date: string | null;
+  homepage: string | null;
+  summary: string;
+  highlights: string[];
+  tags: string[];
+  indoor: boolean | null;
+  source: string;
+  hidden: boolean;
+};
+
+/** 특별한 제주 한 곳(DB 한 줄 모양). 칸마다 다른 값(extra)은 관리자 화면에서 다루지 않습니다. */
+export type AdminLocalPlace = {
+  id: string;
+  section: string;
+  icon: string;
+  name: string;
+  region: string;
+  address: string;
+  lat: number;
+  lng: number;
+  summary: string;
+  tags: string[];
+  homepage: string | null;
+  sort_key: number;
+  source: string;
+  hidden: boolean;
+};
+
+export type AdminReview = {
+  id: number;
+  kind: ReviewKind;
+  place_id: string;
+  place_name: string;
+  body: string;
+  emotion: string | null;
+  tags: string[];
+  author: string;
+  user_email: string | null;
+  hidden: boolean;
+  report_count: number;
+  created_at: string;
+};
+
+/** 나눠 받은 한 묶음. next_cursor 를 다음 cursor 로 보내면 다음 묶음, null 이면 끝 */
+export type AdminPage<T> = { items: T[]; next_cursor: number | null; total: number };
+
+/** 목록 조건. hidden: "" = 전부, "true" = 숨긴 것만, "false" = 보이는 것만 */
+export type AdminQuery = { q?: string; hidden?: "" | "true" | "false"; cursor?: number; size?: number };
+
+/** 관리자 주소의 거절(401 · 403 · 404 · 422 …). detail 은 서버가 준 안내 문구(화면에 그대로 보임) */
+export class AdminError extends Error {
+  readonly status: number;
+  readonly detail: string | null;
+  constructor(status: number, detail: string | null) {
+    super(`서버 응답 ${status}`);
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+/** 관리자 주소 공통: 토큰을 붙이고, 실패하면 AdminError(서버의 detail 과 함께). 서버가 꺼져 있으면 fetch 의 Error 그대로. */
+async function adminFetch<T>(path: string, token: string, init?: { method?: string; body?: unknown; signal?: AbortSignal }): Promise<T> {
+  const response = await fetch(`${API_URL}/admin${path}`, {
+    method: init?.method ?? "GET",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    ...(init?.body !== undefined && { body: JSON.stringify(init.body) }),
+    signal: init?.signal,
+  });
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null);
+    const detail = typeof body === "object" && body !== null && typeof (body as { detail?: unknown }).detail === "string" ? (body as { detail: string }).detail : null;
+    throw new AdminError(response.status, detail);
+  }
+  return response.json();
+}
+
+/** 목록 조건 → 쿼리 글자. 빈 값은 보내지 않습니다. */
+export function adminQueryString({ q, hidden, cursor, size }: AdminQuery): string {
+  const params = new URLSearchParams();
+  if (q?.trim()) params.set("q", q.trim());
+  if (hidden) params.set("hidden", hidden);
+  if (cursor) params.set("cursor", String(cursor));
+  if (size) params.set("size", String(size));
+  const text = params.toString();
+  return text ? `?${text}` : "";
+}
+
+/** 관리자 목록의 세 갈래 + 사용자. 주소 이름이 곧 탭 이름입니다. */
+export type AdminResource = "users" | "festivals" | "local" | "reviews";
+
+export function adminWhoami(token: string, signal?: AbortSignal): Promise<{ email: string | null }> {
+  return adminFetch("/whoami", token, { signal });
+}
+
+export function adminList<T>(resource: AdminResource, query: AdminQuery, token: string, signal?: AbortSignal): Promise<AdminPage<T>> {
+  return adminFetch(`/${resource}${adminQueryString(query)}`, token, { signal });
+}
+
+/** 보낸 칸만 고칩니다. 숨김 · 다시 보이기는 { hidden }, 정지 · 해제는 { suspended } */
+export function adminPatch<T>(resource: AdminResource, id: string | number, changes: Record<string, unknown>, token: string): Promise<T> {
+  return adminFetch(`/${resource}/${encodeURIComponent(String(id))}`, token, { method: "PATCH", body: changes });
+}
+
+export function adminCreate<T>(resource: "festivals" | "local", body: Record<string, unknown>, token: string): Promise<T> {
+  return adminFetch(`/${resource}`, token, { method: "POST", body });
+}
