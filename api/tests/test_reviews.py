@@ -47,7 +47,7 @@ def test_options_has_emotions_and_jeju_tags(client):
 def test_list_is_open_without_login(client):
     logout()
     data = client.get("/reviews", params={"kind": "festival", "place_id": "canola"}).json()
-    assert data == {"items": [], "total": 0, "emotions": {}, "tags": {}}
+    assert data == {"items": [], "next_cursor": None, "total": 0, "emotions": {}, "tags": {}}
 
 
 def test_list_needs_kind_and_place(client):

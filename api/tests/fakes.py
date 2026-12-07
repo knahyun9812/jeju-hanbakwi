@@ -191,7 +191,7 @@ class FakeRepo:
 
     def list_reviews(self, kind, place_id, limit=50):
         rows = [r for r in self.reviews if r["kind"] == kind and r["place_id"] == place_id and not r.get("hidden")]
-        return sorted(rows, key=lambda r: r["created_at"], reverse=True)[:limit]
+        return sorted(rows, key=lambda r: (r["created_at"], r["id"]), reverse=True)[:limit]
 
     def get_review(self, review_id):
         return next((r for r in self.reviews if r["id"] == review_id), None)

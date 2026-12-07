@@ -147,7 +147,7 @@ def test_suspended_user_cannot_write_report_or_ask(client, repo):
 
 def test_hidden_festival_disappears_from_public_but_not_admin(admin):
     assert admin.patch("/admin/festivals/canola", json={"hidden": True}).json()["hidden"] is True
-    assert "canola" not in [f["id"] for f in admin.get("/festivals").json()["items"]]
+    assert "canola" not in [f["id"] for f in admin.get("/festivals/all").json()["items"]]
     assert admin.get("/festivals/canola").status_code == 404
     admin_ids = [f["id"] for f in admin.get("/admin/festivals").json()["items"]]
     assert "canola" in admin_ids
@@ -166,7 +166,7 @@ def test_unhide_festival(admin):
 
 def test_hidden_local_place_disappears_and_returns(admin):
     admin.patch("/admin/local/olle-1", json={"hidden": True})
-    assert "olle-1" not in [p["id"] for p in admin.get("/local").json()["items"]]
+    assert "olle-1" not in [p["id"] for p in admin.get("/local/all").json()["items"]]
     assert admin.get("/local/olle-1").status_code == 404
     assert "olle-1" in [p["id"] for p in admin.get("/admin/local").json()["items"]]
     admin.patch("/admin/local/olle-1", json={"hidden": False})
@@ -191,7 +191,7 @@ def test_add_festival(admin, repo):
     assert made["id"].startswith("admin-") and made["name"] == "새 축제"
     assert made["source"] == "직접 입력" and made["hidden"] is False
     # 일반 목록에도 바로 나옵니다
-    assert made["id"] in [f["id"] for f in admin.get("/festivals").json()["items"]]
+    assert made["id"] in [f["id"] for f in admin.get("/festivals/all").json()["items"]]
 
 
 def test_add_space_without_dates(admin):

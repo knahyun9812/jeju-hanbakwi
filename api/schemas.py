@@ -122,6 +122,10 @@ class FestivalList(BaseModel):
     total: int
 
 
+class FestivalPage(FestivalList):
+    next_cursor: int | None   # 다음 묶음의 cursor. 마지막 묶음이면 null (docs/api.md 「목록을 나눠 받기」)
+
+
 # ---------------------------------------------------------------- 날씨 (GET /weather)
 
 class WeatherDay(BaseModel):
@@ -173,6 +177,10 @@ class LocalPlaceList(BaseModel):
     total: int
 
 
+class LocalPlacePage(LocalPlaceList):
+    next_cursor: int | None
+
+
 # ---------------------------------------------------------------- 후기 (GET · POST /reviews)
 
 ReviewBody = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
@@ -206,7 +214,8 @@ class Review(BaseModel):
 
 class ReviewList(BaseModel):
     items: list[Review]
-    total: int
+    next_cursor: int | None    # 다음 묶음의 cursor. 마지막 묶음이면 null
+    total: int                 # 그곳 후기 전체 수(받은 묶음의 수가 아님)
     emotions: dict[str, int]   # 감정 key → 고른 후기 수
     tags: dict[str, int]       # 제주어 태그 → 붙인 후기 수
 

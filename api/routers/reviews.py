@@ -11,6 +11,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from auth import get_active_user, get_current_user, get_optional_user
+from deps import CURSOR, SIZE
 from repo import get_repo
 from schemas import ReportResult, Review, ReviewEdit, ReviewIn, ReviewList, ReviewOptions, User
 from services import reviews as review_service
@@ -45,10 +46,12 @@ def get_options():
 def list_reviews(
     kind: Literal["festival", "local"],
     place_id: str,
+    cursor: int = CURSOR,
+    size: int = SIZE,
     user: User | None = Depends(get_optional_user),
     repo=Depends(get_repo),
 ):
-    return run(lambda: review_service.list_reviews(repo, kind, place_id, user.id if user else None))
+    return run(lambda: review_service.list_reviews(repo, kind, place_id, user.id if user else None, cursor, size))
 
 
 @router.post("/reviews", response_model=Review, status_code=201)

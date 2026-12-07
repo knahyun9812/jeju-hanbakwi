@@ -12,6 +12,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from auth import get_admin_user
+from deps import CURSOR, SIZE
 from repo import get_repo
 from schemas import (
     AdminFestival, AdminFestivalIn, AdminFestivalPage, AdminHiddenPatch, AdminLocalIn, AdminLocalPage,
@@ -26,8 +27,6 @@ log = logging.getLogger(__name__)
 # 목록에 공통으로 받는 값
 Q = Query(default=None, max_length=50, description="이름 · 이메일 · 글의 일부")
 HIDDEN = Query(default=None, description="true = 숨긴 것만, false = 보이는 것만, 없으면 전부")
-CURSOR = Query(default=0, ge=0, description="다음 묶음의 시작 번호 (응답의 next_cursor)")
-SIZE = Query(default=20, ge=1, le=50)
 
 
 def run(work):

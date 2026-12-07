@@ -117,7 +117,7 @@ class SupabaseRepo:
         result = (
             self.db.table("reviews").select("*")
             .eq("kind", kind).eq("place_id", place_id).eq("hidden", False)
-            .order("created_at", desc=True).limit(limit).execute()
+            .order("created_at", desc=True).order("id", desc=True).limit(limit).execute()
         )
         return result.data
 

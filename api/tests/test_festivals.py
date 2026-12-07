@@ -13,14 +13,14 @@ FESTIVAL_KEYS = {
 
 
 def test_festivals_list_shape(client):
-    body = client.get("/festivals").json()
+    body = client.get("/festivals/all").json()
     assert body["total"] == 3
     assert [f["id"] for f in body["items"]] == ["canola", "street-art", "winter-popup"]
     assert set(body["items"][0]) == FESTIVAL_KEYS
 
 
 def test_festival_has_last_held_not_dates(client):
-    canola = client.get("/festivals").json()["items"][0]
+    canola = client.get("/festivals/all").json()["items"][0]
     assert canola["kind"] == "festival"
     assert canola["months"] == [4]
     assert canola["dates"] is None
@@ -29,7 +29,7 @@ def test_festival_has_last_held_not_dates(client):
 
 
 def test_popup_gets_dates_and_tag(client):
-    popup = client.get("/festivals").json()["items"][2]
+    popup = client.get("/festivals/all").json()["items"][2]
     assert popup["dates"] == {"start": "2026-12-20", "end": "2027-01-10"}
     assert popup["last_held"] is None
     assert popup["months"] == [12, 1]   # 해를 넘김
@@ -37,12 +37,12 @@ def test_popup_gets_dates_and_tag(client):
 
 
 def test_festival_without_image_is_null(client):
-    assert client.get("/festivals").json()["items"][1]["image"] is None
+    assert client.get("/festivals/all").json()["items"][1]["image"] is None
 
 
 def test_empty_table(client, repo):
     repo.festivals = []
-    assert client.get("/festivals").json() == {"items": [], "total": 0}
+    assert client.get("/festivals/all").json() == {"items": [], "total": 0}
 
 
 def test_months_between():

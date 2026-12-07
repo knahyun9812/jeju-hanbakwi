@@ -7,6 +7,8 @@
 import uuid
 from datetime import date
 
+from services.paging import next_cursor
+
 # 제주도(우도 · 마라도 포함)를 넉넉히 감싸는 네모. 이 밖이면 잘못 넣은 좌표로 봅니다.
 JEJU_LAT = (33.0, 33.7)
 JEJU_LNG = (126.0, 127.0)
@@ -44,8 +46,7 @@ class AdminError(Exception):
 
 def page(rows: list[dict], total: int, offset: int, size: int) -> dict:
     """offset 부터 size 개를 받은 뒤, 다음 묶음이 있으면 next_cursor 에 다음 시작 번호를 줍니다."""
-    next_cursor = offset + size if offset + size < total else None
-    return {"items": rows, "next_cursor": next_cursor, "total": total}
+    return {"items": rows, "next_cursor": next_cursor(offset, size, total), "total": total}
 
 
 # ---------------------------------------------------------------- 값 검사

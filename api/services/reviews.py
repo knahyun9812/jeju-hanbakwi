@@ -7,11 +7,12 @@
 from collections import Counter
 
 from constants import REVIEW_BANNED_WORDS, REVIEW_EMOTIONS, REVIEW_MAX_LENGTH, REVIEW_MAX_TAGS, REVIEW_TAGS
+from services.paging import DEFAULT_SIZE, slice_page
 
 EMOTION_KEYS = {e["key"] for e in REVIEW_EMOTIONS}
 TAG_WORDS = [t["word"] for t in REVIEW_TAGS]
 HIDE_AFTER_REPORTS = 3   # 서로 다른 3명이 신고하면 숨깁니다 (한두 명의 장난 신고로는 숨지 않게)
-LIST_LIMIT = 50
+LIST_LIMIT = 1000   # 감정 · 태그를 셀 때 받는 최대 수(한 곳의 후기는 이보다 훨씬 적음). 화면에는 묶음으로 나눠 줌
 
 
 class ReviewError(Exception):
@@ -80,13 +81,15 @@ def place_exists(repo, kind: str, place_id: str) -> bool:
     return repo.get_local_place(place_id) is not None
 
 
-def list_reviews(repo, kind: str, place_id: str, user_id: str | None) -> dict:
-    rows = repo.list_reviews(kind, place_id, LIST_LIMIT)
+def list_reviews(repo, kind: str, place_id: str, user_id: str | None, cursor: int = 0, size: int = DEFAULT_SIZE) -> dict:
+    """한 묶음의 후기 + 그곳 후기 전체로 센 감정 · 태그 수. 한 곳의 후기는 많지 않아 전부 받아 세고 자릅니다."""
+    rows = repo.list_reviews(kind, place_id, LIST_LIMIT)   # 최신 순 → id 큰 순 (늘 같은 순서)
     emotions = Counter(r["emotion"] for r in rows if r.get("emotion"))
     tags = Counter(t for r in rows for t in (r.get("tags") or []))
+    page = slice_page(rows, cursor, size)
     return {
-        "items": [to_review(r, user_id) for r in rows],
-        "total": len(rows),
+        **page,
+        "items": [to_review(r, user_id) for r in page["items"]],
         "emotions": dict(emotions),
         "tags": dict(tags),
     }

@@ -8,6 +8,8 @@ DB 에는 시작일 · 종료일만 저장하고, "몇 월에 열리는지"는 �
 genre("분야별로 보기"의 칸)는 services/genre.py 가 정합니다.
 """
 
+from datetime import date, timedelta
+
 from services.genre import genre_of
 
 # 날짜가 정해진(한 번 열리고 끝나는) 분야 → 태그로 붙일 이름. 분야를 더하면 여기에 한 줄 더합니다.
@@ -79,3 +81,90 @@ def list_festivals(repo) -> list[dict]:
     events = [row for row in rows if row["kind"] != "space"]
     spaces = sorted((row for row in rows if row["kind"] == "space"), key=lambda row: row["name"])
     return [to_festival(row) for row in events + spaces]
+
+
+# ---------------------------------------------------------------- 거르기 · 줄 세우기 (GET /festivals)
+# 예전에는 화면(web lib/festivals.ts 의 filterFestivals)이 하던 일입니다. 나눠 받으려면 서버가 같은 규칙으로 거르고
+# 늘 같은 순서로 줄 세워야 해서(마지막에 id) 여기로 옮겼습니다. 날짜는 모두 "2026-12-05" 글자(한국 날짜)로 비교합니다.
+
+SPORT_WINDOW_MONTHS = 2   # 스포츠는 이번 달부터 이 달 수 안에 열리는 것만(먼 일정은 숨김)
+
+
+def months_until(festival: dict, month: int) -> int:
+    """이번 달부터 몇 달 뒤에 열리는지(0 = 이번 달). 12월 → 1월은 1달 뒤."""
+    return min((m - month) % 12 for m in festival["months"])
+
+
+def is_ended(festival: dict, today: str) -> bool:
+    """이미 끝난 팝업 · 전시 · 공연인지(축제는 해마다 열리므로 끝나지 않음)"""
+    return festival["dates"] is not None and festival["dates"]["end"] < today
+
+
+def is_shown_now(festival: dict, today: str) -> bool:
+    if festival["kind"] != "sport":
+        return True
+    return months_until(festival, int(today[5:7])) <= SPORT_WINDOW_MONTHS
+
+
+def days_for(when: str | None, today: str) -> list[str] | None:
+    """언제(today · weekend · 2026-12-05) → 확인할 날짜들. 이번 주말: 토요일이면 [토, 일], 일요일이면 [일]."""
+    if when is None:
+        return None
+    if when == "today":
+        return [today]
+    if when == "weekend":
+        day = date.fromisoformat(today)
+        weekday = (day.weekday() + 1) % 7   # 0 = 일요일 … 6 = 토요일 (화면과 같은 셈)
+        if weekday == 0:
+            return [today]
+        saturday = day + timedelta(days=6 - weekday)
+        return [saturday.isoformat(), (saturday + timedelta(days=1)).isoformat()]
+    return [when]
+
+
+def is_on_day(festival: dict, day: str) -> bool:
+    """그날 열리는지. 축제는 지난 개최 기간을 같은 해로 옮겨 "월-일"로 비교합니다(해를 넘기는 축제 포함)."""
+    if festival["kind"] == "space":
+        return True
+    if festival["dates"]:
+        return festival["dates"]["start"] <= day <= festival["dates"]["end"]
+    held = festival["last_held"]
+    if not held:
+        return False
+    md, start, end = day[5:], held["start"][5:], held["end"][5:]
+    return start <= md <= end if start <= end else (md >= start or md <= end)
+
+
+def matches(festival: dict, filters: dict, today: str) -> bool:
+    if is_ended(festival, today) or not is_shown_now(festival, today):
+        return False
+    if filters.get("genre") and festival["genre"] != filters["genre"]:
+        return False
+    if filters.get("tag") and filters["tag"] not in festival["tags"]:
+        return False
+    if filters.get("region") and festival["region"] != filters["region"]:
+        return False
+    if filters.get("month") and filters["month"] not in festival["months"]:
+        return False
+    days = days_for(filters.get("when"), today)
+    if days and not any(is_on_day(festival, day) for day in days):
+        return False
+    if filters.get("indoor") and festival["indoor"] is not True:
+        return False
+    keyword = (filters.get("q") or "").strip()
+    if keyword and keyword not in " ".join([festival["name"], festival["place"], *festival["highlights"]]):
+        return False
+    return True
+
+
+def sort_key(festival: dict, month: int) -> tuple:
+    """문화공간(늘 열림)은 맨 뒤 → 이번 달에 가까운 순 → 시작 날짜 → 이름 → id (동점이 없게)"""
+    start = festival["dates"]["start"] if festival["dates"] else ""
+    return (festival["kind"] == "space", months_until(festival, month), start, festival["name"], festival["id"])
+
+
+def search_festivals(repo, filters: dict, today: str) -> list[dict]:
+    """조건에 맞는 것을 늘 같은 순서로 전부. 나눠 주기는 services/paging.py"""
+    month = int(today[5:7])
+    found = [f for f in list_festivals(repo) if matches(f, filters, today)]
+    return sorted(found, key=lambda f: sort_key(f, month))
