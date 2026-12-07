@@ -7,7 +7,7 @@ import '../models/local_place.dart';
 import '../theme.dart';
 
 /// 홈 화면을 하나의 세상처럼 꾸미는 바탕 그림. 한곳에 몰지 않고 세 조각으로 나눠 화면 위 · 가운데 · 아래에 깝니다.
-///  - [CoverScene.sky] (표지, 맨 위): 해 · 구름(날씨), 축제 팡파레 · 체험 카메라
+///  - [CoverScene.sky] (표지, 맨 위): 해 · 구름(날씨). 카메라 · 팡파레는 제목 글자 옆에
 ///  - [CoverScene.person] (분야 3 × 3 옆): 걷는 사람과 떠다니는 음표(공연·음악) · 전시 팔레트 · 영화 슬레이트 · 신화 가면
 ///  - [CoverScene.ground] (맨 아래): 바다 · 오름 · 구불구불한 올레길(파랑 · 주황 리본), 나무(자연·야외) · 팝업 가게 · 옛 건물(전통·역사)
 ///    + 책(문화공간) · 특별한 제주 칸 그림(파도 · 산 · 발자국 · 장바구니 · 국그릇)을 그 칸 색([AppColors.local])으로
@@ -119,14 +119,10 @@ class _CoverSceneState extends State<CoverScene> with SingleTickerProviderStateM
       child: Icon(icon, size: size, color: color),
     );
     return switch (part) {
-      // 하늘: 구름(날씨) · 축제 팡파레(톡톡 터지듯) · 카메라. 제목 글자와 겹치지 않게 오른쪽 · 위에
+      // 하늘: 구름(날씨). 카메라 · 팡파레는 제목 글자 옆(festivals_screen.dart)에 붙여 둡니다
       CoverPart.sky => [
         at(246, 49, Icons.cloud_outlined, 42, AppColors.mapSea),
         at(209, 31, Icons.cloud_outlined, 26, AppColors.mapSea),
-        _pop(at(155, 85, Icons.celebration, 30, AppColors.genre(FestivalGenre.festival)), t, 0),
-        _pop(at(319, 18, Icons.celebration, 13, AppColors.genre(FestivalGenre.festival)), t, 2 / 3),
-        // 체험·취미는 가위 대신 여행 체험 느낌의 카메라
-        at(3, 32, Icons.photo_camera_outlined, 22, AppColors.genre(FestivalGenre.hobby)),
       ],
       // 걷는 사람 주변: 떠다니는 음표 · 팔레트 · 영화 슬레이트 · 신화 가면
       CoverPart.person => [
@@ -146,11 +142,11 @@ class _CoverSceneState extends State<CoverScene> with SingleTickerProviderStateM
         at(205, 132, Icons.park, 30, AppColors.genre(FestivalGenre.nature)),
         at(-18, 167, Icons.account_balance, 30, AppColors.genre(FestivalGenre.heritage)),
         // 특별한 제주 칸: 바다엔 파도, 큰 산(오름), 올레길 위엔 발자국, 길가엔 장바구니(오일장) · 국그릇(향토음식)
-        at(298, 127, Icons.waves, 41, AppColors.local(LocalSection.beach)),
+        at(298, 135, Icons.waves, 24, AppColors.local(LocalSection.beach)),
         at(14, 82, Icons.landscape, 90, AppColors.local(LocalSection.oreum)),
         at(135, 176, Icons.directions_walk, 18, AppColors.local(LocalSection.olle)),
         at(42, 191, Icons.shopping_basket, 31, AppColors.local(LocalSection.market)),
-        at(330, 186, Icons.ramen_dining, 27, AppColors.local(LocalSection.food)),
+        at(268, 190, Icons.ramen_dining, 27, AppColors.local(LocalSection.food)),
         // 책(문화공간)은 사람 손에서 내려 길가에
         at(184, 193, Icons.menu_book, 28, AppColors.genre(FestivalGenre.space)),
       ],
@@ -168,20 +164,6 @@ class _CoverSceneState extends State<CoverScene> with SingleTickerProviderStateM
       left: p.left,
       top: p.top! - 6 * s,
       child: Transform.rotate(angle: (-8 + 14 * s) * math.pi / 180, child: p.child),
-    );
-  }
-
-  /// 팡파레: 1.8초마다 살짝 커졌다 작아짐
-  Widget _pop(Widget w, double t, double delay) {
-    final p = w as Positioned;
-    final s = _wave((t * 4 + delay) % 1);
-    return Positioned(
-      left: p.left,
-      top: p.top,
-      child: Transform.rotate(
-        angle: (-6 + 10 * s) * math.pi / 180,
-        child: Transform.scale(scale: 1 + 0.12 * s, child: p.child),
-      ),
     );
   }
 }

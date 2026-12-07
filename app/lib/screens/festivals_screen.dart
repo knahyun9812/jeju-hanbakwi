@@ -186,11 +186,39 @@ class _Cover extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 28),
-            Container(width: 48, height: 2, color: AppColors.primary),
-            const SizedBox(height: 20),
-            for (final line in FestivalText.coverLines)
-              Text(
-                line,
+            // 감귤색 선 옆에 체험 카메라: 제목 「제주」의 왼쪽 위. 글자에 붙여 두어 화면 폭이 바뀌어도 겹치지 않습니다(웹과 같음).
+            ExcludeSemantics(
+              child: Row(
+                children: [
+                  Container(width: 48, height: 2, color: AppColors.primary),
+                  const SizedBox(width: 8),
+                  Icon(Icons.photo_camera_outlined, size: 24, color: AppColors.genre(FestivalGenre.hobby)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final (i, line) in FestivalText.coverLines.indexed)
+              Text.rich(
+                TextSpan(
+                  text: line,
+                  children: [
+                    // 마지막 줄 「순간」 오른쪽에 축제 팡파레
+                    if (i == FestivalText.coverLines.length - 1)
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.top,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: ExcludeSemantics(
+                            child: Icon(
+                              Icons.celebration,
+                              size: wide ? 50 : 28,
+                              color: AppColors.genre(FestivalGenre.festival),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
                 style: TextStyle(
                   fontSize: wide ? 72 : 40,
                   fontWeight: FontWeight.w900,

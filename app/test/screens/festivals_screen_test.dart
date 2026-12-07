@@ -138,7 +138,7 @@ void main() {
     double top(Finder f) => tester.getTopLeft(f).dy;
     final order = [
       find.text(Brand.name),
-      find.text('특별한 순간'),
+      find.textContaining('특별한 순간'), // 끝에 팡파레 아이콘이 붙어 있어 포함으로 찾음
       find.text('어디로'),
       find.text(FestivalText.mapHeading),
       find.text(FestivalText.kindHeading),
