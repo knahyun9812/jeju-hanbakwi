@@ -84,6 +84,9 @@ def place_exists(repo, kind: str, place_id: str) -> bool:
 def list_reviews(repo, kind: str, place_id: str, user_id: str | None, cursor: int = 0, size: int = DEFAULT_SIZE) -> dict:
     """한 묶음의 후기 + 그곳 후기 전체로 센 감정 · 태그 수. 한 곳의 후기는 많지 않아 전부 받아 세고 자릅니다."""
     rows = repo.list_reviews(kind, place_id, LIST_LIMIT)   # 최신 순 → id 큰 순 (늘 같은 순서)
+    # 내 글은 맨 앞에. 나눠 받으면 내 글이 둘째 묶음에 있을 수 있는데, 화면은 첫 묶음에서 내 글을 찾아 「고치기」를 그립니다.
+    # sorted 는 같은 값끼리 원래 순서를 지키므로 나머지는 최신 순 그대로입니다.
+    rows = sorted(rows, key=lambda r: not (user_id and r["user_id"] == user_id))
     emotions = Counter(r["emotion"] for r in rows if r.get("emotion"))
     tags = Counter(t for r in rows for t in (r.get("tags") or []))
     page = slice_page(rows, cursor, size)

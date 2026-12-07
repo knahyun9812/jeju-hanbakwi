@@ -351,7 +351,7 @@
 
 ### GET /reviews
 
-`?kind=festival|local&place_id=...` (둘 다 필요) + `cursor` · `size`(위 「목록을 나눠 받기」). 숨긴 후기는 빼고 최신 순(같으면 id 큰 순).
+`?kind=festival|local&place_id=...` (둘 다 필요) + `cursor` · `size`(위 「목록을 나눠 받기」). 숨긴 후기는 빼고 최신 순(같으면 id 큰 순). 로그인했으면 내 글이 맨 앞입니다(첫 묶음에서 내 글을 찾을 수 있게).
 `total` · `emotions` · `tags` 는 받은 묶음이 아니라 그곳의 후기 전체로 셉니다.
 로그인 토큰을 함께 보내면 `mine` 이 채워집니다(토큰이 틀려도 401 이 아니라 로그인 안 한 것으로 봅니다).
 

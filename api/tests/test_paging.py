@@ -187,3 +187,18 @@ def test_admin_users_search_kept_on_every_page(client, repo, monkeypatch):
     assert all("jeju" in u["email"] for u in items)
     assert pages[-1]["next_cursor"] is None
     assert client.get("/admin/users", params={"size": 51}).status_code == 422
+
+
+def test_reviews_mine_is_first_even_if_old(client, repo):
+    """내 글이 오래돼 둘째 묶음에 있을 자리여도 첫 묶음 맨 앞에 옵니다."""
+    repo.add_review({"user_id": "me", "kind": "festival", "place_id": "canola", "author": "me**",
+                     "body": "내 글", "emotion": None, "tags": []})
+    for n in range(12):
+        repo.add_review({"user_id": f"u{n}", "kind": "festival", "place_id": "canola", "author": "ab**",
+                         "body": f"글 {n}", "emotion": None, "tags": []})
+    me = User(id="me", email="me@example.com")
+    main.app.dependency_overrides[get_optional_user] = lambda: me
+    first = client.get("/reviews", params={"kind": "festival", "place_id": "canola", "size": 5}).json()
+    assert first["items"][0]["mine"] is True and first["items"][1]["id"] == 13
+    items, _ = walk(client, "/reviews", kind="festival", place_id="canola", size=5)
+    assert len({r["id"] for r in items}) == 13
