@@ -2,6 +2,7 @@
 // 나만의 리스트 「다녀온 곳」 카드의 「후기 쓰기」 → 상세의 후기 칸
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/brand.dart';
 import 'package:jeju_hanbakwi/controllers/consent_controller.dart';
 import 'package:jeju_hanbakwi/logic/consent.dart';
@@ -42,9 +43,17 @@ Future<void> tapText(WidgetTester tester, String text) async {
 void main() {
   final visitedShow = MemoryVisitedStorage([const Visit('show', '2026-12-01')]);
 
-  testWidgets('로그인 안 함: 남의 후기 · 모은 감정은 보이고 쓰기 대신 로그인 버튼', (tester) async {
+  const down503 = ApiException('후기를 잠시 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.', statusCode: 503);
+
+  testWidgets('로그인 안 함: 쓰기 칸은 보이고, 남기기를 누르면 로그인 안내 → 로그인 뒤 쓴 글 그대로 남기기', (tester) async {
     final api = FakeApi(festivals: [show])..reviews = [otherReview()];
-    await openHome(tester, api, visited: visitedShow, login: FakeLoginGate());
+    await openHome(
+      tester,
+      api,
+      visited: visitedShow,
+      login: FakeLoginGate(),
+      consent: MemoryConsentStorage(consentRecord(DateTime(2026, 12, 7))),
+    );
     await openFromMyList(tester);
 
     expect(find.byType(FestivalDetailScreen), findsOneWidget);
@@ -52,9 +61,34 @@ void main() {
     expect(find.text('바람이 좋아요'), findsOneWidget);
     expect(find.text('😌 1'), findsOneWidget);
     expect(find.text('#곱닥하다 1'), findsOneWidget);
-    expect(find.text(ReviewText.login), findsOneWidget);
+    expect(find.text(ReviewText.writeHeading), findsOneWidget);
 
-    // 신고는 로그인 안내만
+    await tester.enterText(find.byType(TextField), '전시가 곱닥했어요');
+    await tester.pump();
+    await tapText(tester, ReviewText.submit);
+    expect(find.text(ReviewText.needLogin), findsOneWidget);
+    expect(api.reviews.length, 1); // 아직 안 보냄
+
+    await tester.tap(find.text(ReviewText.loginButton));
+    await tester.pumpAndSettle();
+    expect(find.text('전시가 곱닥했어요'), findsOneWidget); // 쓴 글은 그대로
+    await tapText(tester, ReviewText.submit);
+    expect(find.text(ReviewText.saved), findsOneWidget);
+    expect(find.text(ReviewText.mineLabel), findsOneWidget);
+    expect(api.reviews.first.body, '전시가 곱닥했어요');
+  });
+
+  testWidgets('로그인 안 함 + 동의 전: 로그인 안내 → 동의 칸, 신고는 로그인 안내만', (tester) async {
+    final api = FakeApi(festivals: [show])..reviews = [otherReview()];
+    await openHome(tester, api, visited: visitedShow, login: FakeLoginGate());
+    await openFromMyList(tester);
+    await tester.enterText(find.byType(TextField), '좋아요');
+    await tester.pump();
+    await tapText(tester, ReviewText.submit);
+    await tester.tap(find.text(ReviewText.loginButton));
+    await tester.pumpAndSettle();
+    expect(find.text(PrivacyText.consentTitle), findsOneWidget);
+
     await tapText(tester, ReviewText.report);
     expect(find.text(ReviewText.reportLogin), findsOneWidget);
     expect(api.reported, isEmpty);
@@ -101,15 +135,18 @@ void main() {
     expect(find.text(ReviewText.writeHeading), findsOneWidget);
   });
 
-  testWidgets('로그인했지만 다녀온 곳이 아니면 쓰기 칸 대신 안내, 남의 후기는 신고', (tester) async {
+  testWidgets('로그인했지만 다녀온 곳이 아니면 남기기를 누를 때 안내, 남의 후기는 신고', (tester) async {
     final api = FakeApi(festivals: [show])..reviews = [otherReview()];
     await openHome(tester, api, login: FakeLoginGate(token: 'tok'));
     await openTab(tester, NavText.culture);
     await tester.tap(find.text('겨울 전시'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byType(ReviewSection));
+    await tester.enterText(find.byType(TextField), '좋아요');
+    await tester.pump();
+    await tapText(tester, ReviewText.submit);
     expect(find.text(ReviewText.notVisited), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
+    expect(api.reviews.length, 1);
 
     await tapText(tester, ReviewText.report);
     await tester.tap(find.widgetWithText(FilledButton, ReviewText.report));
@@ -118,18 +155,29 @@ void main() {
     expect(find.text(ReviewText.reported), findsOneWidget);
   });
 
-  testWidgets('서버가 꺼져 있으면 후기 칸만 오류 + 다시 불러오기(상세는 그대로)', (tester) async {
+  testWidgets('서버가 꺼져 있으면 오류 + 다시 불러오기, 쓰기 칸은 그대로', (tester) async {
     final api = FakeApi(festivals: [show])..failReviews = true;
     await openHome(tester, api, visited: visitedShow);
     await openFromMyList(tester);
     expect(find.text('겨울 전시'), findsWidgets);
-    expect(find.text(ReviewText.loadError), findsOneWidget);
+    expect(find.text('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
 
     api
       ..failReviews = false
       ..reviews = [otherReview()];
     await tapText(tester, ReviewText.retry);
     expect(find.text('바람이 좋아요'), findsOneWidget);
+  });
+
+  testWidgets('DB 가 꺼져 503 이면 서버 문구 + 다시 불러오기, 감정 · 태그가 있는 쓰기 칸은 그대로', (tester) async {
+    final api = FakeApi(festivals: [show])..reviewListError = down503;
+    await openHome(tester, api, visited: visitedShow);
+    await openFromMyList(tester);
+    expect(find.text(down503.message), findsOneWidget);
+    expect(find.text(ReviewText.empty), findsNothing); // 오류를 빈 목록으로 숨기지 않음
+    expect(find.text('😍 좋아요'), findsOneWidget);
+    expect(find.text(ReviewText.retry), findsOneWidget);
   });
 
   testWidgets('특별한 제주 상세에도 후기 칸(다녀온 곳이면 「후기 쓰기」로)', (tester) async {

@@ -446,13 +446,15 @@ class ReviewText {
   static const loading = '후기를 불러오는 중이에요...';
   static const loadError = '후기를 불러오지 못했어요.';
   static const retry = '다시 불러오기';
-  static const empty = '아직 후기가 없어요. 다녀왔다면 첫 후기를 남겨 주세요.';
+  static const empty = '아직 후기가 없어요. 첫 후기를 남겨 보세요.';
   static const summaryHint = '다녀온 사람들의 마음';
 
   // 쓰기 자리
   static const off = '로그인을 쓸 수 없는 상태라 후기는 읽기만 할 수 있어요.';
   static const login = '구글로 로그인하고 후기 쓰기';
-  static const loginWhy = '후기는 이 휴대폰에서 「다녀온 곳」으로 기록한 곳에만 쓸 수 있어요.';
+  static const loginWhy = '구글로 로그인하면 쓴 글을 그대로 남길 수 있어요. 후기는 이 휴대폰에서 「다녀온 곳」으로 기록한 곳에만 쓸 수 있어요.';
+  static const needLogin = '로그인해야 후기를 남길 수 있어요';
+  static const loginButton = '구글로 로그인';
   static const notVisited = '「나만의 리스트」에서 「다녀왔어요」를 누른 곳에만 후기를 쓸 수 있어요.';
   static const writeHeading = '내 후기 쓰기';
   static const editHeading = '내 후기 고치기';

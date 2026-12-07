@@ -246,6 +246,9 @@ class FakeApi extends ApiClient {
   List<Review> reviews = [];
   bool failReviews = false;
   int reviewCalls = 0;
+
+  /// 목록만 실패시킬 오류(DB 꺼짐 503 등). 감정 · 태그 목록은 그대로 옵니다.
+  ApiException? reviewListError;
   int _nextReview = 100;
 
   /// 다음 쓰기 · 고치기에서 한 번 던질 오류(금칙어 400 등)
@@ -262,6 +265,7 @@ class FakeApi extends ApiClient {
   Future<ReviewList> getReviews(ReviewKind kind, String placeId, {String? token}) async {
     reviewCalls++;
     if (failReviews) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    if (reviewListError != null) throw reviewListError!;
     final items = [
       for (final r in reviews)
         Review(

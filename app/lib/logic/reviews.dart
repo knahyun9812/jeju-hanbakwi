@@ -3,7 +3,8 @@ import '../brand.dart';
 import '../models/review.dart';
 import 'when.dart' show jejuToday;
 
-/// 후기 칸 아래쪽(쓰기 자리)에 무엇을 보여 줄지
+/// 「후기 남기기」를 눌렀을 때 무엇을 할지. 쓰기 칸은 누구에게나 보이고(사용자 요청), 막는 것은 누를 때 안내합니다.
+/// (내 후기가 이미 있으면 쓰기 칸 대신 내 후기 카드의 수정 · 삭제)
 enum ReviewMode {
   /// 로그인 설정(env.json)이 없어 쓰기를 끔. 읽기는 됨
   off,
@@ -21,7 +22,7 @@ enum ReviewMode {
   write,
 }
 
-/// 쓰기 자리 고르기. 내 글은 다녀온 기록이 지워졌어도(다른 기기 등) 고치고 지울 수 있게 다녀온 곳 확인보다 먼저 봅니다.
+/// 누를 때 할 일 고르기. 내 글은 다녀온 기록이 지워졌어도(다른 기기 등) 고치고 지울 수 있게 다녀온 곳 확인보다 먼저 봅니다.
 ReviewMode reviewMode({
   required bool configured,
   required String? token,

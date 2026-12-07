@@ -45,6 +45,39 @@ void main() {
     expect(c.status, ReviewsStatus.error);
   });
 
+  test('후기 0개는 오류가 아니라 빈 목록', () async {
+    api.reviews = [];
+    final c = await make();
+    expect(c.status, ReviewsStatus.ready);
+    expect(c.list.items, isEmpty);
+  });
+
+  test('목록만 503 이면 error + 서버 문구, 감정 목록은 받아 두고 쓰기는 그대로 됨', () async {
+    api.reviewListError = const ApiException('후기를 잠시 불러오지 못했어요.', statusCode: 503);
+    final c = await make(token: 'tok');
+    expect(c.status, ReviewsStatus.error);
+    expect(c.loadError, '후기를 잠시 불러오지 못했어요.');
+    expect(c.options, isNotNull);
+
+    api.reviewListError = null;
+    c.setBody('좋았어요');
+    expect(await c.submit(), ReviewMode.write);
+    expect(c.status, ReviewsStatus.ready); // 남긴 뒤 다시 받으면 오류 안내가 사라짐
+    expect(c.mine?.body, '좋았어요');
+  });
+
+  test('로그인 안 하고 남기기 → login 을 돌려주고 쓴 글은 그대로', () async {
+    final c = await make();
+    c.setBody('좋았어요');
+    expect(await c.submit(), ReviewMode.login);
+    expect(c.body, '좋았어요');
+    await gate.signIn();
+    await pumpEventQueue();
+    expect(c.body, '좋았어요');
+    expect(await c.submit(), ReviewMode.write);
+    expect(c.mine?.body, '좋았어요');
+  });
+
   test('쓰기 자리: 로그인 설정 없음 · 로그인 안 함 · 다녀온 곳 아님 · 쓰기', () async {
     expect((await make(configured: false)).mode, ReviewMode.off);
     expect((await make()).mode, ReviewMode.login);
@@ -78,7 +111,8 @@ void main() {
   test('다녀온 곳이 아니면 보내지 않음, 빈 글도 보내지 않음', () async {
     final c = await make(token: 'tok', visitedHere: false);
     c.setBody('좋아요');
-    await c.submit();
+    expect(await c.submit(), ReviewMode.notVisited);
+    expect(c.notice, ReviewText.notVisited);
     expect(api.reviews.length, 1);
 
     final d = await make(token: 'tok');

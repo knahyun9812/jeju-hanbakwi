@@ -35,6 +35,9 @@ class ReviewsController extends ChangeNotifier with SafeNotifier {
   ReviewOptions? options;
   ReviewList list = const ReviewList();
 
+  /// 목록을 못 받았을 때 보여 줄 서버 문구(503 이면 「잠시 불러오지 못했어요」, 꺼져 있으면 연결 안내)
+  String? loadError;
+
   // 쓰기 칸
   bool editing = false; // 내 후기를 고치는 중
   String body = '';
@@ -71,38 +74,47 @@ class ReviewsController extends ChangeNotifier with SafeNotifier {
     return '';
   }
 
-  /// 목록 · 감정/태그 목록을 함께 받습니다. 하나라도 못 받으면 오류(이모지를 그릴 수 없음).
+  /// 목록과 감정/태그 목록을 따로 받습니다. 목록이 안 와도(DB 꺼짐 503) 쓰기 칸은 그대로 보이게,
+  /// 감정/태그 목록(DB 를 안 씀)만 와도 칸을 그릴 수 있게 나눴습니다. 후기 0개는 오류가 아니라 빈 목록입니다.
   Future<void> load() async {
     status = ReviewsStatus.loading;
+    loadError = null;
     notifyListeners();
-    try {
-      final results = await Future.wait([
-        options == null ? api.getReviewOptions() : Future.value(options),
-        api.getReviews(kind, placeId, token: token),
-      ]);
-      options = results[0] as ReviewOptions;
-      list = results[1] as ReviewList;
-      status = ReviewsStatus.ready;
-    } on ApiException {
-      status = ReviewsStatus.error;
-    }
+    await Future.wait([_loadOptions(), _loadList()]);
     notifyListeners();
   }
 
-  /// 목록만 조용히 다시(쓰기 · 지우기 · 로그인 뒤). 실패하면 지금 목록을 그대로 둡니다.
-  Future<void> _refresh() async {
+  Future<void> _loadOptions() async {
+    if (options != null) return;
+    try {
+      options = await api.getReviewOptions();
+    } on ApiException {
+      options = null; // 서버가 아예 꺼짐: 글 칸만 그리고, 다시 불러오기 때 또 받습니다
+    }
+  }
+
+  Future<void> _loadList() async {
     try {
       list = await api.getReviews(kind, placeId, token: token);
-    } on ApiException catch (_) {}
+      status = ReviewsStatus.ready;
+    } on ApiException catch (e) {
+      status = ReviewsStatus.error;
+      loadError = e.message;
+    }
+  }
+
+  /// 목록만 다시(쓰기 · 지우기 · 로그인 뒤). 아까 못 받았어도 이번에 받으면 오류 안내가 사라집니다.
+  Future<void> _refresh() async {
+    await _loadList();
     notifyListeners();
   }
 
   void _onLogin() {
     if (login.token == _lastToken) return notifyListeners();
     _lastToken = login.token;
+    // 쓰던 글은 그대로 둡니다(로그인하러 갔다 와서 바로 「남기기」를 누르게)
     notice = null;
-    editing = false;
-    if (status == ReviewsStatus.ready) {
+    if (status != ReviewsStatus.loading) {
       _refresh();
     } else {
       notifyListeners();
@@ -153,11 +165,18 @@ class ReviewsController extends ChangeNotifier with SafeNotifier {
   }
 
   /// 남기기(새 글) 또는 저장(고치기). 성공하면 칸을 비우고 목록을 다시 받습니다.
-  Future<void> submit() async {
+  /// 보내지 못하는 까닭을 돌려줍니다: login 이면 화면이 「로그인해야 해요」 창을 띄우고, off · notVisited 는 안내 한 줄.
+  Future<ReviewMode> submit() async {
+    final gate = editing ? ReviewMode.write : mode;
+    if (gate == ReviewMode.off) _say(ReviewText.off, error: true);
+    if (gate == ReviewMode.notVisited) _say(ReviewText.notVisited, error: true);
+    if (gate != ReviewMode.write) {
+      notifyListeners();
+      return gate;
+    }
     final t = token;
-    if (t == null || !submittable) return;
+    if (t == null || !submittable) return gate;
     final mineNow = mine;
-    if (!editing && mode != ReviewMode.write) return; // 다녀온 곳이 아니면 보내지 않음
     // 다시 그리기 전에 두 번 눌러도 한 번만 보내게 await 전에 잠급니다.
     sending = true;
     notice = null;
@@ -181,6 +200,7 @@ class ReviewsController extends ChangeNotifier with SafeNotifier {
       sending = false;
       notifyListeners();
     }
+    return gate;
   }
 
   Future<void> deleteMine() async {
