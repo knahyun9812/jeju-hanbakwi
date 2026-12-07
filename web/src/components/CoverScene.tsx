@@ -1,13 +1,32 @@
 // 홈 화면을 하나의 세상처럼 꾸미는 바탕 그림 세 조각. 한곳에 몰아 두지 않고 화면 위 · 가운데 · 아래로 나눠 깝니다.
-//  - CoverSky(표지, 맨 위): 해 · 구름(날씨), 하늘에 터지는 축제 팡파레, 전시 팔레트 · 영화 슬레이트
+//  - CoverSky(표지, 맨 위): 해 · 구름(날씨), 하늘에 터지는 축제 팡파레, 전시 팔레트 · 영화 슬레이트, 체험 카메라 · 신화 가면
 //  - CoverPerson(분야 3 × 3 옆): 책(문화공간)을 들고 걷는 사람, 주변에 떠다니는 음표(공연·음악). 사람이 분야를 고르는 자리
-//  - CoverGround(맨 아래): 바다 · 오름 · 구불구불한 올레길(파랑 · 주황 리본), 나무(자연·야외) · 팝업 가게
+//  - CoverGround(맨 아래): 바다 · 오름 · 구불구불한 올레길(파랑 · 주황 리본), 나무(자연·야외) · 팝업 가게 · 옛 건물(전통·역사)
+//    + 특별한 제주 칸 그림(파도 · 산 · 발자국 · 장바구니 · 국그릇)을 그 칸 색(--local-*)으로
 // 그림은 흐리지 않고 또렷하게 두고, 바탕색(globals.css 의 body 그라데이션: 위 귤빛 → 하늘 → 아래 연초록)이 세상을 이어 줍니다.
 // 물건마다 그 분야 색(--genre-*)을 써서 지도 핀 · 3 × 3 칸과 같은 색으로 읽히게 했습니다.
 // 세 조각 모두 예전 한 장짜리 그림(340 × 230)의 좌표를 그대로 쓰고 viewBox 로 필요한 부분만 잘라 보여 줍니다.
 // 사람 · 해 · 오름은 직접 그린 도형, 나머지는 lucide 아이콘(ISC 라이선스, 출처 표기 필요 없음)입니다.
 // 앱 app/lib/widgets/cover_scene.dart 가 같은 좌표로 같은 그림을 그립니다.
-import { BookOpen, Clapperboard, Cloud, Music, Palette, PartyPopper, Store, TreeDeciduous, Trees } from "lucide-react";
+import {
+  BookOpen,
+  Camera,
+  Clapperboard,
+  Cloud,
+  Drama,
+  Footprints,
+  Landmark,
+  Mountain,
+  Music,
+  Palette,
+  PartyPopper,
+  ShoppingBasket,
+  Soup,
+  Store,
+  TreeDeciduous,
+  Trees,
+  Waves,
+} from "lucide-react";
 
 type Props = { className?: string };
 
@@ -28,6 +47,9 @@ export function CoverSky({ className = "" }: Props) {
         </g>
         <Palette x={160} y={118} size={22} color="var(--genre-art)" />
         <Clapperboard x={290} y={104} size={20} color="var(--genre-film)" />
+        {/* 체험·취미는 가위 대신 여행 체험 느낌의 카메라 */}
+        <Camera x={238} y={8} size={22} color="var(--genre-hobby)" />
+        <Drama x={62} y={4} size={22} color="var(--local-myth)" />
       </g>
     </svg>
   );
@@ -103,6 +125,13 @@ export function CoverGround({ className = "" }: Props) {
         <TreeDeciduous x={8} y={124} size={38} color="var(--genre-nature)" />
         <Trees x={52} y={134} size={30} color="var(--genre-nature)" />
         <TreeDeciduous x={174} y={134} size={30} color="var(--genre-nature)" />
+        <Landmark x={262} y={166} size={26} color="var(--genre-heritage)" />
+        {/* 특별한 제주 칸: 바다엔 파도, 오름 꼭대기엔 산, 올레길 위엔 발자국, 길가엔 장바구니(오일장) · 국그릇(향토음식) */}
+        <Waves x={300} y={135} size={22} color="var(--local-beach)" />
+        <Mountain x={180} y={100} size={26} color="var(--local-oreum)" />
+        <Footprints x={146} y={194} size={18} color="var(--local-olle)" />
+        <ShoppingBasket x={-18} y={170} size={24} color="var(--local-market)" />
+        <Soup x={50} y={172} size={22} color="var(--local-food)" />
       </g>
     </svg>
   );
