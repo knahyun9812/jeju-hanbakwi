@@ -6,7 +6,7 @@
 export const CONSENT_KEY = "jeju-moment:privacy-consent";
 
 /** 처리방침(brand.ts 의 PRIVACY_TEXT) 시행일. 받는 항목을 바꾸면 함께 올립니다. */
-export const CONSENT_VERSION = "2026-12-04";
+export const CONSENT_VERSION = "2026-12-07";
 
 /** 저장된 글 → 지금 버전에 동의했는지. 비었거나 깨졌거나 예전 버전이면 false */
 export function hasConsent(raw: string | null): boolean {
@@ -20,7 +20,7 @@ export function hasConsent(raw: string | null): boolean {
   }
 }
 
-/** 동의한 순간 저장할 글: {"version":"2026-12-04","agreedAt":"2026-12-04T01:23:45.000Z"} */
+/** 동의한 순간 저장할 글: {"version":"2026-12-07","agreedAt":"2026-12-07T01:23:45.000Z"} */
 export function consentRecord(now: Date): string {
   return JSON.stringify({ version: CONSENT_VERSION, agreedAt: now.toISOString() });
 }

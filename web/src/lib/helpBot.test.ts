@@ -16,7 +16,7 @@ describe("helpThread", () => {
     const thread = helpThread([{ topic: "my" }, { topic: "my", question: 1 }]);
     const last = thread[thread.length - 1];
     expect(thread[thread.length - 2].text).toBe("후기는 어떻게 써요?");
-    expect(last.status).toBe("soon");
+    expect(last.status).toBe("ready");
   });
   it("처음 목차로", () => {
     const thread = helpThread([{ topic: "home" }, { topic: null }]);
@@ -53,7 +53,7 @@ describe("HELP_TEXT 목차", () => {
     const all: { q: string; status: string }[] = HELP_TEXT.topics.flatMap((t) => [...t.questions] as { q: string; status: string }[]);
     const soon = all.filter((q) => q.status === "soon");
     expect(soon.map((q) => q.q)).toEqual(
-      expect.arrayContaining(["후기는 어떻게 써요?", "관광지 순환버스 정보가 있나요?", "인기 · 신규 추천이 있나요?"]),
+      expect.arrayContaining(["관광지 순환버스 정보가 있나요?", "인기 · 신규 추천이 있나요?"]),
     );
   });
 });
