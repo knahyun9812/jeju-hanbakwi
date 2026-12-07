@@ -7,10 +7,10 @@ import '../models/local_place.dart';
 import '../theme.dart';
 
 /// 홈 화면을 하나의 세상처럼 꾸미는 바탕 그림. 한곳에 몰지 않고 세 조각으로 나눠 화면 위 · 가운데 · 아래에 깝니다.
-///  - [CoverScene.sky] (표지, 맨 위): 해 · 구름(날씨), 축제 팡파레 · 전시 팔레트 · 영화 슬레이트 · 체험 카메라 · 신화 가면
-///  - [CoverScene.person] (분야 3 × 3 옆): 책(문화공간)을 들고 걷는 사람과 떠다니는 음표(공연·음악). 분야를 고르는 사람
+///  - [CoverScene.sky] (표지, 맨 위): 해 · 구름(날씨), 축제 팡파레 · 체험 카메라
+///  - [CoverScene.person] (분야 3 × 3 옆): 걷는 사람과 떠다니는 음표(공연·음악) · 전시 팔레트 · 영화 슬레이트 · 신화 가면
 ///  - [CoverScene.ground] (맨 아래): 바다 · 오름 · 구불구불한 올레길(파랑 · 주황 리본), 나무(자연·야외) · 팝업 가게 · 옛 건물(전통·역사)
-///    + 특별한 제주 칸 그림(파도 · 산 · 발자국 · 장바구니 · 국그릇)을 그 칸 색([AppColors.local])으로
+///    + 책(문화공간) · 특별한 제주 칸 그림(파도 · 산 · 발자국 · 장바구니 · 국그릇)을 그 칸 색([AppColors.local])으로
 /// 웹 components/CoverScene.tsx 와 같은 좌표(340 × 230)를 쓰고, 조각마다 보이는 칸만 잘라 보여 줍니다.
 ///
 /// 그림은 흐리지 않고 또렷하게 두고, 홈 바탕색 그라데이션(위 귤빛 → 하늘 → 아래 연초록)이 세상을 이어 줍니다.
@@ -119,40 +119,40 @@ class _CoverSceneState extends State<CoverScene> with SingleTickerProviderStateM
       child: Icon(icon, size: size, color: color),
     );
     return switch (part) {
-      // 하늘: 구름(날씨) · 축제 팡파레(톡톡 터지듯) · 팔레트 · 영화 슬레이트. 제목 글자와 겹치지 않게 오른쪽 · 위에
+      // 하늘: 구름(날씨) · 축제 팡파레(톡톡 터지듯) · 카메라. 제목 글자와 겹치지 않게 오른쪽 · 위에
       CoverPart.sky => [
-        at(232, 44, Icons.cloud_outlined, 42, AppColors.mapSea),
-        at(176, 14, Icons.cloud_outlined, 26, AppColors.mapSea),
-        _pop(at(110, 12, Icons.celebration, 30, AppColors.genre(FestivalGenre.festival)), t, 0),
-        _pop(at(214, 88, Icons.celebration, 22, AppColors.genre(FestivalGenre.festival)), t, 2 / 3),
-        at(160, 118, Icons.palette, 22, AppColors.genre(FestivalGenre.art)),
-        at(290, 104, Icons.movie_outlined, 20, AppColors.genre(FestivalGenre.film)),
+        at(246, 49, Icons.cloud_outlined, 42, AppColors.mapSea),
+        at(209, 31, Icons.cloud_outlined, 26, AppColors.mapSea),
+        _pop(at(155, 85, Icons.celebration, 30, AppColors.genre(FestivalGenre.festival)), t, 0),
+        _pop(at(319, 18, Icons.celebration, 13, AppColors.genre(FestivalGenre.festival)), t, 2 / 3),
         // 체험·취미는 가위 대신 여행 체험 느낌의 카메라
-        at(238, 8, Icons.photo_camera_outlined, 22, AppColors.genre(FestivalGenre.hobby)),
-        at(62, 4, Icons.theater_comedy, 22, AppColors.local(LocalSection.myth)),
+        at(3, 32, Icons.photo_camera_outlined, 22, AppColors.genre(FestivalGenre.hobby)),
       ],
-      // 사람이 손에 든 책 · 주변을 떠다니는 음표
+      // 걷는 사람 주변: 떠다니는 음표 · 팔레트 · 영화 슬레이트 · 신화 가면
       CoverPart.person => [
-        at(152, 124, Icons.menu_book, 22, AppColors.genre(FestivalGenre.space)),
-        _float(at(104, 52, Icons.music_note, 20, AppColors.genre(FestivalGenre.music)), t, 0),
-        _float(at(146, 22, Icons.music_note, 24, AppColors.genre(FestivalGenre.music)), t, 0.25),
-        _float(at(166, 72, Icons.music_note, 16, AppColors.genre(FestivalGenre.music)), t, 0.5),
+        at(155, 105, Icons.palette, 22, AppColors.genre(FestivalGenre.art)),
+        at(116, 115, Icons.movie_outlined, 20, AppColors.genre(FestivalGenre.film)),
+        at(115, 46, Icons.theater_comedy, 18, AppColors.local(LocalSection.myth)),
+        _float(at(171, 63, Icons.music_note, 20, AppColors.genre(FestivalGenre.music)), t, 0),
+        _float(at(163, 13, Icons.music_note, 24, AppColors.genre(FestivalGenre.music)), t, 0.25),
+        _float(at(101, 88, Icons.music_note, 16, AppColors.genre(FestivalGenre.music)), t, 0.5),
       ],
-      // 길가: 팝업 가게 간판 · 나무
+      // 길가: 팝업 가게 · 나무 · 옛 건물 · 책과 특별한 제주 칸 그림
       CoverPart.ground => [
-        // 팝업 가게는 다른 물건처럼 아이콘 하나로
         // 바다 위로 보이지 않게, 올레길 바로 옆 길가에 둡니다
-        at(222, 158, Icons.storefront, 36, AppColors.genre(FestivalGenre.popup)),
-        at(8, 124, Icons.park, 38, AppColors.genre(FestivalGenre.nature)),
-        at(52, 134, Icons.forest, 30, AppColors.genre(FestivalGenre.nature)),
-        at(174, 134, Icons.park, 30, AppColors.genre(FestivalGenre.nature)),
-        at(262, 166, Icons.account_balance, 26, AppColors.genre(FestivalGenre.heritage)),
-        // 특별한 제주 칸: 바다엔 파도, 오름 꼭대기엔 산, 올레길 위엔 발자국, 길가엔 장바구니(오일장) · 국그릇(향토음식)
-        at(300, 135, Icons.waves, 22, AppColors.local(LocalSection.beach)),
-        at(180, 100, Icons.landscape, 26, AppColors.local(LocalSection.oreum)),
-        at(146, 194, Icons.directions_walk, 18, AppColors.local(LocalSection.olle)),
-        at(-18, 170, Icons.shopping_basket, 24, AppColors.local(LocalSection.market)),
-        at(50, 172, Icons.ramen_dining, 22, AppColors.local(LocalSection.food)),
+        at(234, 164, Icons.storefront, 30, AppColors.genre(FestivalGenre.popup)),
+        at(-21, 129, Icons.park, 38, AppColors.genre(FestivalGenre.nature)),
+        at(103, 132, Icons.forest, 30, AppColors.genre(FestivalGenre.nature)),
+        at(205, 132, Icons.park, 30, AppColors.genre(FestivalGenre.nature)),
+        at(-18, 167, Icons.account_balance, 30, AppColors.genre(FestivalGenre.heritage)),
+        // 특별한 제주 칸: 바다엔 파도, 큰 산(오름), 올레길 위엔 발자국, 길가엔 장바구니(오일장) · 국그릇(향토음식)
+        at(298, 127, Icons.waves, 41, AppColors.local(LocalSection.beach)),
+        at(14, 82, Icons.landscape, 90, AppColors.local(LocalSection.oreum)),
+        at(135, 176, Icons.directions_walk, 18, AppColors.local(LocalSection.olle)),
+        at(42, 191, Icons.shopping_basket, 31, AppColors.local(LocalSection.market)),
+        at(330, 186, Icons.ramen_dining, 27, AppColors.local(LocalSection.food)),
+        // 책(문화공간)은 사람 손에서 내려 길가에
+        at(184, 193, Icons.menu_book, 28, AppColors.genre(FestivalGenre.space)),
       ],
     };
   }
@@ -242,12 +242,16 @@ class _ScenePainter extends CustomPainter {
       ..color = AppColors.ink
       ..strokeWidth = 6
       ..strokeCap = StrokeCap.round;
+    // 예전 좌표에서 오른쪽 2 · 위로 16 옮김(웹 translate(2 -16) 과 같음)
+    canvas.save();
+    canvas.translate(2, -16);
     canvas.drawLine(const Offset(145, 122), const Offset(141, 146), body);
     canvas.drawLine(const Offset(144, 128), const Offset(131, 143), body);
     canvas.drawLine(const Offset(144, 128), const Offset(158, 137), body);
     canvas.drawLine(const Offset(141, 146), const Offset(131, 170), body);
     canvas.drawLine(const Offset(141, 146), const Offset(154, 168), body);
     canvas.drawCircle(const Offset(147, 111), 9, Paint()..color = AppColors.ink);
+    canvas.restore();
   }
 
   @override
