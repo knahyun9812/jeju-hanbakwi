@@ -138,6 +138,10 @@ class FestivalText {
   static const mapSourceUrl = 'https://github.com/vuski/admdongkor';
   static const kindHeading = '분야별로 보기';
 
+  /// 3 × 3 옆 「특별한 제주」 탭으로 가는 칸(주황 바탕 · 귤, 웹 FESTIVAL_TEXT.specialTile 과 같음)
+  static const specialTile = '특별한 제주';
+  static const specialTileAria = '특별한 제주 탭으로 가기';
+
   /// 그 분야에 모은 행사가 아직 하나도 없을 때(문화공간 등)
   static String genreNone(String label) => '아직 모아 둔 「$label」 소식이 없어요. 새 소식이 생기면 여기에 채워 둘게요.';
   static const loading = '문화생활 정보를 불러오는 중이에요...';

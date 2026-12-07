@@ -273,10 +273,20 @@ class _WithPerson extends StatelessWidget {
             children: [
               Expanded(flex: wide ? 70 : 72, child: grid),
               SizedBox(width: wide ? 24 : 12),
+              // 오른쪽 칸: 맨 위에 「특별한 제주」로 가는 칸, 그 아래에 걷는 사람(웹 app/page.tsx 와 같음)
               Expanded(
                 flex: wide ? 30 : 28,
-                child: const IgnorePointer(
-                  child: FittedBox(alignment: Alignment.bottomCenter, child: _PersonBox()),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _SpecialTile(),
+                    const SizedBox(height: 6),
+                    const Expanded(
+                      child: IgnorePointer(
+                        child: FittedBox(alignment: Alignment.bottomCenter, child: _PersonBox()),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -287,6 +297,71 @@ class _WithPerson extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 3 × 3 한 칸과 같은 모양의 「특별한 제주」 칸: 주황 바탕에 흰 귤 · 이름 · 화살표. 누르면 특별한 제주 탭으로 갑니다.
+class _SpecialTile extends StatelessWidget {
+  const _SpecialTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final shell = AppScope.of(context).shell;
+    return Semantics(
+      button: true,
+      label: FestivalText.specialTileAria,
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.primary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          onTap: () => shell.goTab(ShellController.specialTab),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              children: [
+                _Tangerine(size: 22),
+                SizedBox(height: 4),
+                Text(
+                  FestivalText.specialTile,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
+                ),
+                Icon(Icons.arrow_forward, size: 14, color: Colors.white70),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 흰 귤: Material Icons 에 귤 그림이 없어 동그라미 테두리 + 꼭지 잎으로 그립니다.
+class _Tangerine extends StatelessWidget {
+  const _Tangerine({required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: Stack(
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Icon(Icons.circle_outlined, size: size * 0.86, color: Colors.white),
+        ),
+        Positioned(
+          top: -size * 0.08,
+          right: size * 0.1,
+          child: Icon(Icons.eco, size: size * 0.45, color: Colors.white),
+        ),
+      ],
+    ),
+  );
 }
 
 /// FittedBox 안에서 크기를 정하려고 사람 그림에 기준 크기(90 × 168)를 줍니다.

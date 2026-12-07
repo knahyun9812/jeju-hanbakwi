@@ -132,6 +132,14 @@ void main() {
     expect((ground.left, ground.width), (0, 420));
   });
 
+  testWidgets('홈: 3 × 3 옆 「특별한 제주」 칸을 누르면 특별한 제주 탭으로', (tester) async {
+    await openHome(tester, FakeApi(festivals: [show, canola]));
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 0);
+    await tester.tap(find.bySemanticsLabel(FestivalText.specialTileAria));
+    await tester.pumpAndSettle();
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 2);
+  });
+
   testWidgets('홈: 표지 → 어디로 → 지도 → 3 × 3 → 카드 넘겨보기, 분야를 고르면 그 분야 카드로', (tester) async {
     await openHome(tester, FakeApi(festivals: [show, canola]));
     expect(find.text('제주에서 보내는'), findsOneWidget); // 큰 한글 제목
