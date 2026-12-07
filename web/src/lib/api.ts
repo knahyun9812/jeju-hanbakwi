@@ -447,3 +447,34 @@ export function adminPatch<T>(resource: AdminResource, id: string | number, chan
 export function adminCreate<T>(resource: "festivals" | "local", body: Record<string, unknown>, token: string): Promise<T> {
   return adminFetch(`/${resource}`, token, { method: "POST", body });
 }
+
+// ---------------------------------------------------------------- 관리자 AI 입력 (docs/api.md 「AI 에 시키기」)
+
+export type AdminAiOp = "add" | "update" | "hide" | "show";
+/** 미리보기 한 줄. error 가 있으면 적용할 수 없습니다. check 는 AI 가 채워 사람이 확인해야 할 칸. */
+export type AdminAiAction = {
+  op: AdminAiOp;
+  resource: "festivals" | "local";
+  id: string | null;
+  name: string;
+  fields: Record<string, unknown>;
+  before: Record<string, unknown> | null;
+  check: string[];
+  error: string | null;
+  reason: string;
+};
+export type AdminAiPlan = { status: "ok" | "empty" | "unavailable"; summary: string; actions: AdminAiAction[] };
+export type AdminAiResult = { ok: boolean; op: AdminAiOp; resource: "festivals" | "local"; id: string | null; name: string; error: string | null };
+
+/** 말 → 바꿀 목록(미리보기). DB 는 바뀌지 않습니다. */
+export function adminAiPlan(command: string, token: string, signal?: AbortSignal): Promise<AdminAiPlan> {
+  return adminFetch("/ai/plan", token, { method: "POST", body: { command }, signal });
+}
+
+/** 고른 줄만 적용. 서버가 줄마다 다시 검사하고, 실패한 줄이 있어도 나머지는 적용합니다. */
+export function adminAiApply(
+  actions: Pick<AdminAiAction, "op" | "resource" | "id" | "fields">[],
+  token: string,
+): Promise<{ results: AdminAiResult[] }> {
+  return adminFetch("/ai/apply", token, { method: "POST", body: { actions } });
+}

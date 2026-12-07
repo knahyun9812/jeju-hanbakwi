@@ -1,9 +1,10 @@
 "use client";
 
-// 관리자 화면 조립: 로그인 → 관리자 확인(서버) → 사용자 · 문화생활 · 특별한 제주 · 후기 네 탭.
+// 관리자 화면 조립: 로그인 → 관리자 확인(서버) → 사용자 · 문화생활 · 특별한 제주 · 후기 · AI 에게 시키기 탭.
 // 화면의 안내는 편의일 뿐이고, 진짜로 막는 일은 서버가 합니다(관리자가 아니면 /admin 주소가 403).
 // 상태는 hooks/useAdminAccess.ts · useAdminList.ts, 줄 · 입력 칸은 components/admin/ 에 있습니다.
 import { useState } from "react";
+import { AdminAiPanel } from "@/components/admin/AdminAiPanel";
 import { AdminListView, type HiddenFilter } from "@/components/admin/AdminListView";
 import { PlaceRow, ReviewRow, UserRow } from "@/components/admin/AdminRows";
 import { PlaceForm } from "@/components/admin/PlaceForm";
@@ -65,7 +66,7 @@ function AdminTabs({ token, myEmail }: { token: string; myEmail: string | null }
   const [tab, setTab] = useState<Tab>("users");
   return (
     <>
-      {/* 네 탭은 휴대폰 폭에서 줄을 넘기지 않고 옆으로 밀어 봅니다 */}
+      {/* 탭은 휴대폰 폭에서 줄을 넘기지 않고 옆으로 밀어 봅니다 */}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="관리자 보기">
         {TABS.map((key) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={chip(tab === key)}>
@@ -78,6 +79,7 @@ function AdminTabs({ token, myEmail }: { token: string; myEmail: string | null }
       {tab === "festivals" && <PlacesTab key="festivals" resource="festivals" token={token} />}
       {tab === "local" && <PlacesTab key="local" resource="local" token={token} />}
       {tab === "reviews" && <ReviewsTab key="reviews" token={token} />}
+      {tab === "ai" && <AdminAiPanel key="ai" token={token} />}
     </>
   );
 }
