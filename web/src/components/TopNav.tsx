@@ -4,15 +4,15 @@
 // 상세(/festivals/…)는 문화생활에서 열리므로 문화생활에 불이 들어옵니다(/special/… 는 특별한 제주).
 // 휴대폰 폭에서는 네 칸을 똑같이 나눠 아이콘 아래 글자, 넓은 화면에서는 아이콘 옆 글자로 한 줄에 둡니다.
 import Link from "next/link";
-import { Heart, House, Mountain, Sparkles, type LucideIcon } from "lucide-react";
+import { Citrus, Heart, House, Sparkles, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS } from "@/lib/brand";
 
-/** 메뉴 아이콘. 특별한 제주는 한라산 느낌의 산(docs/plan-special-jeju.md) */
+/** 메뉴 아이콘. 특별한 제주는 제주 귤 */
 const NAV_ICONS: Record<(typeof NAV_ITEMS)[number]["href"], LucideIcon> = {
   "/": House,
   "/culture": Sparkles,
-  "/special": Mountain,
+  "/special": Citrus, // 제주 귤(홈 3 × 3 옆 칸과 같은 그림)
   "/my": Heart,
 };
 
