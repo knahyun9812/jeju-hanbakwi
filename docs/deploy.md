@@ -155,10 +155,18 @@ python -m tools.check_live --api https://<서버 주소>
 
 Vercel 은 처음에 `main` 브랜치만 운영(Production) 배포하고, 다른 브랜치는 '미리 보기'로 만들어 로그인한 사람만 열 수 있게 막습니다.
 `my-jeju` 를 바로 공개하려면 서버 · 웹 프로젝트 모두 **Settings → Environments → Production → Branch Tracking** 을 `my-jeju` 로 바꾸고 저장합니다.
-그 뒤로는 `my-jeju` 에 푸시할 때마다 공개 주소가 새로 배포됩니다.
+(지금은 아래 「푸시해도 자동 배포하지 않기」 때문에 푸시만으로는 배포되지 않습니다.)
+
+## 푸시해도 자동 배포하지 않기
+
+배포는 커밋 10번에 1번 정도만, 최종 확정 때는 따로 하기로 해서 `api/vercel.json` · `web/vercel.json` 에 `"git": { "deploymentEnabled": false }` 를 넣었습니다.
+그래서 어느 브랜치에 푸시해도 Vercel 이 스스로 배포하지 않습니다. (깃허브에 올리는 것과 배포를 떼어 놓으려는 것)
+
+배포할 차례가 되면 서버 · 웹 프로젝트마다 Vercel 의 **Deployments → Create Deployment** 에서 브랜치 `my-jeju`(또는 커밋)를 골라 배포합니다.
+자동 배포로 되돌리려면 두 파일에서 `git` 줄을 지우고 푸시합니다.
 
 ## 다시 배포하기
 
-`main` 브랜치에 푸시하면 Vercel 이 서버와 웹을 자동으로 다시 배포합니다.
+배포할 때는 위 「Create Deployment」로 서버와 웹을 함께 배포합니다.
 환경변수만 바꿨을 때는 Vercel 의 Deployments 에서 **Redeploy** 를 눌러야 반영됩니다.
 앱의 웹 빌드는 5단계의 두 명령을 다시 실행합니다.
