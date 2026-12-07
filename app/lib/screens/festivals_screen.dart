@@ -14,6 +14,7 @@ import '../widgets/culture_map.dart';
 import '../widgets/genre_grid.dart';
 import '../widgets/search_panel.dart';
 import '../widgets/state_views.dart';
+import '../widgets/tangerine_icon.dart';
 import '../widgets/when_bar.dart';
 import 'festival_detail_screen.dart';
 
@@ -320,7 +321,7 @@ class _SpecialTile extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Column(
               children: [
-                _Tangerine(size: 22),
+                TangerineIcon(size: 22, color: Colors.white),
                 SizedBox(height: 4),
                 Text(
                   FestivalText.specialTile,
@@ -335,33 +336,6 @@ class _SpecialTile extends StatelessWidget {
       ),
     );
   }
-}
-
-/// 흰 귤: Material Icons 에 귤 그림이 없어 동그라미 테두리 + 꼭지 잎으로 그립니다.
-class _Tangerine extends StatelessWidget {
-  const _Tangerine({required this.size});
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: size,
-    height: size,
-    child: Stack(
-      children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: Icon(Icons.circle_outlined, size: size * 0.86, color: Colors.white),
-        ),
-        Positioned(
-          top: -size * 0.08,
-          right: size * 0.1,
-          child: Icon(Icons.eco, size: size * 0.45, color: Colors.white),
-        ),
-      ],
-    ),
-  );
 }
 
 /// FittedBox 안에서 크기를 정하려고 사람 그림에 기준 크기(90 × 168)를 줍니다.

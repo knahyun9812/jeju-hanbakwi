@@ -5,6 +5,7 @@ import '../brand.dart';
 import '../controllers/help_ai_controller.dart';
 import '../controllers/help_bot_controller.dart';
 import '../widgets/help_bot.dart';
+import '../widgets/tangerine_icon.dart';
 import 'culture_screen.dart';
 import 'festivals_screen.dart';
 import 'my_list_screen.dart';
@@ -61,8 +62,8 @@ class _HomeShellState extends State<HomeShell> {
                   destinations: const [
                     NavigationRailDestination(icon: Icon(Icons.home_outlined), label: Text(NavText.home)),
                     NavigationRailDestination(icon: Icon(Icons.style_outlined), label: Text(NavText.culture)),
-                    // 한라산 느낌의 산 아이콘(웹 lucide Mountain)
-                    NavigationRailDestination(icon: Icon(Icons.landscape_outlined), label: Text(NavText.special)),
+                    // 제주 귤 아이콘(웹 lucide Citrus)
+                    NavigationRailDestination(icon: TangerineIcon(), label: Text(NavText.special)),
                     NavigationRailDestination(icon: Icon(Icons.favorite_border), label: Text(NavText.myList)),
                   ],
                 ),
@@ -81,7 +82,7 @@ class _HomeShellState extends State<HomeShell> {
             destinations: const [
               NavigationDestination(icon: Icon(Icons.home_outlined), label: NavText.home),
               NavigationDestination(icon: Icon(Icons.style_outlined), label: NavText.culture),
-              NavigationDestination(icon: Icon(Icons.landscape_outlined), label: NavText.special),
+              NavigationDestination(icon: TangerineIcon(), label: NavText.special),
               NavigationDestination(icon: Icon(Icons.favorite_border), label: NavText.myList),
             ],
           ),
