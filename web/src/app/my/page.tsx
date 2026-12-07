@@ -6,10 +6,11 @@
 // 특별한 제주(GET /local)에서 담은 곳도 같은 지도에 칸 색 핀으로, 목록은 문화생활 카드 아래에 따로 둡니다.
 // 특별한 제주를 못 불러와도(예전 서버) 문화생활 리스트는 그대로 보이게, 그쪽 오류는 조용히 넘깁니다.
 // 위의 두 칸으로 "가고 싶은 곳(하트)"과 "다녀온 곳(날짜와 함께 기록, useVisited)"을 나눠 봅니다.
+// 다녀온 곳 카드에는 「후기 쓰기」 버튼을 두어 그곳 상세의 후기 칸(#reviews)으로 바로 보냅니다.
 // 제목 옆 「목록 / 캘린더」로 내 캘린더(MyCalendar)를 엽니다: 행사 기간 · 갈 날(usePlans) · 다녀온 날을 한 달에 모아 봅니다.
 import { useState } from "react";
 import Link from "next/link";
-import { Heart } from "lucide-react";
+import { Heart, MessageCircle } from "lucide-react";
 import { CultureMap } from "@/components/CultureMap";
 import { DeckCard } from "@/components/DeckCard";
 import { LocalPlaceCard } from "@/components/LocalPlaceCard";
@@ -30,7 +31,7 @@ import type { Festival } from "@/lib/festivals";
 import type { LocalPlace } from "@/lib/api";
 import type { CalendarPlace } from "@/lib/calendar";
 import type { Plans } from "@/lib/plans";
-import { MY_LIST_TEXT, SPECIAL_TEXT } from "@/lib/brand";
+import { MY_LIST_TEXT, REVIEW_TEXT, SPECIAL_TEXT } from "@/lib/brand";
 
 type Tab = "wish" | "visited";
 type View = "list" | "calendar";
@@ -178,17 +179,29 @@ function PlaceList({ ids, heading, mapHeading, mapHint, festivals, places, local
   const total = items.length + localItems.length;
   // 특별한 제주를 다 불러온 뒤에만 셉니다(못 불러왔으면 그쪽 담은 곳을 "끝나서 빠짐"으로 잘못 셈)
   const gone = localReady ? ids.length - total : 0;
-  const bar = (id: string, name: string) => (
-    <VisitBar
-      name={name}
-      today={today}
-      visitedOn={visitedOn.get(id)}
-      onVisit={(date) => onVisit(id, date)}
-      onUndo={() => onUndo(id)}
-      planOn={plans[id]}
-      onPlan={(date) => onPlan(id, date)}
-      onClearPlan={() => onClearPlan(id)}
-    />
+  const bar = (id: string, name: string, href: string) => (
+    <>
+      <VisitBar
+        name={name}
+        today={today}
+        visitedOn={visitedOn.get(id)}
+        onVisit={(date) => onVisit(id, date)}
+        onUndo={() => onUndo(id)}
+        planOn={plans[id]}
+        onPlan={(date) => onPlan(id, date)}
+        onClearPlan={() => onClearPlan(id)}
+      />
+      {visitedOn.has(id) && (
+        <Link
+          href={`${href}#reviews`}
+          aria-label={`${name} ${REVIEW_TEXT.writeButton}`}
+          className="inline-flex items-center justify-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-sm font-bold hover:border-primary"
+        >
+          <MessageCircle size={14} aria-hidden="true" />
+          {REVIEW_TEXT.writeButton}
+        </Link>
+      )}
+    </>
   );
 
   return (
@@ -209,7 +222,7 @@ function PlaceList({ ids, heading, mapHeading, mapHint, festivals, places, local
         {items.map((festival) => (
           <div key={festival.id} className="flex flex-col gap-2">
             <DeckCard festival={festival} today={today} />
-            {bar(festival.id, festival.name)}
+            {bar(festival.id, festival.name, detailHref(festival.id))}
           </div>
         ))}
       </div>
@@ -222,7 +235,7 @@ function PlaceList({ ids, heading, mapHeading, mapHint, festivals, places, local
             {localItems.map((place) => (
               <div key={place.id} className="flex flex-col gap-2">
                 <LocalPlaceCard place={place} today={today} />
-                {bar(place.id, place.name)}
+                {bar(place.id, place.name, localDetailHref(place.id))}
               </div>
             ))}
           </div>

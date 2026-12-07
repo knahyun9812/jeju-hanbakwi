@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { askHelp, fetchHelpUsage, getLocalPlace, getLocalPlaces, NotFoundError, toFestival, UnauthorizedError, type ApiFestival } from "./api";
+import { askHelp, createReview, fetchHelpUsage, fetchReviews, getLocalPlace, getLocalPlaces, NotFoundError, reportReview, ReviewError, toFestival, UnauthorizedError, type ApiFestival } from "./api";
 
 const base: ApiFestival = {
   id: "canola",
@@ -101,6 +101,48 @@ describe("도움말 AI (POST /help/ask · GET /help/usage)", () => {
     await expect(fetchHelpUsage("old")).rejects.toBeInstanceOf(UnauthorizedError);
     vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }));
     await expect(askHelp("q", "tok")).rejects.not.toBeInstanceOf(UnauthorizedError);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("후기 (GET /reviews · POST /reviews · 신고)", () => {
+  it("목록: kind · place_id 를 쿼리로, 토큰이 있을 때만 Authorization", async () => {
+    let seenUrl = "";
+    let headers: Record<string, string> = {};
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      seenUrl = url;
+      headers = init?.headers as Record<string, string>;
+      return Response.json({ items: [], total: 0, emotions: {}, tags: {} });
+    });
+    await fetchReviews("local", "오일장 1", null);
+    expect(seenUrl).toContain("/reviews?kind=local&place_id=%EC%98%A4");
+    expect("Authorization" in headers).toBe(false);
+    await fetchReviews("festival", "canola", "tok");
+    expect(headers.Authorization).toBe("Bearer tok");
+    vi.unstubAllGlobals();
+  });
+  it("쓰기: 본문에 kind · place_id 를 붙여 보냄", async () => {
+    let body: unknown = null;
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+      body = JSON.parse(String(init?.body));
+      return Response.json({ id: 1 }, { status: 201 });
+    });
+    await createReview("festival", "canola", { body: "좋았어요", emotion: "love", tags: ["지꺼지다"] }, "tok");
+    expect(body).toEqual({ kind: "festival", place_id: "canola", body: "좋았어요", emotion: "love", tags: ["지꺼지다"] });
+    vi.unstubAllGlobals();
+  });
+  it("401 은 UnauthorizedError, 400 · 409 는 status 와 detail 을 가진 ReviewError", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 401 }));
+    await expect(reportReview(1, "old")).rejects.toBeInstanceOf(UnauthorizedError);
+    vi.stubGlobal("fetch", async () => Response.json({ detail: "고운 말로 다시 써 주세요." }, { status: 400 }));
+    const error = await createReview("festival", "x", { body: "b", emotion: null, tags: [] }, "tok").catch((e) => e);
+    expect(error).toBeInstanceOf(ReviewError);
+    expect(error.status).toBe(400);
+    expect(error.detail).toBe("고운 말로 다시 써 주세요.");
+    vi.stubGlobal("fetch", async () => new Response("", { status: 409 }));
+    const dup = await createReview("festival", "x", { body: "b", emotion: null, tags: [] }, "tok").catch((e) => e);
+    expect(dup.status).toBe(409);
+    expect(dup.detail).toBeNull();
     vi.unstubAllGlobals();
   });
 });

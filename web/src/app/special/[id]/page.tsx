@@ -1,13 +1,14 @@
 "use client";
 
 // 특별한 제주 상세: 「← 오일장」 → 칸 색 띠(칸 · 지역) → 이름 · 하트 → 한 줄(오일장은 장날 · 다음 장날) · 태그
-// → 정보 표(장날 · 거리 · 높이 · 관람료 …, 서버가 칸마다 맞춰 줌) · 공식 안내 → 주소 · 지도에서 보기.
+// → 정보 표(장날 · 거리 · 높이 · 관람료 …, 서버가 칸마다 맞춰 줌) · 공식 안내 → 주소 · 지도에서 보기 → 방문 후기.
 // 강조색은 그 칸 색(--local-*)입니다. 자료는 useLocalPlace 가 서버(GET /local/{id})에서 불러옵니다.
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { CSSProperties } from "react";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { LoadState } from "@/components/LoadState";
+import { ReviewSection } from "@/components/ReviewSection";
 import { useJejuToday } from "@/hooks/useJejuToday";
 import { useLocalPlace } from "@/hooks/useLocalPlace";
 import { SPECIAL_TEXT } from "@/lib/brand";
@@ -118,6 +119,8 @@ export default function LocalPlaceDetailPage() {
           {place.source} · {SPECIAL_TEXT.notice}
         </p>
       </section>
+
+      <ReviewSection kind="local" placeId={place.id} />
     </article>
   );
 }

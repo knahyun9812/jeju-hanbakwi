@@ -184,3 +184,96 @@ export async function fetchHelpUsage(token: string, signal?: AbortSignal): Promi
   if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
   return response.json();
 }
+
+// ---------------------------------------------------------------- 방문 후기 (docs/api.md 의 「후기」)
+
+/** 후기를 다는 곳: 문화생활(festival) · 특별한 제주(local) */
+export type ReviewKind = "festival" | "local";
+
+/** 후기 한 개. author 는 이메일 앞 두 글자 + ** 라 이메일은 오지 않습니다. */
+export type Review = {
+  id: number;
+  kind: ReviewKind;
+  place_id: string;
+  body: string;
+  emotion: string | null;
+  tags: string[];
+  author: string;
+  mine: boolean;
+  created_at: string;
+  edited: boolean;
+};
+
+export type ReviewEmotion = { key: string; emoji: string; label: string };
+export type ReviewTag = { word: string; meaning: string };
+/** GET /reviews/options — 감정 · 태그 목록은 서버 한 곳에서만 정합니다(화면에 따로 적지 않음). */
+export type ReviewOptions = { emotions: ReviewEmotion[]; tags: ReviewTag[]; max_length: number; max_tags: number };
+/** GET /reviews — 목록 + 감정 · 태그를 모아 센 수 */
+export type ReviewList = { items: Review[]; total: number; emotions: Record<string, number>; tags: Record<string, number> };
+/** 쓰기 · 고치기 요청 본문 */
+export type ReviewInput = { body: string; emotion: string | null; tags: string[] };
+
+/** 서버가 거절한 쓰기(400 금칙어 · 내 글 신고, 404, 409 이미 씀, 422 길이). status 로 문구를 고릅니다. */
+export class ReviewError extends Error {
+  readonly status: number;
+  readonly detail: string | null;
+  constructor(status: number, detail: string | null) {
+    super(`서버 응답 ${status}`);
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+function reviewHeaders(token: string | null): HeadersInit {
+  return { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) };
+}
+
+/** 401 은 UnauthorizedError, 그 밖의 거절은 ReviewError(서버의 detail 글과 함께). 서버가 꺼져 있으면 fetch 가 던진 Error 그대로. */
+async function reviewFailure(response: Response): Promise<never> {
+  if (response.status === 401) throw new UnauthorizedError("401");
+  const body: unknown = await response.json().catch(() => null);
+  const detail = typeof body === "object" && body !== null && typeof (body as { detail?: unknown }).detail === "string" ? (body as { detail: string }).detail : null;
+  throw new ReviewError(response.status, detail);
+}
+
+export async function fetchReviewOptions(signal?: AbortSignal): Promise<ReviewOptions> {
+  const response = await fetch(`${API_URL}/reviews/options`, { signal });
+  if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
+  return response.json();
+}
+
+/** GET /reviews — 토큰을 보내면 내 글에 mine 이 채워집니다(보기는 로그인 없이도 됨). */
+export async function fetchReviews(kind: ReviewKind, placeId: string, token: string | null, signal?: AbortSignal): Promise<ReviewList> {
+  const query = `kind=${kind}&place_id=${encodeURIComponent(placeId)}`;
+  const response = await fetch(`${API_URL}/reviews?${query}`, { headers: reviewHeaders(token), signal });
+  if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
+  return response.json();
+}
+
+export async function createReview(kind: ReviewKind, placeId: string, input: ReviewInput, token: string): Promise<Review> {
+  const response = await fetch(`${API_URL}/reviews`, {
+    method: "POST",
+    headers: reviewHeaders(token),
+    body: JSON.stringify({ kind, place_id: placeId, ...input }),
+  });
+  if (!response.ok) return reviewFailure(response);
+  return response.json();
+}
+
+export async function updateReview(id: number, input: ReviewInput, token: string): Promise<Review> {
+  const response = await fetch(`${API_URL}/reviews/${id}`, { method: "PATCH", headers: reviewHeaders(token), body: JSON.stringify(input) });
+  if (!response.ok) return reviewFailure(response);
+  return response.json();
+}
+
+export async function deleteReview(id: number, token: string): Promise<void> {
+  const response = await fetch(`${API_URL}/reviews/${id}`, { method: "DELETE", headers: reviewHeaders(token) });
+  if (!response.ok) return reviewFailure(response);
+}
+
+/** POST /reviews/{id}/report — 서로 다른 3명이 신고하면 hidden: true(목록에서 빠짐) */
+export async function reportReview(id: number, token: string): Promise<{ hidden: boolean }> {
+  const response = await fetch(`${API_URL}/reviews/${id}/report`, { method: "POST", headers: reviewHeaders(token) });
+  if (!response.ok) return reviewFailure(response);
+  return response.json();
+}

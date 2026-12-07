@@ -1,6 +1,6 @@
 "use client";
 
-// 문화생활 상세: 분야 색 띠 → 사진 · 이름 · 기간 · 하트(나만의 리스트) → 공식 정보 표 → 데이터 꿀팁 → AI 꿀팁(참고용) → 장소 안내.
+// 문화생활 상세: 분야 색 띠 → 사진 · 이름 · 기간 · 하트(나만의 리스트) → 공식 정보 표 → 데이터 꿀팁 → AI 꿀팁(참고용) → 장소 안내 → 방문 후기.
 // 강조색(띠 · 제목 줄 · 버튼 · 링크)은 모두 그 행사의 분야 색(--genre-*)입니다. 문화생활 탭의 카드와 같은 색으로 이어 보이게 합니다.
 // 자료는 useFestivalDetail 이 서버(GET /festivals/{id}, /ai-tips)에서 불러옵니다. 이 파일은 그리기만 합니다.
 import Link from "next/link";
@@ -10,6 +10,7 @@ import { AiTipsBox, DataTips } from "@/components/DetailTips";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { FestivalPhoto } from "@/components/FestivalPhoto";
 import { LoadState } from "@/components/LoadState";
+import { ReviewSection } from "@/components/ReviewSection";
 import { useFestivalDetail } from "@/hooks/useFestivalDetail";
 import { DETAIL_TEXT } from "@/lib/brand";
 import { genreHref, osmHref } from "@/lib/festivalMap";
@@ -129,6 +130,8 @@ export default function FestivalDetailPage() {
           {DETAIL_TEXT.mapLink}
         </a>
       </section>
+
+      <ReviewSection kind="festival" placeId={detail.id} />
     </article>
   );
 }

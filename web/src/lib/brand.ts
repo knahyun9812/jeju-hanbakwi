@@ -162,6 +162,58 @@ export const DETAIL_TEXT = {
   loading: "행사 정보를 불러오는 중이에요...",
 };
 
+// 방문 후기 칸(문화생활 · 특별한 제주 상세 아래) 문구. 감정 · 태그 이름은 서버(GET /reviews/options)가 줍니다.
+export const REVIEW_TEXT = {
+  heading: "방문 후기",
+  note: "다녀온 사람이 남긴 짧은 글이에요. 별점 대신 그때의 기분과 제주어 한마디를 붙여요.",
+  loading: "후기를 불러오는 중이에요...",
+  loadError: "후기를 불러오지 못했어요. 서버(api)가 켜져 있는지 확인해 주세요.",
+  retry: "다시 불러오기",
+  empty: "아직 후기가 없어요. 다녀왔다면 첫 후기를 남겨 주세요.",
+  count: (n: number) => `${n}개`,
+  // 쓰기 자리
+  loginOff: "로그인 설정이 없어 후기를 쓸 수 없어요. 읽기는 누구나 할 수 있어요.",
+  checking: "로그인 확인 중이에요...",
+  login: "구글로 로그인하고 후기 쓰기",
+  loginWhy: "후기는 로그인한 뒤, 「다녀왔어요」로 기록한 곳에만 쓸 수 있어요.",
+  notVisited: "「다녀왔어요」로 기록한 곳에만 후기를 쓸 수 있어요. 나만의 리스트에서 다녀온 날을 기록해 주세요.",
+  myListLink: "나만의 리스트로 가기",
+  writeTitle: "후기 쓰기",
+  editTitle: "내 후기 고치기",
+  placeholder: "어땠는지 짧게 남겨 주세요",
+  emotionLabel: "그때 기분(하나만, 안 골라도 돼요)",
+  tagLabel: (max: number) => `제주어 한마디(${max}개까지)`,
+  submit: "올리기",
+  update: "고치기",
+  edit: "고치기",
+  cancel: "취소",
+  remove: "지우기",
+  removeConfirm: "내 후기를 지울까요? 되돌릴 수 없어요.",
+  report: "신고",
+  reportConfirm: "이 후기를 신고할까요? 여러 사람이 신고하면 숨겨져요.",
+  mine: "내 후기",
+  edited: "고침",
+  tooLong: (max: number) => `${max}자까지 쓸 수 있어요.`,
+  ok: {
+    saved: "후기를 올렸어요.",
+    updated: "후기를 고쳤어요.",
+    deleted: "후기를 지웠어요.",
+    reported: "신고했어요. 고마워요.",
+    hidden: "신고가 모여 이 후기를 숨겼어요.",
+  },
+  errors: {
+    relogin: "로그인이 풀렸어요. 다시 로그인해 주세요.",
+    badWord: "고운 말로 다시 써 주세요.",
+    ownReport: "내 후기는 신고할 수 없어요.",
+    duplicate: "이곳에는 이미 후기를 남겼어요. 내 후기를 고쳐 주세요.",
+    invalid: "글이 너무 길거나 비어 있어요.",
+    gone: "이미 지워졌거나 숨겨진 후기예요.",
+    offline: "서버에 닿지 못했어요. 잠시 뒤 다시 해 주세요.",
+  },
+  // 나만의 리스트 「다녀온 곳」 카드 버튼
+  writeButton: "후기 쓰기",
+};
+
 // 언제 갈까 · 날씨 문구
 export const WHEN_TEXT = {
   label: "언제 갈까요",
