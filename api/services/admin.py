@@ -118,11 +118,14 @@ def list_places(repo, kind: str, q: str | None, hidden: bool | None, offset: int
     return page(rows, total, offset, size)
 
 
-def add_place(repo, kind: str, fields: dict) -> dict:
-    """필수 칸을 모두 검사한 뒤 추가합니다. id 는 서버가 정합니다(주소에 쓰이므로 겹치지 않게)."""
+def add_place(repo, kind: str, fields: dict, source: str = "직접 입력") -> dict:
+    """필수 칸을 모두 검사한 뒤 추가합니다. id 는 서버가 정합니다(주소에 쓰이므로 겹치지 않게).
+
+    source: 누가 넣었는지(직접 입력 · AI 입력). 나중에 AI 가 넣은 곳만 골라 다시 확인할 수 있게 남깁니다.
+    """
     row = {**DEFAULTS[kind], **{k: v for k, v in tidy(fields).items() if v is not None}}
     CHECKS[kind](row)
-    row.update({"id": f"admin-{uuid.uuid4().hex[:8]}", "source": "직접 입력"})
+    row.update({"id": f"admin-{uuid.uuid4().hex[:8]}", "source": source})
     return repo.add_place(TABLES[kind], row)
 
 

@@ -177,6 +177,7 @@
 | GET · POST · PATCH | `/admin/festivals` · `/admin/festivals/{id}` | 관리자 | 문화생활 목록 · 추가 · 수정 · 숨김 |
 | GET · POST · PATCH | `/admin/local` · `/admin/local/{id}` | 관리자 | 특별한 제주 목록 · 추가 · 수정 · 숨김 |
 | GET · PATCH | `/admin/reviews` · `/admin/reviews/{id}` | 관리자 | 후기 목록(신고 많은 순) · 숨김 / 다시 보이기 |
+| POST | `/admin/ai/plan` · `/admin/ai/apply` | 관리자 | AI 에 말로 시키기: 바꿀 목록 미리보기 → 고른 것만 적용 |
 | GET | `/local` | - | 특별한 제주 나눠 받기. `?section=market&filter=` 로 거르기 |
 | GET | `/local/all` | - | 특별한 제주 전체 한꺼번에 (칸마다 개수 · 오늘 서는 장 · 나만의 리스트) |
 | GET | `/local/{id}` | - | 특별한 제주 한 곳 (없으면 404) |
@@ -554,3 +555,46 @@ AdminReview {
 - `PATCH /admin/reviews/{id}` 요청 `{ "hidden": false }` → `AdminReview`.
   - 숨김(`true`): 일반 후기 목록에서 빠집니다.
   - 다시 보이기(`false`): **그 후기의 신고 기록도 지웁니다.** (안 지우면 한 명만 더 신고해도 바로 다시 숨겨지므로)
+
+### AI 에 시키기 (`/admin/ai`)
+
+관리자가 폼 대신 말로 시킵니다(예: 「다음 달 성산 일출축제 추가해 줘」, 「새별오름 숨겨 줘」, 「문화생활 중복 정리해 줘」).
+제미나이(`GEMINI_API_KEY`)가 말을 해석하고, **DB 는 바로 바꾸지 않습니다.** 미리보기를 본 관리자가 고른 것만 적용합니다.
+대상은 여행지(문화생활 · 특별한 제주)뿐입니다. 사용자 정지 · 후기는 사람이 직접 합니다. 지우기는 없습니다.
+
+#### POST /admin/ai/plan
+
+요청 `{ "command": "새별오름 숨겨 줘" }` (1~500자) → 미리보기. **DB 는 바뀌지 않습니다.**
+
+```json
+{
+  "status": "ok",
+  "summary": "새별오름을 숨길게요.",
+  "actions": [
+    {
+      "op": "hide", "resource": "local", "id": "oreum-1", "name": "새별오름",
+      "fields": { "hidden": true }, "before": { "hidden": false },
+      "check": [], "error": null, "reason": ""
+    }
+  ]
+}
+```
+
+- `status`: `ok` · `empty`(할 일을 찾지 못함 — `actions` 빔) · `unavailable`(키 없음 · AI 실패 · 이상한 답).
+- `op`: `add`(추가, `id` 는 null) · `update`(보낸 칸만 고침) · `hide` · `show`.
+  「중복 정리」는 서버가 **이름(빈칸 무시)이 같은 보이는 곳**을 찾아, 하나만 남기고 나머지를 `hide` 줄로 만듭니다(AI 가 고르지 않음).
+- `resource`: `festivals` · `local`. `fields` 는 관리자 추가 · 수정 주소(위 표)와 같은 칸만 씁니다. 그 밖의 칸은 버립니다.
+- `before`: 고칠 칸의 지금 값(`add` 는 null).
+- `check`: AI 가 채워 **사람이 확인해야 할 칸**(`lat` · `lng` · `start_date` · `end_date` · `homepage`). 화면이 「확인 필요」로 표시합니다.
+- `error`: 검사에 걸린 이유(위 검사 표의 문구, 또는 「그런 곳을 찾지 못했어요.」 · 「이름이 같은 곳이 여러 개예요. 더 정확한 이름을 적어 주세요.」).
+  `error` 가 있는 줄은 적용할 수 없습니다.
+- 고칠 · 숨길 대상은 **DB 에 실제 있는 곳만**(이름으로 찾음). AI 가 지어낸 `id` 는 쓰지 않습니다.
+- 그림(`icon`)이 목록에 없으면 종류 · 칸의 기본 그림으로 바꿉니다. 줄은 한 번에 20개까지.
+
+#### POST /admin/ai/apply
+
+요청 `{ "actions": [ { "op": "hide", "resource": "local", "id": "oreum-1", "fields": { "hidden": true } } ] }` (1~20줄. 미리보기 줄에서 관리자가 고른 것)
+→ `{ "results": [ { "ok": true, "op": "hide", "resource": "local", "id": "oreum-1", "name": "새별오름", "error": null } ] }`
+
+- 줄마다 **추가 · 수정 주소와 같은 검사를 다시** 합니다(미리보기 뒤에 값이 바뀌었거나 요청을 손댄 경우). 한 줄이 실패해도 나머지는 적용합니다.
+- 추가한 곳의 `source` 는 `AI 입력`, `id` 는 `admin-` + 무작위 8글자.

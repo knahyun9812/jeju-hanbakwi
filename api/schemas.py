@@ -374,3 +374,56 @@ class AdminReviewPage(BaseModel):
 
 class AdminHiddenPatch(BaseModel):
     hidden: bool
+
+
+# ---------------------------------------------------------------- 관리자 AI 입력 (services/admin_ai.py)
+
+AiOp = Literal["add", "update", "hide", "show"]
+AiResource = Literal["festivals", "local"]
+
+
+class AdminAiCommand(BaseModel):
+    command: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class AdminAiAction(BaseModel):
+    """미리보기 한 줄. error 가 있으면 적용할 수 없습니다."""
+    op: AiOp
+    resource: AiResource
+    id: str | None
+    name: str
+    fields: dict
+    before: dict | None
+    check: list[str]   # AI 가 채워 사람이 확인해야 할 칸
+    error: str | None
+    reason: str
+
+
+class AdminAiPlan(BaseModel):
+    status: Literal["ok", "empty", "unavailable"]
+    summary: str
+    actions: list[AdminAiAction]
+
+
+class AdminAiApplyAction(BaseModel):
+    op: AiOp
+    resource: AiResource
+    id: str | None = None
+    fields: dict = {}
+
+
+class AdminAiApplyIn(BaseModel):
+    actions: list[AdminAiApplyAction] = Field(min_length=1, max_length=20)
+
+
+class AdminAiResult(BaseModel):
+    ok: bool
+    op: AiOp
+    resource: AiResource
+    id: str | None
+    name: str
+    error: str | None
+
+
+class AdminAiApplyOut(BaseModel):
+    results: list[AdminAiResult]

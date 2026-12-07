@@ -12,14 +12,18 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from auth import get_admin_user
+from config import settings
 from deps import CURSOR, SIZE
 from repo import get_repo
 from schemas import (
-    AdminFestival, AdminFestivalIn, AdminFestivalPage, AdminHiddenPatch, AdminLocalIn, AdminLocalPage,
+    AdminAiApplyIn, AdminAiApplyOut, AdminAiCommand, AdminAiPlan, AdminFestival, AdminFestivalIn, AdminFestivalPage, AdminHiddenPatch, AdminLocalIn, AdminLocalPage,
     AdminLocalPlace, AdminReview, AdminReviewPage, AdminUser, AdminUserPage, AdminUserPatch, AdminWhoami, User,
 )
 from services import admin as admin_service
+from services import admin_ai as admin_ai_service
 from services.admin import AdminError
+from services.ai_tips import ask_gemini
+from services.festival_detail import korea_today
 
 router = APIRouter(prefix="/admin", tags=["관리자"], dependencies=[Depends(get_admin_user)])
 log = logging.getLogger(__name__)
@@ -110,3 +114,23 @@ def list_reviews(
 @router.patch("/reviews/{review_id}", response_model=AdminReview)
 def set_review_hidden(review_id: int, body: AdminHiddenPatch, repo=Depends(get_repo)):
     return run(lambda: admin_service.set_review_hidden(repo, review_id, body.hidden))
+
+
+# ---------------------------------------------------------------- AI 에 시키기 (여행지만)
+
+def get_admin_ai_asker():
+    """AI 에 묻는 함수(JSON 답). 테스트에서는 가짜로 바꿔 끼웁니다(진짜 Gemini 를 부르지 않게)."""
+    return ask_gemini
+
+
+@router.post("/ai/plan", response_model=AdminAiPlan)
+def ai_plan(body: AdminAiCommand, repo=Depends(get_repo), ask=Depends(get_admin_ai_asker)):
+    # 미리보기만 만듭니다. DB 는 읽기만 하고 바꾸지 않습니다.
+    return run(lambda: admin_ai_service.plan(
+        repo, body.command, korea_today(), settings.gemini_api_key, settings.gemini_model, ask,
+    ))
+
+
+@router.post("/ai/apply", response_model=AdminAiApplyOut)
+def ai_apply(body: AdminAiApplyIn, repo=Depends(get_repo)):
+    return run(lambda: admin_ai_service.apply_actions(repo, [a.model_dump() for a in body.actions]))
