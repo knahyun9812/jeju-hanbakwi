@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../brand.dart';
 import '../controllers/culture_store.dart' show LoadStatus;
+import '../controllers/paged_list_controller.dart';
 import '../logic/local_places.dart';
 import '../models/local_place.dart';
 import '../theme.dart';
 import '../widgets/local_map.dart';
+import '../widgets/load_more.dart';
 import '../widgets/local_place_card.dart';
 import '../widgets/section_chips.dart';
 import '../widgets/state_views.dart';
@@ -16,6 +18,8 @@ import 'local_detail_screen.dart';
 /// 맨 위 여섯 칸 고르개 → (칸만의 띠) → 지도 한 장 + 카드 목록 → 자료 출처. 모든 칸이 같은 틀을 씁니다.
 /// 웹 app/special/page.tsx 와 같은 구성입니다. 고른 칸은 [ShellController.specialSection] 에 두어
 /// 상세의 「← 오일장」이 이 탭을 그 칸으로 열 수 있게 합니다.
+/// 카드 · 지도는 서버가 칸 · 거르개로 걸러 20곳씩 나눠 줍니다(GET /local, 「더 보기」로 이어 받기, 지도엔 받은 곳만).
+/// 칩 숫자 · 오늘 서는 장은 전체(LocalStore, GET /local/all)로 셉니다.
 class SpecialScreen extends StatefulWidget {
   const SpecialScreen({super.key});
 
@@ -27,6 +31,34 @@ class _SpecialScreenState extends State<SpecialScreen> {
   /// 고른 거르개와 그 거르개를 고른 칸. 칸이 바뀌면(칩 · 상세의 「← 오일장」) 「전체」로 되돌아갑니다.
   String? _filter;
   LocalSection? _filterSection;
+  ShellController? _shell;
+  final _list = PagedListController<LocalPlace>(idOf: (p) => p.id);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_shell != null) return;
+    _shell = AppScope.of(context).shell..addListener(_sync);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _shell?.removeListener(_sync);
+    _list.dispose();
+    super.dispose();
+  }
+
+  /// 칸 · 거르개가 바뀌면 받은 카드 · cursor 를 버리고 첫 묶음부터 받습니다(같으면 그대로).
+  void _sync() {
+    final section = _shell!.specialSection;
+    final filter = _filterSection == section ? _filter : null;
+    final api = AppScope.of(context).api;
+    _list.show(
+      'section=${section.name}&filter=${filter ?? ''}',
+      (cursor) => api.getLocalPage(section: section, filter: filter, cursor: cursor),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,17 +71,16 @@ class _SpecialScreenState extends State<SpecialScreen> {
         decoration: const BoxDecoration(gradient: AppColors.skyGradient),
         child: SafeArea(
           child: ListenableBuilder(
-            listenable: Listenable.merge([local, shell]),
+            listenable: Listenable.merge([local, shell, _list]),
             builder: (context, _) {
               final section = shell.specialSection;
-              final ready = local.status == LoadStatus.ready;
+              final ready = _list.status == LoadStatus.ready;
               final today = local.today;
               final filter = _filterSection == section ? _filter : null;
-              final inSection = applyFilter(local.inSection(section), section, filter);
-              final shown = section == LocalSection.market ? sortMarkets(inSection, today) : inSection;
+              final shown = _list.items;
               final label = SpecialText.sections[section.name]!;
               return RefreshIndicator(
-                onRefresh: local.load,
+                onRefresh: () => Future.wait([local.load(), _list.reload()]),
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
@@ -63,7 +94,7 @@ class _SpecialScreenState extends State<SpecialScreen> {
                           const SizedBox(height: 16),
                           SectionChips(
                             selected: section,
-                            counts: ready ? countBySection(local.places) : null,
+                            counts: local.status == LoadStatus.ready ? countBySection(local.places) : null,
                             onSelect: shell.goSpecial,
                           ),
                           const SizedBox(height: 20),
@@ -73,7 +104,7 @@ class _SpecialScreenState extends State<SpecialScreen> {
                                 TextSpan(text: label),
                                 if (ready)
                                   TextSpan(
-                                    text: '  ${SpecialText.count(shown.length)}',
+                                    text: '  ${SpecialText.count(_list.total)}',
                                     style: const TextStyle(color: AppColors.muted),
                                   ),
                               ],
@@ -81,14 +112,14 @@ class _SpecialScreenState extends State<SpecialScreen> {
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                           ),
                           const SizedBox(height: 12),
-                          ...switch (local.status) {
+                          ...switch (_list.status) {
                             LoadStatus.loading => const [
                               Padding(
                                 padding: EdgeInsets.all(32),
                                 child: LoadingView(message: SpecialText.loading),
                               ),
                             ],
-                            LoadStatus.error => [ErrorView(message: SpecialText.loadError, onRetry: local.load)],
+                            LoadStatus.error => [ErrorView(message: SpecialText.loadError, onRetry: _list.reload)],
                             LoadStatus.ready => _sectionBody(section, shown, today, filter),
                           },
                           const SizedBox(height: 24),
@@ -112,8 +143,8 @@ class _SpecialScreenState extends State<SpecialScreen> {
     final filters = sectionFilters[section]!;
     final color = AppColors.local(section);
     return [
-      if (section == LocalSection.market) ...[
-        MarketTodayBand(markets: shown, today: today),
+      if (section == LocalSection.market && AppScope.of(context).local.status == LoadStatus.ready) ...[
+        MarketTodayBand(markets: AppScope.of(context).local.inSection(LocalSection.market), today: today),
         const SizedBox(height: 12),
       ],
       if (section == LocalSection.beach && isBeachSeason(today)) ...[
@@ -142,10 +173,13 @@ class _SpecialScreenState extends State<SpecialScreen> {
                       label: Text(label),
                       selected: filter == key,
                       selectedColor: color,
-                      onSelected: (_) => setState(() {
-                        _filter = key;
-                        _filterSection = section;
-                      }),
+                      onSelected: (_) {
+                        setState(() {
+                          _filter = key;
+                          _filterSection = section;
+                        });
+                        _sync();
+                      },
                     ),
                   ),
               ],
@@ -171,6 +205,13 @@ class _SpecialScreenState extends State<SpecialScreen> {
         const Text(SpecialText.mapHint, style: note),
         const SizedBox(height: 12),
         LocalCardGrid(places: shown, today: today, onOpen: (id) => LocalDetailScreen.open(context, id)),
+        LoadMoreButton(
+          hasMore: _list.hasMore,
+          more: _list.more,
+          onMore: _list.loadMore,
+          shown: shown.length,
+          total: _list.total,
+        ),
       ],
       const SizedBox(height: 12),
       if (section == LocalSection.market) const Text(SpecialText.marketNote, style: note),

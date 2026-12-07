@@ -6,17 +6,21 @@ import '../app_scope.dart';
 import '../brand.dart';
 import '../controllers/culture_store.dart';
 import '../controllers/festival_explorer.dart';
+import '../controllers/paged_list_controller.dart';
 import '../logic/festivals.dart';
 import '../models/festival.dart';
 import '../theme.dart';
 import '../widgets/deck_card.dart';
 import '../widgets/genre_tabs.dart';
+import '../widgets/load_more.dart';
 import '../widgets/state_views.dart';
 import 'festival_detail_screen.dart';
 
 /// 문화생활 탭: 분야를 고르고(위 가로 줄) 그 분야 카드를 옆으로 한 장씩 넘겨 봅니다. 카드를 누르면 상세.
 /// 웹 app/culture/page.tsx 와 같은 구성입니다. 고른 분야는 [ShellController.cultureGenre] 에 두어
 /// 홈 3 × 3 아래 버튼 · 상세의 「← 전시·예술 카드」가 이 탭을 그 분야로 열 수 있게 합니다.
+/// 카드는 서버가 끝난 것을 빼고 곧 열리는 순으로 20장씩 나눠 줍니다(GET /festivals?genre=, 「더 보기」로 이어 받기).
+/// 분야 칸의 개수는 전체(CultureStore, GET /festivals/all)로 셉니다.
 class CultureScreen extends StatefulWidget {
   const CultureScreen({super.key});
 
@@ -27,6 +31,7 @@ class CultureScreen extends StatefulWidget {
 class _CultureScreenState extends State<CultureScreen> {
   FestivalExplorer? _explorer;
   ShellController? _shell;
+  final _cards = PagedListController<Festival>(idOf: (f) => f.id);
 
   @override
   void didChangeDependencies() {
@@ -39,15 +44,19 @@ class _CultureScreenState extends State<CultureScreen> {
   }
 
   /// 탭 컨트롤러의 분야가 바뀌면(다른 화면에서 보냄) 그 분야로 거릅니다.
+  /// 분야가 바뀌면 받은 카드 · cursor 를 버리고 그 분야의 첫 묶음부터 받습니다(같은 분야면 그대로).
   void _syncGenre() {
     final genre = _shell!.cultureGenre;
     if (_explorer!.filter.genre != genre) _explorer!.setCategory(genreLabel(genre));
+    final api = AppScope.of(context).api;
+    _cards.show('genre=${genre.name}', (cursor) => api.getFestivalPage(genre: genre, cursor: cursor));
   }
 
   @override
   void dispose() {
     _shell?.removeListener(_syncGenre);
     _explorer?.dispose();
+    _cards.dispose();
     super.dispose();
   }
 
@@ -62,14 +71,14 @@ class _CultureScreenState extends State<CultureScreen> {
         decoration: const BoxDecoration(gradient: AppColors.skyGradient),
         child: SafeArea(
           child: ListenableBuilder(
-            listenable: Listenable.merge([store, explorer]),
+            listenable: Listenable.merge([store, explorer, _cards]),
             builder: (context, _) {
               final genre = shell.cultureGenre;
               final label = genreLabel(genre);
-              final ready = store.status == LoadStatus.ready;
-              final festivals = ready ? explorer.festivals : const <Festival>[];
+              final ready = _cards.status == LoadStatus.ready;
+              final festivals = _cards.items;
               return RefreshIndicator(
-                onRefresh: store.load,
+                onRefresh: () => Future.wait([store.load(), _cards.reload()]),
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
@@ -83,7 +92,7 @@ class _CultureScreenState extends State<CultureScreen> {
                           const SizedBox(height: 16),
                           GenreTabs(
                             selected: genre,
-                            counts: ready ? explorer.genreCounts : null,
+                            counts: store.status == LoadStatus.ready ? explorer.genreCounts : null,
                             onSelect: shell.goCulture,
                           ),
                           const SizedBox(height: 20),
@@ -93,7 +102,7 @@ class _CultureScreenState extends State<CultureScreen> {
                                 TextSpan(text: CultureText.deckTitle(label)),
                                 if (ready)
                                   TextSpan(
-                                    text: '  ${festivals.length}곳',
+                                    text: '  ${_cards.total}곳',
                                     style: const TextStyle(color: AppColors.muted),
                                   ),
                               ],
@@ -101,12 +110,12 @@ class _CultureScreenState extends State<CultureScreen> {
                             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.genre(genre)),
                           ),
                           const SizedBox(height: 12),
-                          switch (store.status) {
+                          switch (_cards.status) {
                             LoadStatus.loading => const Padding(
                               padding: EdgeInsets.all(32),
                               child: LoadingView(message: FestivalText.loading),
                             ),
-                            LoadStatus.error => ErrorView(message: FestivalText.loadError, onRetry: store.load),
+                            LoadStatus.error => ErrorView(message: FestivalText.loadError, onRetry: _cards.reload),
                             LoadStatus.ready when festivals.isEmpty => Card(
                               child: Padding(
                                 padding: const EdgeInsets.all(32),
@@ -118,10 +127,17 @@ class _CultureScreenState extends State<CultureScreen> {
                               ),
                             ),
                             // 분야가 바뀌면 첫 장부터 다시 보이게 key 를 분야로 둡니다.
-                            LoadStatus.ready => CardDeck(
-                              key: ValueKey(genre),
-                              festivals: festivals,
-                              color: AppColors.genre(genre),
+                            LoadStatus.ready => Column(
+                              children: [
+                                CardDeck(key: ValueKey(genre), festivals: festivals, color: AppColors.genre(genre)),
+                                LoadMoreButton(
+                                  hasMore: _cards.hasMore,
+                                  more: _cards.more,
+                                  onMore: _cards.loadMore,
+                                  shown: festivals.length,
+                                  total: _cards.total,
+                                ),
+                              ],
                             ),
                           },
                           const SizedBox(height: 24),

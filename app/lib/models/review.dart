@@ -43,9 +43,21 @@ class Review {
 
 /// GET /reviews 의 답: 후기 목록 + 감정 · 태그를 모아 센 수
 class ReviewList {
-  const ReviewList({this.items = const [], this.total = 0, this.emotions = const {}, this.tags = const {}});
+  const ReviewList({
+    this.items = const [],
+    this.nextCursor,
+    this.total = 0,
+    this.emotions = const {},
+    this.tags = const {},
+  });
 
+  /// 받은 한 묶음(로그인했으면 내 글이 맨 앞)
   final List<Review> items;
+
+  /// 다음 묶음의 cursor. null 이면 마지막 묶음
+  final int? nextCursor;
+
+  /// 그곳 후기 전체 수(묶음의 수가 아님). 감정 · 태그도 전체로 셉니다.
   final int total;
   final Map<String, int> emotions;
   final Map<String, int> tags;
@@ -58,6 +70,7 @@ class ReviewList {
 
   factory ReviewList.fromJson(Map<String, dynamic> json) => ReviewList(
     items: [for (final r in json['items'] as List? ?? const []) Review.fromJson(r as Map<String, dynamic>)],
+    nextCursor: (json['next_cursor'] as num?)?.toInt(),
     total: (json['total'] as num?)?.toInt() ?? 0,
     emotions: _counts(json['emotions']),
     tags: _counts(json['tags']),

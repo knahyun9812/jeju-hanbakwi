@@ -8,6 +8,7 @@ import '../controllers/reviews_controller.dart';
 import '../logic/reviews.dart';
 import '../models/review.dart';
 import '../theme.dart';
+import 'load_more.dart';
 import 'consent_box.dart';
 import 'local_place_card.dart' show TagPill;
 
@@ -154,6 +155,13 @@ class _ReviewSectionState extends State<ReviewSection> {
                   const Text(ReviewText.empty, style: TextStyle(fontSize: 14, color: AppColors.muted))
                 else
                   for (final r in c.list.items) _ReviewCard(review: r, c: c, onConfirm: _confirm),
+                LoadMoreButton(
+                  hasMore: c.hasMore,
+                  more: c.more,
+                  onMore: c.loadMore,
+                  shown: c.list.items.length,
+                  total: c.list.total,
+                ),
               ],
             },
           ],

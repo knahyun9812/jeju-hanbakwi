@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/brand.dart';
 import 'package:jeju_hanbakwi/controllers/login_controller.dart';
+import 'package:jeju_hanbakwi/controllers/paged_list_controller.dart' show MoreStatus;
 import 'package:jeju_hanbakwi/controllers/reviews_controller.dart';
 import 'package:jeju_hanbakwi/controllers/visited_controller.dart';
 import 'package:jeju_hanbakwi/logic/reviews.dart';
@@ -163,5 +164,33 @@ void main() {
     await d.report(1);
     expect(api.reported, [1]);
     expect(d.notice, ReviewText.reported);
+  });
+
+  test('나눠 받기: 처음엔 cursor 없이, 「더 보기」로 끝까지 · 두 번 눌러도 한 번 · 실패하면 받은 글 유지', () async {
+    api.reviews = [for (var i = 1; i <= 45; i++) otherReview(id: i, body: '글 $i')];
+    final c = await make();
+    expect(api.reviewCursors, [null]);
+    expect(c.list.items, hasLength(20));
+    expect(c.list.total, 45);
+    expect(c.hasMore, isTrue);
+
+    // 받는 중에 또 눌러도 요청은 하나
+    final first = c.loadMore();
+    final second = c.loadMore();
+    expect(c.more, MoreStatus.loading);
+    await Future.wait([first, second]);
+    expect(api.reviewCursors, [null, 20]);
+    expect(c.list.items, hasLength(40));
+
+    // 실패: 받은 40개는 그대로, 다시 누르면 같은 cursor 로
+    api.failMore = true;
+    await c.loadMore();
+    expect(c.more, MoreStatus.error);
+    expect(c.list.items, hasLength(40));
+    api.failMore = false;
+    await c.loadMore();
+    expect(api.reviewCursors, [null, 20, 40, 40]);
+    expect(c.list.items.map((r) => r.id).toSet(), hasLength(45));
+    expect(c.hasMore, isFalse); // 마지막 묶음(next_cursor null) → 단추 숨김
   });
 }

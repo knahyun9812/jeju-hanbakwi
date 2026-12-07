@@ -3,6 +3,8 @@ import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/controllers/favorites_controller.dart';
 import 'package:jeju_hanbakwi/controllers/plans_controller.dart';
 import 'package:jeju_hanbakwi/controllers/visited_controller.dart';
+import 'package:jeju_hanbakwi/logic/local_places.dart';
+import 'package:jeju_hanbakwi/logic/paging.dart';
 import 'package:jeju_hanbakwi/logic/visited.dart';
 import 'package:jeju_hanbakwi/models/festival.dart';
 import 'package:jeju_hanbakwi/models/local_place.dart';
@@ -182,13 +184,54 @@ class FakeApi extends ApiClient {
   int localCalls = 0;
 
   @override
-  Future<List<LocalPlace>> getLocalPlaces({LocalSection? section}) async {
+  Future<List<LocalPlace>> getLocalPlaces() async {
     localCalls++;
     if (failLocals) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
-    return [
+    return locals;
+  }
+
+  /// 나눠 받기 요청 기록: 'section=oreum&filter=보통&cursor=20' 처럼(처음엔 cursor 없음)
+  final pageRequests = <String>[];
+
+  /// 서버의 오늘(오일장 줄 세우기). 화면 테스트의 시계와 같은 날
+  String serverToday = '2026-12-02';
+
+  /// true 면 cursor 가 있는 요청(「더 보기」)만 실패
+  bool failMore = false;
+
+  /// 서버처럼 자릅니다(pageSize 개씩, 마지막은 nextCursor null)
+  Page<T> _slice<T>(List<T> all, int? cursor) {
+    final start = cursor ?? 0;
+    final end = (start + pageSize).clamp(0, all.length);
+    return Page(items: all.sublist(start.clamp(0, all.length), end), nextCursor: end < all.length ? end : null, total: all.length);
+  }
+
+  void _record(String query, int? cursor) {
+    pageRequests.add(cursor == null ? query : '$query&cursor=$cursor');
+    if (failLocals || failFestivals) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+    if (failMore && cursor != null) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
+  }
+
+  @override
+  Future<Page<LocalPlace>> getLocalPage({required LocalSection section, String? filter, int? cursor}) async {
+    _record('section=${section.name}&filter=${filter ?? ''}', cursor);
+    final inSection = [
       for (final p in locals)
-        if (section == null || p.section == section) p,
+        if (p.section == section) p,
     ];
+    final found = applyFilter(inSection, section, filter);
+    // 서버처럼 오일장은 다음 장날 순(테스트 시계와 같은 날로)
+    return _slice(section == LocalSection.market ? sortMarkets(found, serverToday) : found, cursor);
+  }
+
+  @override
+  Future<Page<Festival>> getFestivalPage({FestivalGenre? genre, int? cursor}) async {
+    festivalCalls++;
+    _record('genre=${genre?.name ?? ''}', cursor);
+    return _slice([
+      for (final f in festivals)
+        if (genre == null || f.genre == genre) f,
+    ], cursor);
   }
 
   @override
@@ -261,11 +304,16 @@ class FakeApi extends ApiClient {
     return ReviewOptions.fromJson(reviewOptionsJson);
   }
 
+  /// 후기 목록 요청의 cursor 기록(처음은 null)
+  final reviewCursors = <int?>[];
+
   @override
-  Future<ReviewList> getReviews(ReviewKind kind, String placeId, {String? token}) async {
+  Future<ReviewList> getReviews(ReviewKind kind, String placeId, {String? token, int? cursor}) async {
     reviewCalls++;
+    reviewCursors.add(cursor);
     if (failReviews) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
     if (reviewListError != null) throw reviewListError!;
+    if (failMore && cursor != null) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
     final items = [
       for (final r in reviews)
         Review(
@@ -287,7 +335,8 @@ class FakeApi extends ApiClient {
         tags[t] = (tags[t] ?? 0) + 1;
       }
     }
-    return ReviewList(items: items, total: items.length, emotions: emotions, tags: tags);
+    final page = _slice([...items.where((r) => r.mine), ...items.where((r) => !r.mine)], cursor); // 서버처럼 내 글 먼저
+    return ReviewList(items: page.items, nextCursor: page.nextCursor, total: items.length, emotions: emotions, tags: tags);
   }
 
   void _throwWriteError() {

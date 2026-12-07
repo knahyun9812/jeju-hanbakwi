@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../logic/paging.dart';
 import '../models/festival.dart';
 import '../models/help.dart';
 import '../models/local_place.dart';
@@ -40,10 +41,17 @@ class ApiClient {
     : _client = client ?? http.Client(),
       baseUrl = baseUrl ?? Config.apiUrl;
 
-  /// GET /festivals — 제주 문화생활 전체(시작 날짜 순). 거르기 · 정렬은 앱이 오늘 날짜로 합니다.
+  /// GET /festivals/all — 제주 문화생활 전체(지도 · 칸마다 개수 · 나만의 리스트). 거르기는 앱이 오늘 날짜로 합니다.
   Future<List<Festival>> getFestivals() async {
-    final json = await _get('/festivals') as Map<String, dynamic>;
+    final json = await _get('/festivals/all') as Map<String, dynamic>;
     return [for (final item in json['items'] as List) Festival.fromJson(item as Map<String, dynamic>)];
+  }
+
+  /// GET /festivals — 한 묶음(서버가 끝난 것을 빼고 곧 열리는 순으로 줄 세움, docs/api.md 「목록을 나눠 받기」).
+  /// 처음엔 [cursor] 없이, 다음엔 받은 nextCursor 를 그대로 넣습니다. [genre] 는 매 묶음에 같이 보냅니다.
+  Future<Page<Festival>> getFestivalPage({FestivalGenre? genre, int? cursor}) async {
+    final query = pageQuery({'genre': genre?.name}, cursor: cursor, size: pageSize);
+    return Page.fromJson(await _get('/festivals$query') as Map<String, dynamic>, Festival.fromJson);
   }
 
   /// GET /festivals/{id} — 공식 정보 표 · 데이터 꿀팁 · 장소 안내. 없으면 404 ApiException.
@@ -57,14 +65,20 @@ class ApiClient {
   /// GET /weather — 제주시 · 서귀포시 오늘부터 4일 날씨. 날씨 서비스가 멈추면 503 ApiException.
   Future<Weather> getWeather() async => Weather.fromJson(await _get('/weather') as Map<String, dynamic>);
 
-  /// GET /local — 특별한 제주 전체(칸 순서 → 이름 순). [section] 을 주면 그 칸만. 모르는 칸의 곳은 건너뜁니다.
-  Future<List<LocalPlace>> getLocalPlaces({LocalSection? section}) async {
-    final query = section == null ? '' : '?section=${section.name}';
-    final json = await _get('/local$query') as Map<String, dynamic>;
+  /// GET /local/all — 특별한 제주 전체(칩 숫자 · 오늘 서는 장 · 나만의 리스트). 모르는 칸의 곳은 건너뜁니다.
+  Future<List<LocalPlace>> getLocalPlaces() async {
+    final json = await _get('/local/all') as Map<String, dynamic>;
     return [
       for (final item in json['items'] as List)
         if (LocalPlace.fromJson(item as Map<String, dynamic>) case final place?) place,
     ];
+  }
+
+  /// GET /local — 한 묶음. [section] · 칸 안 거르개 [filter](logic/local_places.dart 의 sectionFilters key)는 매 묶음에 같이 보냅니다.
+  /// 처음엔 [cursor] 없이, 다음엔 받은 nextCursor 를 그대로 넣습니다.
+  Future<Page<LocalPlace>> getLocalPage({required LocalSection section, String? filter, int? cursor}) async {
+    final query = pageQuery({'section': section.name, 'filter': filter}, cursor: cursor, size: pageSize);
+    return Page.fromJson(await _get('/local$query') as Map<String, dynamic>, LocalPlace.fromJson);
   }
 
   /// GET /local/{id} — 특별한 제주 한 곳. 없으면 404 ApiException.
@@ -99,12 +113,13 @@ class ApiClient {
   Future<ReviewOptions> getReviewOptions() async =>
       ReviewOptions.fromJson(await _get('/reviews/options') as Map<String, dynamic>);
 
-  /// GET /reviews — 한 곳의 후기. [token] 을 주면 내 글에 mine 이 붙습니다(틀린 토큰이어도 401 이 아님).
-  Future<ReviewList> getReviews(ReviewKind kind, String placeId, {String? token}) async {
-    final query = 'kind=${kind.name}&place_id=${Uri.encodeQueryComponent(placeId)}';
+  /// GET /reviews — 한 곳의 후기 한 묶음. [token] 을 주면 내 글에 mine 이 붙고 맨 앞에 옵니다(틀린 토큰이어도 401 이 아님).
+  /// 처음엔 [cursor] 없이, 다음엔 받은 nextCursor 를 그대로 넣습니다.
+  Future<ReviewList> getReviews(ReviewKind kind, String placeId, {String? token, int? cursor}) async {
+    final query = pageQuery({'kind': kind.name, 'place_id': placeId}, cursor: cursor, size: pageSize);
     final json = await _send(
       () => _client.get(
-        Uri.parse('$baseUrl/reviews?$query'),
+        Uri.parse('$baseUrl/reviews$query'),
         headers: token == null ? {'Accept': 'application/json'} : _helpHeaders(token),
       ),
     );

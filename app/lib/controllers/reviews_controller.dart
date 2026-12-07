@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 
 import '../api/api_client.dart';
 import '../brand.dart';
+import '../logic/paging.dart';
 import '../logic/reviews.dart';
 import '../models/review.dart';
 import 'login_controller.dart';
+import 'paged_list_controller.dart' show MoreStatus;
 import 'safe_notifier.dart';
 import 'visited_controller.dart';
 
@@ -13,6 +15,7 @@ enum ReviewsStatus { loading, error, ready }
 /// 한 곳(문화생활 · 특별한 제주)의 방문 후기 상태: 목록 · 감정/태그 목록 · 쓰기 칸 · 고치기 · 지우기 · 신고.
 /// 계산은 logic/reviews.dart. 「다녀온 곳에만 쓰기」는 다녀온 기록이 이 기기에만 있어 여기서 막습니다(서버는 로그인만 확인).
 /// 로그인하거나 로그아웃하면 목록을 다시 받아 내 글(mine)을 새로 표시합니다.
+/// 목록은 20개씩 나눠 받습니다(「더 보기」 = [loadMore]). 글을 쓰거나 지우면 첫 묶음부터 다시 받습니다.
 class ReviewsController extends ChangeNotifier with SafeNotifier {
   ReviewsController({
     required this.api,
@@ -34,6 +37,13 @@ class ReviewsController extends ChangeNotifier with SafeNotifier {
   ReviewsStatus status = ReviewsStatus.loading;
   ReviewOptions? options;
   ReviewList list = const ReviewList();
+
+  /// 「더 보기」 상태. 받는 중이면 다시 받지 않습니다(두 번 눌러도 한 번).
+  MoreStatus more = MoreStatus.idle;
+  int _generation = 0; // 첫 묶음부터 다시 받을 때마다 1 씩: 늦게 온 앞 응답을 버리려고
+
+  /// 「더 보기」 단추를 보일지(next_cursor 가 null 이면 숨김)
+  bool get hasMore => status == ReviewsStatus.ready && list.nextCursor != null;
 
   /// 목록을 못 받았을 때 보여 줄 서버 문구(503 이면 「잠시 불러오지 못했어요」, 꺼져 있으면 연결 안내)
   String? loadError;
@@ -94,13 +104,43 @@ class ReviewsController extends ChangeNotifier with SafeNotifier {
   }
 
   Future<void> _loadList() async {
+    final generation = ++_generation;
+    more = MoreStatus.idle;
     try {
-      list = await api.getReviews(kind, placeId, token: token);
+      final first = await api.getReviews(kind, placeId, token: token); // 처음에는 cursor 없이
+      if (generation != _generation) return;
+      list = first;
       status = ReviewsStatus.ready;
     } on ApiException catch (e) {
+      if (generation != _generation) return;
       status = ReviewsStatus.error;
       loadError = e.message;
     }
+  }
+
+  /// 다음 묶음을 뒤에 붙입니다. 실패해도 받은 후기는 그대로 두고 more 만 error(다시 부르면 같은 cursor 로 다시).
+  Future<void> loadMore() async {
+    final sent = list.nextCursor;
+    if (!hasMore || more == MoreStatus.loading || sent == null) return;
+    final generation = _generation;
+    more = MoreStatus.loading;
+    notifyListeners();
+    try {
+      final next = await api.getReviews(kind, placeId, token: token, cursor: sent); // 받은 값을 그대로 보냄
+      if (isDisposed || generation != _generation || list.nextCursor != sent) return;
+      list = ReviewList(
+        items: appendUnique(list.items, next.items, (r) => r.id),
+        nextCursor: next.nextCursor,
+        total: next.total,
+        emotions: next.emotions,
+        tags: next.tags,
+      );
+      more = MoreStatus.idle;
+    } on ApiException {
+      if (isDisposed || generation != _generation) return;
+      more = MoreStatus.error;
+    }
+    notifyListeners();
   }
 
   /// 목록만 다시(쓰기 · 지우기 · 로그인 뒤). 아까 못 받았어도 이번에 받으면 오류 안내가 사라집니다.

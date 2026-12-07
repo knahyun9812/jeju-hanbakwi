@@ -18,6 +18,34 @@ http.Response jsonResponse(Object body, [int status = 200]) =>
     http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
 
 void main() {
+  test('나눠 받기: 처음엔 cursor 없이 size=20, 다음엔 받은 next_cursor 와 같은 조건 · 마지막은 null', () async {
+    final urls = <String>[];
+    final api = ApiClient(
+      baseUrl: 'http://api',
+      client: MockClient((request) async {
+        urls.add('${request.url.path}?${request.url.query}');
+        final last = request.url.queryParameters.containsKey('cursor');
+        return jsonResponse({
+          'items': request.url.path == '/local' ? [localJson(id: 'oreum-a', section: 'oreum')] : [festivalJson()],
+          'next_cursor': last ? null : 20,
+          'total': 21,
+        });
+      }),
+    );
+    final first = await api.getFestivalPage(genre: FestivalGenre.art);
+    final next = await api.getFestivalPage(genre: FestivalGenre.art, cursor: first.nextCursor);
+    final local = await api.getLocalPage(section: LocalSection.oreum, filter: '보통', cursor: 20);
+    expect(urls, [
+      '/festivals?genre=art&size=20',
+      '/festivals?genre=art&cursor=20&size=20',
+      '/local?section=oreum&filter=${Uri.encodeQueryComponent('보통')}&cursor=20&size=20',
+    ]);
+    expect(first.nextCursor, 20);
+    expect(first.items.single.name, '서귀포 유채꽃축제');
+    expect(next.nextCursor, isNull);
+    expect(local.items.single.section, LocalSection.oreum);
+  });
+
   test('GET /festivals → 축제와 전시를 화면 모양으로 (없는 칸은 null)', () async {
     final paths = <String>[];
     final api = ApiClient(
@@ -43,7 +71,7 @@ void main() {
       }),
     );
     final items = await api.getFestivals();
-    expect(paths, ['/festivals']);
+    expect(paths, ['/festivals/all']);
     expect(items.map((f) => f.name), ['서귀포 유채꽃축제', '겨울 전시']);
     expect(items[0].kind, FestivalKind.festival);
     expect(items[0].dates, isNull);
@@ -163,8 +191,8 @@ void main() {
         });
       }),
     );
-    final items = await api.getLocalPlaces(section: LocalSection.market);
-    expect(urls.last, '/local?section=market');
+    final items = await api.getLocalPlaces();
+    expect(urls.last, '/local/all?');
     expect(items.map((p) => p.section), [
       LocalSection.market,
       LocalSection.oreum,
@@ -296,7 +324,7 @@ void main() {
       final api = ApiClient(
         baseUrl: 'http://api',
         client: MockClient((request) async {
-          expect(request.url.queryParameters, {'kind': 'local', 'place_id': 'jeju-5'});
+          expect(request.url.queryParameters, {'kind': 'local', 'place_id': 'jeju-5', 'size': '20'}); // 처음엔 cursor 없이
           expect(request.headers['Authorization'], 'Bearer tok');
           return jsonResponse({
             'items': [reviewJson(mine: true)],
