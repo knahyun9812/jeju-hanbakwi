@@ -13,24 +13,31 @@ def test_health_and_meta(client):
 
 def test_spots_default_page(client):
     body = client.get("/spots").json()
-    assert body["page"] == 1 and body["size"] == 20
+    assert body["next_cursor"] is None  # 12곳이라 첫 묶음(20)에 다 들어감
     assert len(body["items"]) == 12
     assert body["total"] == 12
     first = body["items"][0]
     assert set(first) == {"id", "title", "category", "area", "address", "lat", "lng", "image_url", "image_credit", "image_source_url", "overview", "one_liner", "theme_tags", "indoor"}
 
 
-def test_spots_paging(client):
-    last = client.get("/spots", params={"page": 3, "size": 5}).json()
-    assert [s["id"] for s in last["items"]] == [11, 12]
-    assert last["total"] == 12
-    assert client.get("/spots", params={"page": 4, "size": 5}).json()["items"] == []
+def test_spots_cursor_walks_all_without_overlap(client):
+    """cursor 없이 시작해 next_cursor 를 그대로 넘기면 끝까지 겹침 · 빠짐 없이 12곳"""
+    seen, cursor, calls = [], None, 0
+    while True:
+        params = {"size": 5} | ({"cursor": cursor} if cursor is not None else {})
+        body = client.get("/spots", params=params).json()
+        seen += [s["id"] for s in body["items"]]
+        cursor, calls = body["next_cursor"], calls + 1
+        if cursor is None:
+            break
+    assert seen == list(range(1, 13)) and calls == 3
+    assert body["total"] == 12
 
 
 def test_spots_bad_query_is_rejected(client):
     assert client.get("/spots", params={"size": 0}).status_code == 422
     assert client.get("/spots", params={"size": 51}).status_code == 422
-    assert client.get("/spots", params={"page": 0}).status_code == 422
+    assert client.get("/spots", params={"cursor": -1}).status_code == 422
 
 
 def test_spot_detail_and_404(client):

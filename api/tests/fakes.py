@@ -247,8 +247,7 @@ class FakeRepo:
     def save_ai_tips(self, festival_id, tips, model):
         self.ai_tips[festival_id] = {"festival_id": festival_id, "tips": tips, "model": model}
 
-    def list_spots(self, page=1, size=20):
-        start = (page - 1) * size
+    def list_spots(self, start=0, size=20):
         return self.spots[start : start + size], len(self.spots)
 
     def get_spot(self, spot_id):

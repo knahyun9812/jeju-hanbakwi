@@ -55,10 +55,9 @@ class SupabaseRepo:
         self.db = client
 
     # ---------- 관광지 ----------
-    def list_spots(self, page=1, size=20):
-        """관광지를 id 순서로 쪽을 나눠 돌려줍니다. → (목록, 전체 개수)"""
+    def list_spots(self, start=0, size=20):
+        """관광지를 id 순서로 start 번째부터 size 개 돌려줍니다. → (목록, 전체 개수)"""
         query = self.db.table("spots").select("*", count="exact")
-        start = (page - 1) * size
         result = query.order("id").range(start, start + size - 1).execute()
         return result.data, result.count or 0
 

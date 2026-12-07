@@ -225,13 +225,13 @@
 | `area` | `동부` | 지역 |
 | `category` | `관광지` | 분류 |
 | `indoor` | `true` / `false` | 실내 / 실외 |
-| `page` | `1` | 쪽 번호(1부터) |
-| `size` | `20` | 한 쪽 개수(1~50, 기본 20) |
+| `cursor` | `20` | 다음 묶음의 시작 번호(처음엔 보내지 않음, 받은 `next_cursor` 를 그대로) |
+| `size` | `20` | 한 묶음 개수(1~50, 기본 20) |
 
 응답:
 
 ```json
-{ "items": [ Spot, ... ], "total": 42, "page": 1, "size": 20 }
+{ "items": [ Spot, ... ], "total": 42, "next_cursor": 20 }
 ```
 
 ### GET /festivals

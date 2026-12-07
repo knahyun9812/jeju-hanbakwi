@@ -26,8 +26,7 @@ class Spot(BaseModel):
 class SpotList(BaseModel):
     items: list[Spot]
     total: int
-    page: int
-    size: int
+    next_cursor: int | None   # 다음 묶음의 cursor. 마지막 묶음이면 null (docs/api.md 「목록을 나눠 받기」)
 
 
 class Meta(BaseModel):
