@@ -225,9 +225,10 @@ class FakeApi extends ApiClient {
   }
 
   @override
-  Future<Page<Festival>> getFestivalPage({FestivalGenre? genre, int? cursor}) async {
+  Future<Page<Festival>> getFestivalPage({FestivalGenre? genre, FestivalStatus? status, int? cursor}) async {
     festivalCalls++;
-    _record('genre=${genre?.name ?? ''}', cursor);
+    // 상태로 거르는 일은 서버 몫이라(날짜 규칙) 가짜는 어떤 칩을 불렀는지만 적어 둡니다.
+    _record('genre=${genre?.name ?? ''}${status == null ? '' : '&status=${status.name}'}', cursor);
     return _slice([
       for (final f in festivals)
         if (genre == null || f.genre == genre) f,

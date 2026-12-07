@@ -11,6 +11,7 @@ import 'package:jeju_hanbakwi/screens/my_list_screen.dart';
 import 'package:jeju_hanbakwi/widgets/cover_scene.dart';
 import 'package:jeju_hanbakwi/widgets/genre_grid.dart';
 import 'package:jeju_hanbakwi/widgets/genre_tabs.dart';
+import 'package:jeju_hanbakwi/widgets/status_chips.dart';
 
 import 'package:jeju_hanbakwi/logic/visited.dart';
 
@@ -165,7 +166,7 @@ void main() {
     await tester.tap(find.text(FestivalText.deckLink('축제·행사')));
     await tester.pumpAndSettle();
     expect(find.byType(CultureScreen), findsOneWidget);
-    expect(find.textContaining(CultureText.deckTitle('축제·행사')), findsOneWidget);
+    expect(find.textContaining(CultureText.statusTitle(FestivalStatus.now, '축제·행사')), findsOneWidget);
     expect(find.text('유채꽃축제'), findsOneWidget);
     expect(find.text('겨울 전시'), findsNothing);
   });
@@ -173,7 +174,7 @@ void main() {
   testWidgets('문화생활: 분야 줄을 바꾸면 그 분야 카드, 없는 분야는 안내', (tester) async {
     await openHome(tester, FakeApi(festivals: [show, canola]));
     await openTab(tester, NavText.culture);
-    expect(find.textContaining(CultureText.deckTitle('전시·예술')), findsOneWidget); // 처음엔 전시·예술
+    expect(find.textContaining(CultureText.statusTitle(FestivalStatus.now, '전시·예술')), findsOneWidget); // 처음엔 전시·예술
     expect(find.text('겨울 전시'), findsOneWidget);
     expect(find.text('1 / 1'), findsOneWidget);
 
@@ -183,6 +184,28 @@ void main() {
 
     await tapChip(tester, '문화공간');
     expect(find.text(FestivalText.genreNone('문화공간')), findsOneWidget);
+  });
+
+  testWidgets('문화생활: 상태 칩 — 처음엔 진행 중, 누르면 그 상태로 다시 받고, 문화공간엔 칩이 없다', (tester) async {
+    final api = FakeApi(festivals: [show, canola]);
+    // 다른 탭(특별한 제주)의 요청도 섞여 있어 문화생활 요청만 봅니다.
+    String lastCulture() => api.pageRequests.lastWhere((r) => r.startsWith('genre='));
+    await openHome(tester, api);
+    await openTab(tester, NavText.culture);
+    expect(lastCulture(), 'genre=art&status=now');
+
+    await tester.tap(find.text('곧 시작'));
+    await tester.pumpAndSettle();
+    expect(lastCulture(), 'genre=art&status=soon');
+    expect(find.textContaining(CultureText.statusTitle(FestivalStatus.soon, '전시·예술')), findsOneWidget);
+
+    await tester.tap(find.text('지난'));
+    await tester.pumpAndSettle();
+    expect(lastCulture(), 'genre=art&status=past');
+
+    await tapChip(tester, '문화공간');
+    expect(lastCulture(), 'genre=space');
+    expect(find.byType(StatusChips), findsNothing);
   });
 
   testWidgets('문화생활: 카드를 옆으로 넘기면 번호가 바뀐다', (tester) async {

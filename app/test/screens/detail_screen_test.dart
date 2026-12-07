@@ -50,7 +50,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(FestivalDetailScreen), findsNothing);
     expect(find.byType(CultureScreen), findsOneWidget);
-    expect(find.textContaining(CultureText.deckTitle('축제·행사')), findsOneWidget);
+    expect(find.textContaining(CultureText.statusTitle(FestivalStatus.now, '축제·행사')), findsOneWidget);
   });
 
   testWidgets('AI 꿀팁이 없으면 준비하지 못했다는 안내', (tester) async {

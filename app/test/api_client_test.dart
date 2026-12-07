@@ -33,11 +33,15 @@ void main() {
       }),
     );
     final first = await api.getFestivalPage(genre: FestivalGenre.art);
-    final next = await api.getFestivalPage(genre: FestivalGenre.art, cursor: first.nextCursor);
+    final next = await api.getFestivalPage(
+      genre: FestivalGenre.art,
+      status: FestivalStatus.now,
+      cursor: first.nextCursor,
+    );
     final local = await api.getLocalPage(section: LocalSection.oreum, filter: '보통', cursor: 20);
     expect(urls, [
       '/festivals?genre=art&size=20',
-      '/festivals?genre=art&cursor=20&size=20',
+      '/festivals?genre=art&status=now&cursor=20&size=20',
       '/local?section=oreum&filter=${Uri.encodeQueryComponent('보통')}&cursor=20&size=20',
     ]);
     expect(first.nextCursor, 20);

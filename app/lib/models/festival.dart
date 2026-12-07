@@ -19,6 +19,9 @@ enum FestivalKind {
   }
 }
 
+/// 문화생활 탭의 상태 칩: 진행 중 · 곧 시작 · 지난. 이름이 서버의 status 글자와 같습니다(docs/api.md GET /festivals).
+enum FestivalStatus { now, soon, past }
+
 /// "분야별로 보기"의 칸. 서버의 genre 글자와 같습니다(docs/api.md · api/services/genre.py).
 /// kind 는 "기간을 어떻게 읽는지"(해마다 · 한 번), genre 는 "무엇을 하러 가는지"입니다.
 enum FestivalGenre {

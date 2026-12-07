@@ -1,6 +1,8 @@
 // 서비스 이름과 화면 문구를 한 곳에 모았습니다(웹 web/src/lib/brand.ts 와 같은 글).
 // 브랜드나 문구를 바꾸려면 여기만 고치세요.
 
+import 'models/festival.dart';
+
 class Brand {
   // 로고(첫 화면 맨 위) · 앱 제목. 영문 이름은 여기 한 곳에만 둡니다(표지는 한글 제목). 웹 brand.ts 와 같음.
   static const name = 'JEJU MOMENT';
@@ -72,6 +74,19 @@ class CultureText {
   static const title = '문화생활';
   static const hint = '분야를 고르고 카드를 옆으로 넘겨 보세요. 카드를 누르면 자세히 볼 수 있어요.';
   static String deckTitle(String label) => label == '문화공간' ? '언제든 들를 수 있는 문화공간' : '곧 열리는 $label';
+
+  /// 상태 칩(웹 CULTURE_TEXT.statuses). 문화공간은 늘 열려 있어 칩을 두지 않습니다.
+  static const statuses = {FestivalStatus.now: '진행 중', FestivalStatus.soon: '곧 시작', FestivalStatus.past: '지난'};
+  static String statusTitle(FestivalStatus status, String label) => switch (status) {
+    FestivalStatus.now => '지금 볼 수 있는 $label',
+    FestivalStatus.soon => '곧 시작하는 $label',
+    FestivalStatus.past => '지난 $label',
+  };
+  static String statusNone(FestivalStatus status, String label) => switch (status) {
+    FestivalStatus.now => '지금 진행 중인 「$label」이 없어요. 「곧 시작」을 눌러 보세요.',
+    FestivalStatus.soon => '곧 시작하는 「$label」이 아직 없어요.',
+    FestivalStatus.past => '지난 「$label」 기록이 없어요.',
+  };
   static const detail = '자세히 보기';
 }
 

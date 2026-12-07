@@ -13,13 +13,15 @@ import '../theme.dart';
 import '../widgets/deck_card.dart';
 import '../widgets/genre_tabs.dart';
 import '../widgets/load_more.dart';
+import '../widgets/status_chips.dart';
 import '../widgets/state_views.dart';
 import 'festival_detail_screen.dart';
 
 /// 문화생활 탭: 분야를 고르고(위 가로 줄) 그 분야 카드를 옆으로 한 장씩 넘겨 봅니다. 카드를 누르면 상세.
 /// 웹 app/culture/page.tsx 와 같은 구성입니다. 고른 분야는 [ShellController.cultureGenre] 에 두어
 /// 홈 3 × 3 아래 버튼 · 상세의 「← 전시·예술 카드」가 이 탭을 그 분야로 열 수 있게 합니다.
-/// 카드는 서버가 끝난 것을 빼고 곧 열리는 순으로 20장씩 나눠 줍니다(GET /festivals?genre=, 「더 보기」로 이어 받기).
+/// 카드는 상태 칩(진행 중 · 곧 시작 · 지난, 처음엔 진행 중)으로 나눠 20장씩 받습니다(GET /festivals?genre=&status=, 「더 보기」로 이어 받기).
+/// 행사가 50개 넘는 달에도 지금 볼 수 있는 것부터 보이게 하려는 것. 문화공간은 늘 열려 있어 칩이 없습니다.
 /// 분야 칸의 개수는 전체(CultureStore, GET /festivals/all)로 셉니다.
 class CultureScreen extends StatefulWidget {
   const CultureScreen({super.key});
@@ -32,6 +34,10 @@ class _CultureScreenState extends State<CultureScreen> {
   FestivalExplorer? _explorer;
   ShellController? _shell;
   final _cards = PagedListController<Festival>(idOf: (f) => f.id);
+  FestivalStatus _chosen = FestivalStatus.now;
+
+  /// 지금 분야에서 쓰는 칩(문화공간은 칩 없이 전부라 null)
+  FestivalStatus? get _status => _shell!.cultureGenre == FestivalGenre.space ? null : _chosen;
 
   @override
   void didChangeDependencies() {
@@ -49,7 +55,17 @@ class _CultureScreenState extends State<CultureScreen> {
     final genre = _shell!.cultureGenre;
     if (_explorer!.filter.genre != genre) _explorer!.setCategory(genreLabel(genre));
     final api = AppScope.of(context).api;
-    _cards.show('genre=${genre.name}', (cursor) => api.getFestivalPage(genre: genre, cursor: cursor));
+    final status = _status;
+    _cards.show(
+      'genre=${genre.name}&status=${status?.name}',
+      (cursor) => api.getFestivalPage(genre: genre, status: status, cursor: cursor),
+    );
+  }
+
+  /// 칩을 바꾸면 그 상태의 첫 묶음부터 다시 받습니다.
+  void _choose(FestivalStatus status) {
+    _chosen = status;
+    _syncGenre();
   }
 
   @override
@@ -77,6 +93,7 @@ class _CultureScreenState extends State<CultureScreen> {
               final label = genreLabel(genre);
               final ready = _cards.status == LoadStatus.ready;
               final festivals = _cards.items;
+              final status = _status;
               return RefreshIndicator(
                 onRefresh: () => Future.wait([store.load(), _cards.reload()]),
                 child: ListView(
@@ -99,7 +116,9 @@ class _CultureScreenState extends State<CultureScreen> {
                           Text.rich(
                             TextSpan(
                               children: [
-                                TextSpan(text: CultureText.deckTitle(label)),
+                                TextSpan(
+                                  text: status == null ? CultureText.deckTitle(label) : CultureText.statusTitle(status, label),
+                                ),
                                 if (ready)
                                   TextSpan(
                                     text: '  ${_cards.total}곳',
@@ -109,6 +128,10 @@ class _CultureScreenState extends State<CultureScreen> {
                             ),
                             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.genre(genre)),
                           ),
+                          if (status != null) ...[
+                            const SizedBox(height: 10),
+                            StatusChips(selected: status, color: AppColors.genre(genre), onSelect: _choose),
+                          ],
                           const SizedBox(height: 12),
                           switch (_cards.status) {
                             LoadStatus.loading => const Padding(
@@ -120,16 +143,16 @@ class _CultureScreenState extends State<CultureScreen> {
                               child: Padding(
                                 padding: const EdgeInsets.all(32),
                                 child: Text(
-                                  FestivalText.genreNone(label),
+                                  status == null ? FestivalText.genreNone(label) : CultureText.statusNone(status, label),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(fontWeight: FontWeight.w600),
                                 ),
                               ),
                             ),
-                            // 분야가 바뀌면 첫 장부터 다시 보이게 key 를 분야로 둡니다.
+                            // 분야 · 칩이 바뀌면 첫 장부터 다시 보이게 key 를 둘로 둡니다.
                             LoadStatus.ready => Column(
                               children: [
-                                CardDeck(key: ValueKey(genre), festivals: festivals, color: AppColors.genre(genre)),
+                                CardDeck(key: ValueKey((genre, status)), festivals: festivals, color: AppColors.genre(genre)),
                                 LoadMoreButton(
                                   hasMore: _cards.hasMore,
                                   more: _cards.more,

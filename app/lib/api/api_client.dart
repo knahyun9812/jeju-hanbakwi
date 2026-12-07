@@ -49,8 +49,9 @@ class ApiClient {
 
   /// GET /festivals — 한 묶음(서버가 끝난 것을 빼고 곧 열리는 순으로 줄 세움, docs/api.md 「목록을 나눠 받기」).
   /// 처음엔 [cursor] 없이, 다음엔 받은 nextCursor 를 그대로 넣습니다. [genre] 는 매 묶음에 같이 보냅니다.
-  Future<Page<Festival>> getFestivalPage({FestivalGenre? genre, int? cursor}) async {
-    final query = pageQuery({'genre': genre?.name}, cursor: cursor, size: pageSize);
+  /// [status] 가 null 이면 진행 중 + 곧 시작을 함께 받습니다(문화공간처럼 칩이 없을 때).
+  Future<Page<Festival>> getFestivalPage({FestivalGenre? genre, FestivalStatus? status, int? cursor}) async {
+    final query = pageQuery({'genre': genre?.name, 'status': status?.name}, cursor: cursor, size: pageSize);
     return Page.fromJson(await _get('/festivals$query') as Map<String, dynamic>, Festival.fromJson);
   }
 
