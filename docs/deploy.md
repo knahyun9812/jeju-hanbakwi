@@ -117,6 +117,18 @@ flutter build apk --dart-define-from-file=env.json
 
 `env.json` 의 `API_URL` 을 배포한 서버 주소로 바꾼 뒤 빌드합니다. 결과는 `build/app/outputs/flutter-apk/app-release.apk` 입니다.
 
+**다른 사람에게 나눠 줄 APK 는 내 출시용 키로 서명합니다.** 키가 없으면 개발용(debug) 키로 서명되는데, 이 키는 누구나 가진 공용 도장이라 가짜 앱과 구별되지 않습니다.
+
+1. 키 만들기(한 번만, `app/android` 에서). 비밀번호는 직접 입력합니다.
+   ```powershell
+   keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+   `keytool` 이 없다고 나오면 Android Studio 의 것을 씁니다: `& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" ...`
+2. `app/android/key.properties.example` 을 `key.properties` 로 복사해 값을 채웁니다(`storeFile=../upload.jks`).
+3. 위 빌드 명령을 그대로 실행하면 출시용 키로 서명됩니다.
+
+`upload.jks` · `key.properties` 는 git 에 올라가지 않습니다(`app/android/.gitignore`). 키를 잃어버리면 같은 앱으로 업데이트할 수 없으니 git 밖에 따로 백업합니다.
+
 ## 6. 올린 뒤 확인
 
 내 PC 에서 배포한 서버를 실측 점검합니다.

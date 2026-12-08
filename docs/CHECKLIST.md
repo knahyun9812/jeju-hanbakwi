@@ -94,6 +94,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 
 | 화면·기능 | 휴대폰 폭 (375) | 넓은 화면 (1280) | 서버·DB 연결 |
 |---|---|---|---|
+| 앱 보안: 출시 APK 를 내 출시용 키로 서명(android/key.properties 가 있을 때, 없으면 지금처럼 debug 키). 키 · key.properties 는 git 제외 | ✅ 다트 코드 안 바뀜 · analyze 오류 0(이전부터 있던 info 48) · flutter test 215 통과 | ✅ release APK 빌드: 키 없음 → 「Android Debug」, 시험 키 → 「TestOnly」로 서명된 것 apksigner 로 확인(시험 키는 바로 지움) | ⏳ 진짜 출시 키는 사용자가 직접 만들어야 함(비밀번호 입력) |
 | 웹 보안 헤더: 클릭재킹 막기(frame-ancestors · X-Frame-Options), nosniff, Referrer-Policy, Permissions-Policy(위치는 우리 사이트만). 스크립트 제한 CSP 는 화면이 깨질 수 있어 넣지 않음 | ✅ 문화생활 · 특별한 제주 화면 정상, CSP 위반 오류 없음 | ⏳ 넓은 화면은 헤더만 바뀌어 따로 안 봄 | ✅ 로컬 응답에 헤더 5개 확인 / ⏳ 배포 사이트는 최종 배포 뒤 |
 | 서버 보안: 배포 서버에서 주소 설명서(/docs · /redoc · /openapi.json) 끄기(Vercel 이 넣는 VERCEL=1 로 판단), 로컬은 그대로 | — | — | ✅ pytest 240 · 로컬 /docs 200 · VERCEL=1 흉내에서 404 / ⏳ 배포 서버는 최종 배포 뒤 확인 |
 | 앱: 카드 묶음 — 옆 장을 반쯤 잘라 보이던 것을 없애고 양옆 화살표로 넘김(휴대폰 한 장 · 넓으면 두세 장), 작은 카드 사진 16:9. 나만의 리스트 「정보가 내려간 n곳」(웹과 같음) | ✅ 에뮬레이터(1080 폭): 한 장(두 카드)이 통째로 · 양옆 화살표, 오른쪽 화살표 → 「3–4 / 12」 | ⏳ 넓은 화면(두세 장)은 에뮬레이터가 휴대폰뿐이라 못 봄 | — 서버 안 바뀜 · flutter analyze(새 경고 없음) · flutter test 215건 |
