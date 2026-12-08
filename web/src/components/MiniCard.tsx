@@ -12,7 +12,7 @@ export function MiniCard({ festival }: { festival: Festival }) {
   return (
     <article className="overflow-hidden rounded-card border-2 bg-surface shadow-sm" style={{ borderColor: color }}>
       <Link href={href} className="block p-2 pb-0" aria-label={`${festival.name} 자세히 보기`}>
-        <FestivalPhoto festival={festival} />
+        <FestivalPhoto festival={festival} wide />
       </Link>
       <div className="flex items-start justify-between gap-2 px-3 py-2">
         <h3 className="line-clamp-2 min-h-[2.75em] font-extrabold leading-snug">
