@@ -52,6 +52,7 @@
 | 서버 (Vercel) | <https://jeju-hanbakwi-api-three.vercel.app/health> — 주소 설명서(`/docs`)는 보안상 로컬에서만 보입니다 |
 | 소개 영상 (2분 33초, 2560×1440, 발표 PPT 7장 · TTS 음성 해설 · 자막) | [portfolio/jeju_moment_intro.mp4](portfolio/jeju_moment_intro.mp4) |
 | 발표 PPT (7장: 한 줄 소개 · 풀려는 문제 · 시연 화면 · 구조 · 내가 한 일 · 막힌 것과 해결 · 다음 계획) | [portfolio/jeju_moment_portfolio.pptx](portfolio/jeju_moment_portfolio.pptx) · [GitHub 에서 보기](https://github.com/knahyun9812/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_moment_portfolio.pptx) |
+| 노션 포트폴리오 (한 장 정리) | <https://rapid-fender-c34.notion.site/JEJU-MOMENT-430287e9d1f0800abceffb170cc20d44> |
 | 웹 주소 QR 코드 | [portfolio/qr_web.png](portfolio/qr_web.png) |
 
 <img src="portfolio/qr_web.png" alt="웹 배포 주소로 가는 QR 코드" width="180">
