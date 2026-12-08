@@ -38,5 +38,12 @@ export function useLogin() {
     if (error) await supabase.auth.signOut({ scope: "local" });
   }, []);
 
-  return { configured: supabaseConfigured, checking, token: session?.access_token ?? null, signIn, signOut };
+  return {
+    configured: supabaseConfigured,
+    checking,
+    token: session?.access_token ?? null,
+    email: session?.user.email ?? null, // 머리줄에 「앞 두 글자 + **」로만 보여 줍니다(lib/account.ts)
+    signIn,
+    signOut,
+  };
 }

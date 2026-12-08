@@ -15,7 +15,15 @@ export const NAV_ITEMS = [
   { href: "/my", label: "나만의 리스트" },
 ] as const;
 
-/** 특별한 제주 탭: 기간이 있는 행사가 아니라 늘 그 자리에 있는 제주다운 곳 */
+/** 머리줄 오른쪽 로그인 · 로그아웃 단추(components/AccountButton.tsx) */
+export const ACCOUNT_TEXT = {
+  login: "로그인",
+  logout: "로그아웃",
+  /** 로그인한 사람 이름 자리. 후기 작성자처럼 이메일 앞 두 글자만 보입니다 */
+  hello: (name: string) => `${name} 님`,
+};
+
+/** 특별한 제주 탭:기간이 있는 행사가 아니라 늘 그 자리에 있는 제주다운 곳 */
 export const SPECIAL_TEXT = {
   title: "특별한 제주",
   hint: "오일장 · 오름 · 해수욕장 · 올레길 · 향토음식 · 신화와 박물관. 언제 가도 그 자리에 있는 제주를 모았어요.",
