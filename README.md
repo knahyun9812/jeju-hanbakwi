@@ -212,4 +212,5 @@ cd app; flutter analyze; flutter test
 | [앱 스토어 배포 안내](docs/store-release.md) | 구글 플레이 · 앱 스토어 가입 조건 · 비용 · 올리는 순서 |
 | [운영과 수정](docs/operations.md) | 올린 뒤 살펴보기, 바꾸는 곳 |
 | [체크리스트](docs/CHECKLIST.md) | 확인한 것과 남은 것 |
+| [인수인계](docs/HANDOFF.md) | 지금 상태 · 최근 작업 · 보안 진단 · 남은 일 (2026-12-08) |
 | [사진 출처](docs/photo-credits.md) | 사진 저작자와 라이선스 |

@@ -1,6 +1,6 @@
 # 작업 체크리스트 — 제주 한 바퀴
 
-마지막 갱신: 2026-12-04 (`my-jeju` 브랜치 — README · 실행 도구 · 개인정보 · 배포 안내)
+마지막 갱신: 2026-12-08 (`my-jeju` 브랜치 — 문화생활 상태 칩 · 카드 묶음 · 보안 진단과 수정 3건). 인수인계는 [HANDOFF.md](HANDOFF.md)
 
 ## 일하는 순서 (기능 하나마다)
 
@@ -94,6 +94,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 
 | 화면·기능 | 휴대폰 폭 (375) | 넓은 화면 (1280) | 서버·DB 연결 |
 |---|---|---|---|
+| 문서: 인수인계(docs/HANDOFF.md) — 최근 작업 · 보안 진단 11건과 조치 · 로컬 진짜 DB 주의 · 남은 일 | — | — | — |
 | 앱 보안: 출시 APK 를 내 출시용 키로 서명(android/key.properties 가 있을 때, 없으면 지금처럼 debug 키). 키 · key.properties 는 git 제외 | ✅ 다트 코드 안 바뀜 · analyze 오류 0(이전부터 있던 info 48) · flutter test 215 통과 | ✅ release APK 빌드: 키 없음 → 「Android Debug」, 시험 키 → 「TestOnly」로 서명된 것 apksigner 로 확인(시험 키는 바로 지움) | ⏳ 진짜 출시 키는 사용자가 직접 만들어야 함(비밀번호 입력) |
 | 웹 보안 헤더: 클릭재킹 막기(frame-ancestors · X-Frame-Options), nosniff, Referrer-Policy, Permissions-Policy(위치는 우리 사이트만). 스크립트 제한 CSP 는 화면이 깨질 수 있어 넣지 않음 | ✅ 문화생활 · 특별한 제주 화면 정상, CSP 위반 오류 없음 | ⏳ 넓은 화면은 헤더만 바뀌어 따로 안 봄 | ✅ 로컬 응답에 헤더 5개 확인 / ⏳ 배포 사이트는 최종 배포 뒤 |
 | 서버 보안: 배포 서버에서 주소 설명서(/docs · /redoc · /openapi.json) 끄기(Vercel 이 넣는 VERCEL=1 로 판단), 로컬은 그대로 | — | — | ✅ pytest 240 · 로컬 /docs 200 · VERCEL=1 흉내에서 404 / ⏳ 배포 서버는 최종 배포 뒤 확인 |
