@@ -10,7 +10,8 @@ import '../controllers/paged_list_controller.dart';
 import '../logic/festivals.dart';
 import '../models/festival.dart';
 import '../theme.dart';
-import '../widgets/deck_card.dart';
+import '../logic/deck.dart';
+import '../widgets/mini_card.dart';
 import '../widgets/genre_tabs.dart';
 import '../widgets/load_more.dart';
 import '../widgets/status_chips.dart';
@@ -191,7 +192,8 @@ class _CultureScreenState extends State<CultureScreen> {
   }
 }
 
-/// 카드 묶음: 옆으로 한 장씩 넘기는 큰 카드 + 아래 "3 / 32" 와 ← → 버튼(웹 components/CardDeck.tsx).
+/// 카드 묶음: 한 장에 작은 카드(사진 + 이름) 두 개를 위아래로 놓고 옆으로 넘깁니다. 아래 "1–2 / 32" 와 ← → 버튼
+/// (웹 components/CardDeck.tsx). 자세한 것은 상세 화면에 있어서 카드는 훑어보기 좋게 작게 둡니다.
 class CardDeck extends StatefulWidget {
   const CardDeck({super.key, required this.festivals, required this.color});
   final List<Festival> festivals;
@@ -204,7 +206,7 @@ class CardDeck extends StatefulWidget {
 class _CardDeckState extends State<CardDeck> {
   PageController? _pages;
   double? _fraction;
-  int _index = 0;
+  int _index = 0; // 몇 번째 장(두 카드 묶음)인지
 
   @override
   void dispose() {
@@ -228,30 +230,37 @@ class _CardDeckState extends State<CardDeck> {
   @override
   Widget build(BuildContext context) {
     final total = widget.festivals.length;
+    final groups = pairs(widget.festivals);
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         // 첫 배치에서 폭이 0 으로 올 때가 있어(카드 비율을 0 으로 나눌 수 없음) 그때는 비워 둡니다.
         if (width <= 0) return const SizedBox.shrink();
-        // 넓은 화면에서도 카드 한 장은 420 정도로(웹과 같은 크기)
-        final cardWidth = math.min(width * 0.88, 420.0);
+        // 옆 장이 살짝 보이게 폭의 72%, 넓은 화면에서도 300 정도로(웹과 같은 크기)
+        final cardWidth = math.min(width * 0.72, 300.0);
         final pages = _controllerFor(cardWidth / width);
-        // 사진(4:3) + 띠 · 글자 자리. 글이 짧은 카드도 같은 높이로 맞춥니다.
-        final height = (cardWidth - 24) * 0.75 + 270;
+        // 카드 하나 = 사진(4:3) + 이름 줄. 위아래 두 개 + 사이 간격 12
+        final cardHeight = (cardWidth - 12 - 16) * 0.75 + 8 + MiniCard.titleHeight + 4;
+        final height = cardHeight * 2 + 12;
         return Column(
           children: [
             SizedBox(
               height: height,
               child: PageView.builder(
                 controller: pages,
-                itemCount: total,
+                itemCount: groups.length,
                 padEnds: false,
                 onPageChanged: (i) => setState(() => _index = i),
                 itemBuilder: (context, i) => Padding(
                   padding: const EdgeInsets.only(right: 12),
-                  child: DeckCard(
-                    festival: widget.festivals[i],
-                    onOpen: () => FestivalDetailScreen.open(context, widget.festivals[i].id),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final f in groups[i]) ...[
+                        if (f != groups[i].first) const SizedBox(height: 12),
+                        MiniCard(festival: f, onOpen: () => FestivalDetailScreen.open(context, f.id)),
+                      ],
+                    ],
                   ),
                 ),
               ),
@@ -266,10 +275,10 @@ class _CardDeckState extends State<CardDeck> {
                   icon: const Icon(Icons.chevron_left),
                   color: widget.color,
                 ),
-                Text('${_index + 1} / $total', style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(pairCounter(_index, total), style: const TextStyle(fontWeight: FontWeight.w700)),
                 IconButton(
                   tooltip: '다음 카드',
-                  onPressed: _index < total - 1 ? () => _go(_index + 1) : null,
+                  onPressed: _index < groups.length - 1 ? () => _go(_index + 1) : null,
                   icon: const Icon(Icons.chevron_right),
                   color: widget.color,
                 ),

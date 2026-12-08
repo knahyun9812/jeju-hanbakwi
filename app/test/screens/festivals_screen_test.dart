@@ -176,7 +176,7 @@ void main() {
     await openTab(tester, NavText.culture);
     expect(find.textContaining(CultureText.statusTitle(FestivalStatus.now, '전시·예술')), findsOneWidget); // 처음엔 전시·예술
     expect(find.text('겨울 전시'), findsOneWidget);
-    expect(find.text('1 / 1'), findsOneWidget);
+    expect(find.text('1 / 1'), findsOneWidget); // 한 곳뿐이면 한 장에 하나
 
     await tapChip(tester, '축제·행사');
     expect(find.text('유채꽃축제'), findsOneWidget);
@@ -211,20 +211,22 @@ void main() {
     expect(find.byType(StatusChips), findsNothing);
   });
 
-  testWidgets('문화생활: 카드를 옆으로 넘기면 번호가 바뀐다', (tester) async {
+  testWidgets('문화생활: 한 장에 두 카드, 옆으로 넘기면 번호가 바뀐다', (tester) async {
     final shows = [
       for (var i = 1; i <= 3; i++)
         make('s$i', [12], kind: FestivalKind.exhibition, name: '전시 $i', dates: DateRange('2026-12-0$i', '2026-12-20')),
     ];
     await openHome(tester, FakeApi(festivals: shows));
     await openTab(tester, NavText.culture);
-    expect(find.text('1 / 3'), findsOneWidget);
+    expect(find.text('1–2 / 3'), findsOneWidget); // 한 장에 위아래 두 카드
+    expect(find.text('전시 1'), findsOneWidget);
+    expect(find.text('전시 2'), findsOneWidget);
     await tester.tap(find.byTooltip('다음 카드'));
     await tester.pumpAndSettle();
-    expect(find.text('2 / 3'), findsOneWidget);
-    await tester.drag(find.byType(PageView), const Offset(-300, 0));
-    await tester.pumpAndSettle();
     expect(find.text('3 / 3'), findsOneWidget);
+    await tester.drag(find.byType(PageView), const Offset(300, 0)); // 손가락으로 되돌리기
+    await tester.pumpAndSettle();
+    expect(find.text('1–2 / 3'), findsOneWidget);
   });
 
   testWidgets('나만의 리스트: 처음엔 비어 있고, 카드의 하트를 누르면 담기고 저장된다', (tester) async {
