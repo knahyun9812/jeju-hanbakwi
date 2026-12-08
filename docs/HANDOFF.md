@@ -86,7 +86,7 @@
    - 웹 보안 헤더 5개, 문화생활 화면(칩 개수 · 카드 묶음) 정상
    - ⏳ 로그인한 뒤 관리자 화면 · 후기 쓰기는 직접 로그인해 확인해야 함
    - ✅ Vercel 서버에 `GEMINI_API_KEY`(Secret) · `GEMINI_MODEL=gemini-flash-lite-latest`(Config)를 넣고 Redeploy. 배포 서버에서 AI 꿀팁을 새로 만들어 저장하는 것까지 확인
-     - 모델 이름을 비워 두면 코드 기본값 `gemini-2.5-flash` 를 쓰는데, 이 모델은 지금 Gemini 가 404(없음)로 돌려줍니다. `GEMINI_MODEL` 을 꼭 넣습니다(`api/config.py` 기본값을 바꾸는 것은 남은 일)
+     - 예전 코드 기본값 `gemini-2.5-flash` 는 지금 Gemini 가 404(없음)로 돌려줍니다. ✅ `api/config.py` 기본값을 `gemini-flash-lite-latest` 로 바꿔서, `GEMINI_MODEL` 을 빠뜨려도 동작합니다
      - Vercel 은 환경변수 이름의 대소문자를 구분합니다. 처음에 소문자로 저장돼 지우고 대문자로 다시 넣었습니다
      - ⏳ 도움말 AI · 관리자 AI 는 같은 키 · 모델을 쓰지만 로그인해야 해서 직접 확인 못 함
 2. **새 스크린샷**: 웹(375 · 1280)과 에뮬레이터.

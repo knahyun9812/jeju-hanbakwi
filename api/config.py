@@ -24,7 +24,9 @@ class Settings:
 
     # AI 꿀팁(Gemini). 키가 비어 있으면 AI 꿀팁만 "준비 중"으로 나오고 나머지는 그대로 동작합니다.
     gemini_api_key = _env("GEMINI_API_KEY")
-    gemini_model = _env("GEMINI_MODEL", "gemini-2.5-flash")
+    # 모델 이름은 Google 이 옛 모델을 내리면 404 가 나므로, 늘 최신을 가리키는 「-latest」 이름을 기본으로 둡니다.
+    # (2026-12 에 gemini-2.5-flash 가 404 로 바뀌어 배포 서버 AI 가 멈춘 적이 있음)
+    gemini_model = _env("GEMINI_MODEL", "gemini-flash-lite-latest")
 
     # 이 서버를 불러도 되는 화면 주소들(쉼표로 구분). 배포한 웹·앱 주소를 여기에 추가합니다.
     allowed_origins = [o.strip() for o in _env("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
