@@ -51,7 +51,7 @@
 | 웹 (Vercel) | <https://jeju-hanbakwi-ten.vercel.app/> |
 | 서버 (Vercel) | <https://jeju-hanbakwi-api-three.vercel.app/health> — 주소 설명서(`/docs`)는 보안상 로컬에서만 보입니다 |
 | 소개 영상 (2분 33초, 2560×1440, 발표 PPT 7장 · TTS 음성 해설 · 자막) | [portfolio/jeju_moment_intro.mp4](portfolio/jeju_moment_intro.mp4) |
-| 웹 시연 영상 (2분 19초, 1920×1080, 소리 없음 — 배포 사이트를 홈 → 문화생활 → 특별한 제주 → 나만의 리스트 → 도움말 순서로 녹화) | [portfolio/demo_web.mp4](portfolio/demo_web.mp4) |
+| 웹 시연 영상 (2분 23초, 1920×1080, 소리 없음 — 배포 사이트를 홈 → 문화생활 → 특별한 제주 → 나만의 리스트 → 도움말 순서로 녹화) | [portfolio/demo_web.mp4](portfolio/demo_web.mp4) |
 | 앱 시연 영상 (2분 2초, 720×1600, 소리 없음 — 안드로이드 에뮬레이터에서 같은 순서로 녹화) | [portfolio/demo_app.mp4](portfolio/demo_app.mp4) |
 | 발표 PPT (7장: 한 줄 소개 · 풀려는 문제 · 시연 화면 · 구조 · 내가 한 일 · 막힌 것과 해결 · 다음 계획) | [portfolio/jeju_moment_portfolio.pptx](portfolio/jeju_moment_portfolio.pptx) · [GitHub 에서 보기](https://github.com/knahyun9812/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_moment_portfolio.pptx) |
 | 노션 포트폴리오 (한 장 정리) | <https://rapid-fender-c34.notion.site/JEJU-MOMENT-430287e9d1f0800abceffb170cc20d44> |
