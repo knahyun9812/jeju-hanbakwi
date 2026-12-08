@@ -94,6 +94,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 
 | 화면·기능 | 휴대폰 폭 (375) | 넓은 화면 (1280) | 서버·DB 연결 |
 |---|---|---|---|
+| 배포 웹 구글 로그인 켜기: Vercel 웹 프로젝트에 NEXT_PUBLIC_SUPABASE_URL · NEXT_PUBLIC_SUPABASE_ANON_KEY(공개 키, 사용자가 입력) 추가 후 다시 배포(00e6ee3) | ✅ 배포 사이트 도움말에 「구글로 로그인하고 AI 에게 묻기」 버튼 보임, 화면 코드에 Supabase 주소 들어감 | — | ⏳ 구글 계정으로 끝까지 로그인 · Supabase Redirect URLs 에 배포 주소가 있는지는 사용자 확인 필요 |
 | 문서: README 정리 — 지난 ⏳(`/local` 500) → 최종 배포 줄, 탭 표에 방문 후기 · 관리자, 문화생활 설명, 구조 그림(DB: 후기 · 관리, Gemini: 관리자 AI), 「내가 바꾼 것」 189커밋 · 4줄 더함 | — | — | ✅ README 의 docs/ · portfolio/ 링크 파일 모두 있음 확인. 「6. 배운 점」은 본인 글이라 그대로 |
 | 문서: README 화면 그림 6장 새로 찍기(portfolio/screens) — 웹 홈 · 문화생활(상태 칩 · 카드 묶음) · 특별한 제주 · 나만의 리스트, 앱 홈 · 특별한 제주 | ✅ 앱 2장(에뮬레이터 1080×2400 → 상태줄 빼고 390 폭) | ✅ 웹 4장(배포 사이트 1280×720, 헤드리스 크롬) | ✅ 배포 서버 자료 그대로. 앱 특별한 제주의 「위치를 찾지 못해」는 에뮬레이터에 위치가 없어서 |
 | 서버: Gemini 기본 모델 이름을 gemini-2.5-flash(404) → gemini-flash-lite-latest 로(GEMINI_MODEL 을 빠뜨려도 동작) | — | — | ✅ pytest 240 통과 · GEMINI_MODEL 없이 읽으면 기본값 gemini-flash-lite-latest, 그 이름으로 실제 Gemini 호출 성공 / 배포 서버는 Vercel 에 GEMINI_MODEL 이 있어 영향 없음 |

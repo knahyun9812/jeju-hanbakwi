@@ -89,6 +89,8 @@
      - 예전 코드 기본값 `gemini-2.5-flash` 는 지금 Gemini 가 404(없음)로 돌려줍니다. ✅ `api/config.py` 기본값을 `gemini-flash-lite-latest` 로 바꿔서, `GEMINI_MODEL` 을 빠뜨려도 동작합니다
      - Vercel 은 환경변수 이름의 대소문자를 구분합니다. 처음에 소문자로 저장돼 지우고 대문자로 다시 넣었습니다
      - ⏳ 도움말 AI · 관리자 AI 는 같은 키 · 모델을 쓰지만 로그인해야 해서 직접 확인 못 함
+   - ✅ 배포 웹 로그인: Vercel 웹 프로젝트에 `NEXT_PUBLIC_SUPABASE_URL` · `NEXT_PUBLIC_SUPABASE_ANON_KEY` 가 없어 로그인 버튼이 꺼져 있었음 → 두 값을 넣고(키는 사용자가 직접) 00e6ee3 로 다시 배포. 배포 화면 코드에 Supabase 주소가 들어간 것 · 도움말에 「구글로 로그인」 버튼이 보이는 것 확인
+     - ⏳ 실제 구글 로그인 끝까지는 사용자가 확인. 로그인 뒤 localhost 로 돌아가면 Supabase → Authentication → URL Configuration 의 Redirect URLs 에 `https://jeju-hanbakwi-ten.vercel.app/**` 추가
 2. ~~새 스크린샷~~ ✅ 12-08 `portfolio/screens/` 6장 교체(웹 1280×720 은 배포 사이트를 헤드리스 크롬으로, 앱 390 폭은 에뮬레이터). 나만의 리스트는 진행 중 행사 4곳을 즐겨찾기에 넣고 찍음
 3. ~~문서 정리~~ ✅ 12-08 README: `/local` 500 ⏳ 지우고 최종 배포 줄로, 탭 표에 방문 후기 · 관리자, 문화생활 설명(칩 · 카드 묶음), 구조 그림 DB 내용, 「내가 바꾼 것」 커밋 수(189)와 후기 · 관리자 · 나눠 받기 · 보안 줄. 「6. 배운 점」은 본인 글이라 손대지 않음
 4. **발표 자료(PPT)**와 **소개 영상**을 다시 만듭니다.
