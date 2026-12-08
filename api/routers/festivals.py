@@ -40,8 +40,11 @@ def list_festivals(
     repo=Depends(get_repo),
 ):
     filters = {"genre": genre, "tag": tag, "region": region, "q": q, "month": month, "when": when, "indoor": indoor, "status": status}
-    found = festival_service.search_festivals(repo, filters, detail_service.korea_today())
-    return paging.slice_page(found, cursor, size)
+    today = detail_service.korea_today()
+    everything = festival_service.list_festivals(repo)
+    found = festival_service.search_festivals(repo, filters, today, everything)
+    counts = festival_service.count_by_status(everything, filters, today)
+    return {**paging.slice_page(found, cursor, size), "counts": counts}
 
 
 # /festivals/{festival_id} 보다 먼저 적어야 "all" 이 id 로 잡히지 않습니다.

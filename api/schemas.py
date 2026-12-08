@@ -121,8 +121,16 @@ class FestivalList(BaseModel):
     total: int
 
 
+class StatusCounts(BaseModel):
+    """상태 칩마다 개수(진행 중 · 곧 시작 · 지난 30일)"""
+    now: int
+    soon: int
+    past: int
+
+
 class FestivalPage(FestivalList):
     next_cursor: int | None   # 다음 묶음의 cursor. 마지막 묶음이면 null (docs/api.md 「목록을 나눠 받기」)
+    counts: StatusCounts      # 같은 조건에서 칩마다 개수(status 만 빼고 셈)
 
 
 # ---------------------------------------------------------------- 날씨 (GET /weather)

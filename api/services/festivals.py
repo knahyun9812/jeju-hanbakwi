@@ -88,6 +88,7 @@ def list_festivals(repo) -> list[dict]:
 # 늘 같은 순서로 줄 세워야 해서(마지막에 id) 여기로 옮겼습니다. 날짜는 모두 "2026-12-05" 글자(한국 날짜)로 비교합니다.
 
 SPORT_WINDOW_MONTHS = 2   # 스포츠는 이번 달부터 이 달 수 안에 열리는 것만(먼 일정은 숨김)
+PAST_DAYS = 30            # 「지난」 칩은 끝난 지 이 날 수 안 된 것만(오래된 것까지 보여 주면 목록이 끝없이 길어짐)
 
 
 def months_until(festival: dict, month: int) -> int:
@@ -153,7 +154,8 @@ def end_of_current(festival: dict, today: str) -> str:
 def matches_status(festival: dict, status: str | None, today: str) -> bool:
     """상태 칩: now 진행 중 · soon 곧 시작 · past 지난 · None(진행 중 + 곧 시작)"""
     if status == "past":
-        return is_ended(festival, today)
+        since = (date.fromisoformat(today) - timedelta(days=PAST_DAYS)).isoformat()
+        return is_ended(festival, today) and festival["dates"]["end"] >= since
     if is_ended(festival, today) or not is_shown_now(festival, today):
         return False
     if status == "now":
@@ -191,10 +193,19 @@ def sort_key(festival: dict, month: int) -> tuple:
     return (festival["kind"] == "space", months_until(festival, month), start, festival["name"], festival["id"])
 
 
-def search_festivals(repo, filters: dict, today: str) -> list[dict]:
-    """조건에 맞는 것을 늘 같은 순서로 전부. 나눠 주기는 services/paging.py"""
+STATUSES = ("now", "soon", "past")
+
+
+def count_by_status(festivals: list[dict], filters: dict, today: str) -> dict:
+    """같은 조건(status 만 빼고)에서 칩마다 몇 곳인지: {"now": 12, "soon": 15, "past": 5}"""
+    return {s: sum(matches(f, {**filters, "status": s}, today) for f in festivals) for s in STATUSES}
+
+
+def search_festivals(repo, filters: dict, today: str, festivals: list[dict] | None = None) -> list[dict]:
+    """조건에 맞는 것을 늘 같은 순서로 전부. 나눠 주기는 services/paging.py.
+    festivals 를 주면 DB 를 다시 읽지 않습니다(같은 요청에서 개수도 셀 때)."""
     month = int(today[5:7])
-    found = [f for f in list_festivals(repo) if matches(f, filters, today)]
+    found = [f for f in (festivals if festivals is not None else list_festivals(repo)) if matches(f, filters, today)]
     status = filters.get("status")
     if status == "now":
         return sorted(found, key=lambda f: (f["kind"] == "space", end_of_current(f, today), f["name"], f["id"]))

@@ -232,9 +232,9 @@ def test_status_soon_is_not_yet_open(client, repo):
     assert ids(client, status="soon") == ["coming"]
 
 
-def test_status_past_is_ended_recent_first(client, repo):
+def test_status_past_is_recently_ended(client, repo):
     status_rows(repo)
-    assert ids(client, status="past") == ["ended-recent", "ended-old"]
+    assert ids(client, status="past") == ["ended-recent"]   # ended-old(9월 끝)는 30일이 넘어 빠짐
 
 
 def test_no_status_keeps_old_rule(client, repo):
@@ -251,3 +251,21 @@ def test_end_of_current_moves_yearly_festival_to_this_year():
     yearly = {"dates": None, "last_held": {"start": "2025-12-20", "end": "2026-01-05"}}
     assert end_of_current(yearly, "2026-12-25") == "2027-01-05"   # 해를 넘기는 축제를 12월에 보면 다음 해
     assert end_of_current(yearly, "2026-01-02") == "2026-01-05"
+
+
+def test_status_past_only_last_30_days(client, repo):
+    """지난 칩은 끝난 지 30일 안 된 것만(11-07 끝은 딱 30일 전이라 들어가고, 11-06 끝은 빠짐)"""
+    status_rows(repo)
+    repo.festivals += [
+        make_festival_row("ended-30", "exhibition", "2026-10-01", "2026-11-07", []),
+        make_festival_row("ended-31", "exhibition", "2026-10-01", "2026-11-06", []),
+    ]
+    assert ids(client, status="past") == ["ended-recent", "ended-30"]
+
+
+def test_counts_per_status_ignore_chosen_status(client, repo):
+    status_rows(repo)
+    for status in (None, "now", "past"):
+        params = {"status": status} if status else {}
+        body = client.get("/festivals", params=params).json()
+        assert body["counts"] == {"now": 3, "soon": 1, "past": 1}   # ended-old(9월)는 30일 넘어 빠짐
