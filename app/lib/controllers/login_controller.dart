@@ -16,6 +16,9 @@ abstract class LoginGate {
   String? get token;
   Stream<String?> get tokenChanges;
 
+  /// 로그인한 구글 이메일(로그인 전이면 null). 화면에는 앞 두 글자만 보입니다(logic/account.dart).
+  String? get email;
+
   Future<void> signIn();
   Future<void> signOut();
 }
@@ -42,6 +45,9 @@ class SupabaseLoginGate implements LoginGate {
   @override
   Stream<String?> get tokenChanges =>
       configured ? _auth.onAuthStateChange.map((s) => s.session?.accessToken) : const Stream.empty();
+
+  @override
+  String? get email => configured ? _auth.currentUser?.email : null;
 
   @override
   Future<void> signIn() async {
@@ -75,6 +81,7 @@ class LoginController extends ChangeNotifier with SafeNotifier {
   StreamSubscription<String?>? _sub;
 
   bool get configured => gate.configured;
+  String? get email => token == null ? null : gate.email;
 
   Future<void> signIn() => gate.signIn();
   Future<void> signOut() => gate.signOut();

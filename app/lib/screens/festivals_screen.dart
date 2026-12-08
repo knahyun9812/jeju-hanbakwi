@@ -9,6 +9,7 @@ import '../controllers/festival_explorer.dart';
 import '../logic/festivals.dart';
 import '../models/festival.dart';
 import '../theme.dart';
+import '../widgets/account_button.dart';
 import '../widgets/cover_scene.dart';
 import '../widgets/culture_map.dart';
 import '../widgets/genre_grid.dart';
@@ -177,14 +178,21 @@ class _Cover extends StatelessWidget {
         final text = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              Brand.name,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.5,
-                color: AppColors.primary,
-              ),
+            // 로고 오른쪽 끝에 로그인 단추(웹 머리줄과 같은 자리). 로그인이 꺼져 있으면 단추는 비어 있습니다.
+            const Row(
+              children: [
+                Text(
+                  Brand.name,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.5,
+                    color: AppColors.primary,
+                  ),
+                ),
+                Spacer(),
+                AccountButton(),
+              ],
             ),
             const SizedBox(height: 28),
             // 감귤색 선 옆에 체험 카메라: 제목 「제주」의 왼쪽 위. 글자에 붙여 두어 화면 폭이 바뀌어도 겹치지 않습니다(웹과 같음).

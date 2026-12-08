@@ -358,6 +358,8 @@ class _NoLogin implements LoginGate {
   @override
   Stream<String?> get tokenChanges => const Stream.empty();
   @override
+  String? get email => null;
+  @override
   Future<void> signIn() async {}
   @override
   Future<void> signOut() async {}

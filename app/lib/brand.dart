@@ -519,3 +519,10 @@ class ReviewText {
   // 나만의 리스트 「다녀온 곳」 카드 아래 버튼
   static const writeButton = '후기 쓰기';
 }
+
+/// 홈 표지 오른쪽 위 로그인 · 로그아웃 단추(웹 brand.ts ACCOUNT_TEXT)
+class AccountText {
+  static const login = '로그인';
+  static const logout = '로그아웃';
+  static String hello(String name) => '$name 님';
+}

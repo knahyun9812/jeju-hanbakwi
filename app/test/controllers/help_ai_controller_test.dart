@@ -13,11 +13,13 @@ import '../support.dart';
 
 /// 가짜 로그인: signIn 을 부르면 토큰 'tok' 이 생깁니다.
 class FakeLoginGate implements LoginGate {
-  FakeLoginGate({this.configured = true, this.token});
+  FakeLoginGate({this.configured = true, this.token, this.email});
   @override
   final bool configured;
   @override
   String? token;
+  @override
+  String? email;
   final _changes = StreamController<String?>.broadcast();
   int signInCalls = 0;
 
