@@ -50,7 +50,7 @@
 |---|---|
 | 웹 (Vercel) | <https://jeju-hanbakwi-ten.vercel.app/> |
 | 서버 (Vercel) | <https://jeju-hanbakwi-api-three.vercel.app/health> — 주소 설명서(`/docs`)는 보안상 로컬에서만 보입니다 |
-| 기능 소개 영상 (2분 23초, 19장 · TTS 음성 해설 · 자막) | [portfolio/jeju_moment_intro.mp4](portfolio/jeju_moment_intro.mp4) |
+| 기능 소개 영상 (2분 23초, 1920×1080, 19장 · TTS 음성 해설 · 자막) | [portfolio/jeju_moment_intro.mp4](portfolio/jeju_moment_intro.mp4) |
 | 포트폴리오 PPT (19장) | [portfolio/jeju_moment_portfolio.pptx](portfolio/jeju_moment_portfolio.pptx) · [GitHub 에서 보기](https://github.com/knahyun9812/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_moment_portfolio.pptx) |
 | 웹 주소 QR 코드 | [portfolio/qr_web.png](portfolio/qr_web.png) |
 
