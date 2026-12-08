@@ -23,10 +23,11 @@ abstract class LoginGate {
   Future<void> signOut();
 }
 
-/// 브라우저로 구글 로그인 → `[앱 패키지]://login-callback` 으로 돌아오며 토큰을 받습니다.
+/// 브라우저로 구글 로그인 → `com.goldmagnet.jejuhanbakwi://login-callback` 으로 돌아오며 토큰을 받습니다.
+/// 주소 맨 앞(scheme)에는 밑줄을 쓸 수 없어(Supabase 가 거절), 패키지 이름의 jeju_hanbakwi 에서 밑줄을 뺐습니다.
 /// 이 주소는 Supabase 의 Redirect URLs 와 AndroidManifest.xml 에 같이 등록돼 있어야 합니다.
 class SupabaseLoginGate implements LoginGate {
-  static const redirect = 'com.goldmagnet.jeju_hanbakwi://login-callback';
+  static const redirect = 'com.goldmagnet.jejuhanbakwi://login-callback';
 
   /// main 에서 한 번. 설정 값이 없으면 아무것도 안 하고 로그인만 꺼집니다.
   static Future<void> init() async {

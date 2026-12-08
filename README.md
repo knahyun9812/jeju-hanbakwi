@@ -178,7 +178,7 @@ flutter run --dart-define-from-file=env.json             # 켜 둔 에뮬레이�
 
 1. Google Cloud Console 에서 OAuth 클라이언트(웹)를 만들고 리디렉션 URI 에 `https://<프로젝트>.supabase.co/auth/v1/callback` 을 넣습니다.
 2. Supabase > Authentication > Providers > Google 을 켜고 클라이언트 ID · 비밀을 넣습니다.
-3. Supabase > Authentication > URL Configuration 의 Redirect URLs 에 `http://localhost:3000/**` 와 앱 주소 `com.goldmagnet.jeju_hanbakwi://login-callback` 를 추가합니다.
+3. Supabase > Authentication > URL Configuration 의 Redirect URLs 에 `http://localhost:3000/**` 와 앱 주소 `com.goldmagnet.jejuhanbakwi://login-callback` 를 추가합니다.
 
 ## 부록 B. 검사 명령
 
