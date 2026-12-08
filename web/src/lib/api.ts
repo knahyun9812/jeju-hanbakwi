@@ -83,16 +83,22 @@ export type FestivalQuery = {
 /** GET /festivals 의 status 값(docs/api.md) */
 export type FestivalStatus = "now" | "soon" | "past";
 
+/** 같은 조건에서 칩마다 몇 곳인지(status 만 빼고 셈) */
+export type StatusCounts = Record<FestivalStatus, number>;
+
+/** GET /festivals 한 묶음 + 칩 개수 */
+export type FestivalPage = Page<Festival> & { counts: StatusCounts };
+
 /** 조건을 주소 뒤쪽 글자로(cursor · size 없이). 같은 조건이면 같은 글자라 목록의 key 로 씁니다. */
 export function festivalQueryKey(query: FestivalQuery): string {
   return pageQuery({ ...query });
 }
 
 /** GET /festivals — 한 묶음. 처음엔 cursor 를 null 로, 다음엔 받은 next_cursor 를 그대로 넣습니다. */
-export async function fetchFestivalPage(query: FestivalQuery, cursor: PageCursor | null, signal?: AbortSignal): Promise<Page<Festival>> {
+export async function fetchFestivalPage(query: FestivalQuery, cursor: PageCursor | null, signal?: AbortSignal): Promise<FestivalPage> {
   const response = await fetch(`${API_URL}/festivals${pageQuery({ ...query }, cursor, PAGE_SIZE)}`, { signal });
   if (!response.ok) throw new Error(`서버 응답 ${response.status}`);
-  const body: Page<ApiFestival> = await response.json();
+  const body: Page<ApiFestival> & { counts: StatusCounts } = await response.json();
   return { ...body, items: body.items.map(toFestival) };
 }
 

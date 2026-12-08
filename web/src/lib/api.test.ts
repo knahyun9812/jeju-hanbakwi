@@ -53,13 +53,13 @@ describe("문화생활 나눠 받기 (GET /festivals)", () => {
     const calls: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       calls.push(url);
-      return new Response(JSON.stringify({ items: [], next_cursor: 40, total: 57 }));
+      return new Response(JSON.stringify({ items: [], next_cursor: 40, total: 57, counts: { now: 12, soon: 40, past: 5 } }));
     });
     const page = await fetchFestivalPage({ genre: "art", region: null, q: "" }, null);
     await fetchFestivalPage({ genre: "art", region: null, q: "" }, page.next_cursor);
     expect(calls[0]).toMatch(/\/festivals\?genre=art&size=20$/);
     expect(calls[1]).toMatch(/\/festivals\?genre=art&cursor=40&size=20$/);
-    expect(page).toEqual({ items: [], next_cursor: 40, total: 57 });
+    expect(page).toEqual({ items: [], next_cursor: 40, total: 57, counts: { now: 12, soon: 40, past: 5 } }); // 칩 개수도 그대로
     vi.unstubAllGlobals();
   });
 });

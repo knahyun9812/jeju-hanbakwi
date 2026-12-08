@@ -14,7 +14,7 @@ import { LoadState } from "@/components/LoadState";
 import { StatusChips } from "@/components/StatusChips";
 import { useFestivalExplorer } from "@/hooks/useFestivalExplorer";
 import { usePagedList } from "@/hooks/usePagedList";
-import { fetchFestivalPage, festivalQueryKey, type FestivalStatus } from "@/lib/api";
+import { fetchFestivalPage, festivalQueryKey, type FestivalStatus, type StatusCounts } from "@/lib/api";
 import { genreLabel, parseGenre, type FestivalGenre } from "@/lib/festivals";
 import { CULTURE_TEXT, FESTIVAL_TEXT } from "@/lib/brand";
 
@@ -36,11 +36,18 @@ function CultureFromUrl() {
 function CultureView({ genre }: { genre: FestivalGenre }) {
   const explorer = useFestivalExplorer({ genre });
   const [chosen, setChosen] = useState<FestivalStatus>("now");
+  // 칩 개수는 칩과 상관없이 같은 값이라(서버가 status 만 빼고 셈) 첫 묶음에서 받아 두고 칩을 바꿔도 그대로 씁니다.
+  const [counts, setCounts] = useState<StatusCounts | null>(null);
   // 문화공간은 늘 열려 있어 칩 없이 전부 보여 줍니다.
   const status = genre === "space" ? null : chosen;
   // 분야 · 칩이 바뀌면 key 가 달라져 받은 카드 · cursor 를 버리고 처음부터 받습니다.
   const query = { genre, status };
-  const cards = usePagedList(festivalQueryKey(query), (cursor, signal) => fetchFestivalPage(query, cursor, signal));
+  const cards = usePagedList(festivalQueryKey(query), (cursor, signal) =>
+    fetchFestivalPage(query, cursor, signal).then((page) => {
+      setCounts(page.counts);
+      return page;
+    }),
+  );
   const { items: festivals, status: loadStatus } = cards;
   const label = genreLabel(genre);
   return (
@@ -57,7 +64,7 @@ function CultureView({ genre }: { genre: FestivalGenre }) {
           {status ? CULTURE_TEXT.statusTitle(status, label) : CULTURE_TEXT.deckTitle(label)}{" "}
           {loadStatus === "ready" && <span className="text-muted">{cards.total}곳</span>}
         </h2>
-        {status && <StatusChips selected={status} color={`var(--genre-${genre})`} onSelect={setChosen} />}
+        {status && <StatusChips selected={status} color={`var(--genre-${genre})`} counts={counts} onSelect={setChosen} />}
         {loadStatus !== "ready" ? (
           <LoadState status={loadStatus} onRetry={cards.retry} />
         ) : festivals.length === 0 ? (
