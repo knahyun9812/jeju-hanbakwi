@@ -5,7 +5,7 @@
 1. [소개](#1-소개)
 2. [화면](#2-화면)
 3. [주소 (웹 · 서버 · 영상 · 포트폴리오)](#3-주소-웹--서버--영상--포트폴리오)
-4. [구조 그림](#4-구조-그림)
+4. [구조 그림 · 쓴 기술](#4-구조-그림--쓴-기술)
 5. [내가 바꾼 것](#5-내가-바꾼-것)
 6. [배운 점](#6-배운-점)
 7. [출처](#7-출처)
@@ -62,7 +62,7 @@
 - ⏳ **영상**: 영상 속 화면은 PowerPoint 로 내보낸 PPT(7장 · 19장) 그대로입니다. 음성(edge-tts 「SunHi」)은 길이 · 소리 크기만 확인했고, 처음부터 끝까지 귀로 듣지는 못했습니다.
 - ⏳ **앱 배포 주소**: 앱은 아직 스토어에 올리지 않았습니다. 올리는 방법은 [앱 스토어 배포 안내](docs/store-release.md).
 
-## 4. 구조 그림
+## 4. 구조 그림 · 쓴 기술
 
 ```
 [web  Next.js ] ─┐
@@ -77,9 +77,21 @@
 - 화면(web, app)은 DB · AI · 외부 API 를 직접 부르지 않고 **서버 주소만** 부릅니다.
 - 서버는 층을 지킵니다: `routers/`(주소) → `services/`(일) → `repo.py`(DB). 자세한 것은 [구조와 설계](docs/architecture.md).
 
+**쓴 기술**
+
+| 부분 | 기술 |
+|---|---|
+| 웹 | Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Leaflet(지도) · Vitest(테스트) |
+| 앱 | Flutter(Dart) · flutter_map(지도) · geolocator(내 위치) · shared_preferences(휴대폰 저장) |
+| 서버 | Python · FastAPI · pytest(테스트) |
+| DB · 로그인 | Supabase(PostgreSQL · RLS · 구글 로그인) |
+| AI · 외부 자료 | Google Gemini(AI 꿀팁 · 도움말 · 관리자 AI) · Open-Meteo(날씨) · 공공데이터포털 · 제주특별자치도 OpenAPI |
+| 배포 | Vercel(웹 · 서버 따로) |
+| 함께 쓴 도구 | Claude Code(설계 · 코드 · 테스트 · 문서를 함께 작업, 커밋마다 확인한 것을 기록) |
+
 ## 5. 내가 바꾼 것
 
-강사 원본 [lsy3709/jeju-hanbakwi](https://github.com/lsy3709/jeju-hanbakwi) 의 `main`(제주 여행 일정을 짜 주는 AI 플래너)과 비교해, `my-jeju` 에서 189개 커밋으로 바꾼 것입니다. 근거는 `git log main..my-jeju` 입니다.
+강사 원본 [lsy3709/jeju-hanbakwi](https://github.com/lsy3709/jeju-hanbakwi) 의 `main`(제주 여행 일정을 짜 주는 AI 플래너)과 비교해, `my-jeju` 에서 209개 커밋으로 바꾼 것입니다. 근거는 `git log main..my-jeju` 입니다.
 
 | 바꾼 것 | 내용 |
 |---|---|
@@ -92,6 +104,7 @@
 | 개인정보 | 처리방침 화면 · 로그인 전 수집 · 이용 동의 창(웹 · 앱, 학습용 초안) |
 | 방문 후기 · 관리자 | 후기(감정 · 제주어 태그 · 신고), 관리자 화면 `/admin` 과 말로 시키는 관리자 AI(미리보기 뒤 적용) |
 | 목록 나눠 받기 | `/festivals` · `/local` · `/reviews` · `/spots` 를 커서 방식으로 20개씩, 화면에 「더 보기」 |
+| 로그인 단추 | 웹 머리줄 · 앱 홈 표지에 「로그인 · 로그아웃」, 로그인하면 이메일 앞 두 글자만 「xx** 님」. 앱이 돌아올 주소의 밑줄 문제를 찾아 고쳐 웹 · 앱 모두 구글 로그인 확인 |
 | 보안 | OWASP 기준 진단 뒤 배포 서버 `/docs` 숨기기 · 웹 보안 헤더 · 앱 출시 키 서명 준비. 결과는 [인수인계](docs/HANDOFF.md) |
 | 실행 · 문서 | `start.ps1` / `stop.ps1`, 앱 스토어 배포 안내, 포트폴리오 PPT · 영상 |
 
