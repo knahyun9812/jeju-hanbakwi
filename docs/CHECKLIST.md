@@ -94,6 +94,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 
 | 화면·기능 | 휴대폰 폭 (375) | 넓은 화면 (1280) | 서버·DB 연결 |
 |---|---|---|---|
+| 문서: README 화면 그림 6장 새로 찍기(portfolio/screens) — 웹 홈 · 문화생활(상태 칩 · 카드 묶음) · 특별한 제주 · 나만의 리스트, 앱 홈 · 특별한 제주 | ✅ 앱 2장(에뮬레이터 1080×2400 → 상태줄 빼고 390 폭) | ✅ 웹 4장(배포 사이트 1280×720, 헤드리스 크롬) | ✅ 배포 서버 자료 그대로. 앱 특별한 제주의 「위치를 찾지 못해」는 에뮬레이터에 위치가 없어서 |
 | 서버: Gemini 기본 모델 이름을 gemini-2.5-flash(404) → gemini-flash-lite-latest 로(GEMINI_MODEL 을 빠뜨려도 동작) | — | — | ✅ pytest 240 통과 · GEMINI_MODEL 없이 읽으면 기본값 gemini-flash-lite-latest, 그 이름으로 실제 Gemini 호출 성공 / 배포 서버는 Vercel 에 GEMINI_MODEL 이 있어 영향 없음 |
 | 배포 서버 Gemini: GEMINI_API_KEY(Secret) · GEMINI_MODEL=gemini-flash-lite-latest(Config) 추가 후 Redeploy. 기본값 gemini-2.5-flash 는 404 라서 모델 이름이 꼭 필요 | — | — | ✅ 배포 서버 /festivals/{id}/ai-tips 가 새 꿀팁 3개를 만들어 저장(Vercel 로그로 404 원인 확인) / ⏳ 도움말 AI · 관리자 AI 는 로그인 필요라 직접 확인 못 함 |
 | 최종 배포(12-08, 서버 · 웹 `94d29d8`, 서버에 ADMIN_EMAILS 추가) | ✅ 배포 사이트 문화생활: 칩 개수(진행 중 12 · 곧 시작 15 · 지난 5) · 카드 묶음 · 화살표, 콘솔 오류 없음 | ⏳ 넓은 화면은 따로 안 봄 | ✅ /docs · /redoc · /openapi.json 404, /health · /festivals(counts) · /local · /reviews/options 200, /admin/whoami 401, 웹 보안 헤더 5개 / ⏳ 로그인 뒤 관리자 · 후기, Vercel 에 GEMINI_API_KEY 없음 |
