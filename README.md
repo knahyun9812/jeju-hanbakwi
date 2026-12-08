@@ -50,7 +50,7 @@
 |---|---|
 | 웹 (Vercel) | <https://jeju-hanbakwi-ten.vercel.app/> |
 | 서버 (Vercel) | <https://jeju-hanbakwi-api-three.vercel.app/health> — 주소 설명서(`/docs`)는 보안상 로컬에서만 보입니다 |
-| 소개 영상 (1분 29초, 1920×1080, 발표 PPT 7장 · TTS 음성 해설 · 자막) | [portfolio/jeju_moment_intro.mp4](portfolio/jeju_moment_intro.mp4) |
+| 소개 영상 (2분 33초, 1920×1080, 발표 PPT 7장 · TTS 음성 해설 · 자막) | [portfolio/jeju_moment_intro.mp4](portfolio/jeju_moment_intro.mp4) |
 | 자세한 기능 소개 영상 (2분 23초, 19장 판) | [portfolio/jeju_moment_intro_full.mp4](portfolio/jeju_moment_intro_full.mp4) |
 | 발표 PPT (7장: 한 줄 소개 · 풀려는 문제 · 시연 화면 · 구조 · 내가 한 일 · 막힌 것과 해결 · 다음 계획) | [portfolio/jeju_moment_portfolio.pptx](portfolio/jeju_moment_portfolio.pptx) · [GitHub 에서 보기](https://github.com/knahyun9812/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_moment_portfolio.pptx) |
 | 자세한 PPT (19장, 자세한 영상과 같은 판) | [portfolio/jeju_moment_portfolio_full.pptx](portfolio/jeju_moment_portfolio_full.pptx) |
