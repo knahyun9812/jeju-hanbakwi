@@ -73,7 +73,7 @@ function CultureView({ genre }: { genre: FestivalGenre }) {
           </p>
         ) : (
           <>
-            <CardDeck key={status ?? "all"} festivals={festivals} today={explorer.today} />
+            <CardDeck key={status ?? "all"} festivals={festivals} />
             <LoadMore hasMore={cards.hasMore} more={cards.more} onMore={cards.loadMore} shown={festivals.length} total={cards.total} />
           </>
         )}

@@ -15,3 +15,18 @@ export function deckIndex(scrollLeft: number, maxScroll: number, step: number, c
 export function deckCounter(index: number, count: number): string {
   return count === 0 ? "0 / 0" : `${index + 1} / ${count}`;
 }
+
+/** 한 장에 위아래 두 카드씩 묶기: [a, b, c] → [[a, b], [c]] */
+export function pairs<T>(items: T[]): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += 2) out.push(items.slice(i, i + 2));
+  return out;
+}
+
+/** 두 장씩 묶은 묶음의 번호: page 0 · 12곳 → "1–2 / 12", 마지막이 한 장이면 "11 / 11" */
+export function pairCounter(page: number, count: number): string {
+  if (count === 0) return "0 / 0";
+  const first = page * 2 + 1;
+  const last = Math.min(first + 1, count);
+  return first === last ? `${first} / ${count}` : `${first}–${last} / ${count}`;
+}

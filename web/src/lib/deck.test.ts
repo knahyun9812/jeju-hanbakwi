@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deckCounter, deckIndex } from "./deck";
+import { deckCounter, deckIndex, pairCounter, pairs } from "./deck";
 
 describe("deckIndex", () => {
   it("스크롤 위치를 카드 번호로(가장 가까운 카드)", () => {
@@ -21,5 +21,17 @@ describe("deckCounter", () => {
   it("1부터 셉니다", () => {
     expect(deckCounter(0, 32)).toBe("1 / 32");
     expect(deckCounter(0, 0)).toBe("0 / 0");
+  });
+});
+
+describe("pairs · pairCounter (한 장에 위아래 두 카드)", () => {
+  it("두 개씩 묶고, 홀수면 마지막 장은 하나", () => {
+    expect(pairs([1, 2, 3, 4, 5])).toEqual([[1, 2], [3, 4], [5]]);
+    expect(pairs([])).toEqual([]);
+  });
+  it("몇 번째 카드들인지", () => {
+    expect(pairCounter(0, 12)).toBe("1–2 / 12");
+    expect(pairCounter(5, 11)).toBe("11 / 11");
+    expect(pairCounter(0, 0)).toBe("0 / 0");
   });
 });
