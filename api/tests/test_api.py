@@ -45,3 +45,21 @@ def test_spot_detail_and_404(client):
     missing = client.get("/spots/9999")
     assert missing.status_code == 404
     assert "detail" in missing.json()
+
+
+def test_docs_hidden_on_deploy():
+    """배포 서버(show=False)에서는 주소 설명서 셋 다 꺼져서 404 가 됩니다. 로컬(True)은 그대로 켜짐."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    import main
+
+    assert main.docs_urls(True)["docs_url"] == "/docs"
+    hidden = TestClient(FastAPI(**main.docs_urls(False)))
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert hidden.get(path).status_code == 404
+
+
+def test_docs_shown_locally(client):
+    # 테스트 · 로컬에는 VERCEL 이 없어서 켜져 있어야 합니다(개발할 때 주소를 눌러 보는 화면)
+    assert client.get("/openapi.json").status_code == 200

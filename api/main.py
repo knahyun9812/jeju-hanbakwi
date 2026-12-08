@@ -16,7 +16,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from config import settings
 from routers import admin, festivals, help, local, reviews, spots, system, weather
 
-app = FastAPI(title="제주 한 바퀴 API", version="1.1.0")
+
+def docs_urls(show: bool) -> dict:
+    """주소 설명서 주소들. 끄면 셋 다 None → 그 주소는 404 (배포 서버에 주소 목록을 드러내지 않게)"""
+    if show:
+        return {"docs_url": "/docs", "redoc_url": "/redoc", "openapi_url": "/openapi.json"}
+    return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+
+
+app = FastAPI(title="제주 한 바퀴 API", version="1.1.0", **docs_urls(settings.show_docs))
 
 # 다른 주소의 화면(웹·앱)이 이 서버를 부를 수 있게 허락합니다.
 app.add_middleware(

@@ -32,5 +32,9 @@ class Settings:
     # 관리자 이메일(쉼표로 구분). 여기 적힌 이메일로 로그인한 사람만 /admin 주소를 씁니다. 비우면 관리자 없음.
     admin_emails = [e.strip().lower() for e in _env("ADMIN_EMAILS").split(",") if e.strip()]
 
+    # 주소 설명서(/docs · /redoc · /openapi.json)를 보일지. 배포 서버에서는 공격자에게 "창고 지도"가 되므로 끕니다.
+    # Vercel 은 배포 서버에 VERCEL=1 을 스스로 넣어 주므로 따로 설정할 것이 없습니다. 로컬에서는 그대로 켜져 있습니다.
+    show_docs = not _env("VERCEL")
+
 
 settings = Settings()
