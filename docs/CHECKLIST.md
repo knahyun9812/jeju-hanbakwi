@@ -94,6 +94,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 
 | 화면·기능 | 휴대폰 폭 (375) | 넓은 화면 (1280) | 서버·DB 연결 |
 |---|---|---|---|
+| 문서: 발표 PPT(portfolio/jeju_moment_portfolio.pptx) 고치기 — 16장 목차 · 제목 그대로, 9 · 10장 그림 10장 새로(웹 6 · 앱 4, 로그인 단추 보임), 후기 · 관리자 · 상태 칩 · 카드 묶음 · 로그인 단추 · 보안 진단 · 테스트 수(240 · 219 · 221) · 커밋 수 반영, 배포 서버 주소를 /docs(404) → /health 로 | ✅ 앱 4장(에뮬레이터 1080×2400 → 상태줄 빼고 390×818, 로그인 안 한 상태) | ✅ 웹 6장(배포 사이트 1280×720, 헤드리스 크롬. 나만의 리스트는 브라우저에만 4곳 담고 찍음) | ✅ PowerPoint 로 16장 모두 PNG 로 내보내 글 넘침 · 겹침 확인 / ⏳ 소개 영상은 아직 옛 화면 |
 | 로그인 마무리: 사용자가 Supabase Redirect URLs 에 배포 주소(`https://jeju-hanbakwi-ten.vercel.app/**`) 추가 · 보안 다시 보기(넓은 와일드카드 주소 없음, 이메일 가림, 앱 PKCE) · HANDOFF 갱신 | — | ✅ 사용자: 배포 사이트 머리줄 단추로 구글 로그인 됨 | ✅ 문서만 바뀜(코드 · 서버 변경 없음) |
 | 배포 웹: 머리줄 로그인 단추 배포(Vercel 웹 프로젝트, my-jeju cdc6ed6 → Production). 서버(api)는 바뀐 것 없어 다시 배포 안 함 | — | ✅ 배포 사이트 머리줄에 로고 · 메뉴 · 「로그인」 한 줄 | ✅ Vercel 상태 Ready · 사용자가 배포 사이트에서 이 단추로 로그인 확인 |
 | 앱: 구글 로그인 뒤 돌아올 주소를 com.goldmagnet.jejuhanbakwi://login-callback 로(밑줄 뺌). 주소 맨 앞에는 밑줄을 쓸 수 없어 Supabase Redirect URLs 가 「Please provide a valid URL」로 거절했음. 패키지 이름은 그대로 | — | — | ✅ flutter analyze · test 221 · 다시 설치한 앱에 새 주소 등록됨(dumpsys) · adb 로 새 주소를 열면 앱이 열림 / ✅ 사용자가 Supabase Redirect URLs 에 새 주소 등록 → 에뮬레이터에서 「로그인」 → 구글 → 앱 홈으로 돌아와 「kn** 님 · 로그아웃」 보임 |
