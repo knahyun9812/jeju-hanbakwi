@@ -9,9 +9,10 @@
 |---|---|
 | 브랜치 | `my-jeju` (원격 `knahyun9812/jeju-hanbakwi`에 푸시됨) |
 | 서버 테스트 | `pytest` 240개 통과 |
-| 웹 검사 | `lint` · `tsc` · `npm test` 216개 · `build` 통과 |
-| 앱 검사 | `flutter analyze` 오류 0(이전부터 있던 deprecated info 48) · `flutter test` 215개 통과 |
-| 배포 | ✅ **12-08 최종 배포 완료** — 서버 · 웹 모두 `94d29d8`(Vercel Create Deployment → Production). 서버에 `ADMIN_EMAILS` 추가 |
+| 웹 검사 | `lint` · `tsc` · `npm test` 219개 · `build` 통과 |
+| 앱 검사 | `flutter analyze` 오류 · 경고 0(이전부터 있던 deprecated 안내만) · `flutter test` 221개 통과 |
+| 배포 | ✅ **12-08 최종 배포 완료** — 서버 `785c985`(Gemini 기본 모델), 웹 `cdc6ed6`(머리줄 로그인 단추). Vercel Create Deployment → Production |
+| 로그인 | ✅ 웹(배포 사이트) · 앱(에뮬레이터) 모두 구글 로그인이 끝까지 됨(사용자 확인) |
 | 자동 배포 | 꺼 둠(`api/vercel.json` · `web/vercel.json` 의 `git.deploymentEnabled: false`). 배포는 [deploy.md](deploy.md) 의 수동 방법으로 |
 
 - 웹: <https://jeju-hanbakwi-ten.vercel.app/>
@@ -32,6 +33,12 @@
 | 12-08 | 문화생활 카드를 작게(한 장에 위아래 두 개) · 양옆 화살표로 넘기기 | cd5e7bb · e9d91b9 · f77ba59 · 0f19f6f |
 | 12-08 | 진짜 Supabase 에 문화공간 34곳 넣음(사용자가 SQL Editor 에서 실행) | 1f002f5 |
 | 12-08 | 보안 진단 후 수정 3건(아래 3장) | 949eece · 16c60a3 · 2e2e74b |
+| 12-08 | 최종 배포 · Gemini 키와 모델(`gemini-flash-lite-latest`) · 배포 웹 로그인 켜기 | 7e12a11 · bd8e2a9 · 785c985 · 3ed50a7 |
+| 12-08 | 스크린샷 6장 새로 · README 정리 | bf8e197 · 00e6ee3 |
+| 12-08 | 웹: 머리줄 오른쪽 「로그인 · 로그아웃」 단추(어느 화면에서나), 로그인하면 「xx** 님」(이메일 앞 두 글자만) | 830a93f |
+| 12-08 | 앱: 홈 표지 로고 오른쪽 같은 단추 | 5c4a1e1 |
+| 12-08 | 앱: 로그인 뒤 돌아올 주소를 `com.goldmagnet.jejuhanbakwi://login-callback` 로(주소 맨 앞에는 밑줄을 쓸 수 없어 Supabase 가 거절) | 4a36e2f |
+| 12-08 | 웹 로그인 단추 배포 · 앱 로그인 끝까지 확인 | cdc6ed6 · 29f5378 |
 
 ## 3. 보안 진단 (OWASP Top 10:2025 · Mobile Top 10:2024)
 
@@ -60,6 +67,15 @@
 | 10 | A01 계정 여러 개로 신고 3번 → 남의 후기 숨김 | `api/services/reviews.py:14` | 하 | 남김(관리자가 다시 보이게 할 수 있음) |
 | 11 | A02 배포 서버도 localhost 요청 허용 | `api/main.py` CORS | 하 | 남김 |
 
+**로그인 단추를 더한 뒤 다시 본 것(12-08)** — 전체 점검을 다시 할 만큼 바뀐 것은 없습니다(서버 주소 · DB · 비밀 키는 그대로).
+- 화면에는 이메일 앞 두 글자 + `**` 만 보입니다(서버 후기 작성자 이름과 같은 규칙).
+- 서버 권한은 그대로 `get_current_user` 로 확인합니다. 단추가 생겨도 권한은 넓어지지 않습니다.
+- 앱이 돌아올 주소는 다른 앱이 가로챌 수 있지만, Supabase 앱 라이브러리가 기본으로 PKCE 를 써서 가로챈 코드만으로는 로그인할 수 없습니다.
+- Supabase → Authentication → URL Configuration 의 **Redirect URLs** 는 아래 셋만 둡니다. `https://*.vercel.app/**` 처럼 넓은 주소는 넣지 않습니다.
+  - `http://localhost:3000/**`
+  - `https://jeju-hanbakwi-ten.vercel.app/**` (12-08 사용자가 추가 — 로그인 뒤 보던 화면으로 돌아옴)
+  - `com.goldmagnet.jejuhanbakwi://login-callback` (12-08 사용자가 추가 — 앱으로 돌아옴)
+
 ## 4. 꼭 알아야 할 로컬 환경
 
 - **로컬 서버(`api/.env`)는 진짜 Supabase 를 씁니다.** 로컬 화면에서 한 쓰기는 배포 사이트에도 그대로 반영됩니다.
@@ -73,7 +89,8 @@
 - 서버와 웹을 켜고 끄는 명령은 `.\start.ps1` · `.\stop.ps1` 입니다. `npm run build` 는 껐을 때만 실행합니다(켜 둔 dev 서버와 충돌).
 - 앱 실행:
   - 에뮬레이터 `Medium_Phone_API_37.0` 을 켠 뒤 `flutter run -d emulator-5554 --dart-define-from-file=env.json` 로 실행합니다.
-  - `app/env.json` 에는 `API_URL` 만 있습니다. 그래서 앱에서는 구글 로그인이 안 됩니다.
+  - `app/env.json` 에는 `API_URL` · `SUPABASE_URL` · `SUPABASE_ANON_KEY`(공개 키, `web/.env.local` 과 같은 값)가 있습니다. git 에는 올리지 않습니다.
+  - 에뮬레이터 크롬에서 구글 로그인을 마치면 앱으로 돌아옵니다. `localhost:3000` 으로 가면 Redirect URLs 에 앱 주소가 빠진 것입니다.
 - `dart format` 은 쓰지 않습니다. 기본 80칸으로 관계없는 줄까지 바꿉니다.
 
 ## 5. 남은 일 (순서대로)
@@ -90,12 +107,13 @@
      - Vercel 은 환경변수 이름의 대소문자를 구분합니다. 처음에 소문자로 저장돼 지우고 대문자로 다시 넣었습니다
      - ⏳ 도움말 AI · 관리자 AI 는 같은 키 · 모델을 쓰지만 로그인해야 해서 직접 확인 못 함
    - ✅ 배포 웹 로그인: Vercel 웹 프로젝트에 `NEXT_PUBLIC_SUPABASE_URL` · `NEXT_PUBLIC_SUPABASE_ANON_KEY` 가 없어 로그인 버튼이 꺼져 있었음 → 두 값을 넣고(키는 사용자가 직접) 00e6ee3 로 다시 배포. 배포 화면 코드에 Supabase 주소가 들어간 것 · 도움말에 「구글로 로그인」 버튼이 보이는 것 확인
-     - ⏳ 실제 구글 로그인 끝까지는 사용자가 확인. 로그인 뒤 localhost 로 돌아가면 Supabase → Authentication → URL Configuration 의 Redirect URLs 에 `https://jeju-hanbakwi-ten.vercel.app/**` 추가
+     - ✅ 사용자가 배포 사이트에서 구글 로그인 끝까지 확인. Redirect URLs 에 배포 주소도 추가함
+   - ✅ 웹 머리줄 로그인 단추 배포(cdc6ed6). 배포 사이트에서 단추로 로그인되는 것 사용자 확인
 2. ~~새 스크린샷~~ ✅ 12-08 `portfolio/screens/` 6장 교체(웹 1280×720 은 배포 사이트를 헤드리스 크롬으로, 앱 390 폭은 에뮬레이터). 나만의 리스트는 진행 중 행사 4곳을 즐겨찾기에 넣고 찍음
 3. ~~문서 정리~~ ✅ 12-08 README: `/local` 500 ⏳ 지우고 최종 배포 줄로, 탭 표에 방문 후기 · 관리자, 문화생활 설명(칩 · 카드 묶음), 구조 그림 DB 내용, 「내가 바꾼 것」 커밋 수(189)와 후기 · 관리자 · 나눠 받기 · 보안 줄. 「6. 배운 점」은 본인 글이라 손대지 않음
 4. **발표 자료(PPT)**와 **소개 영상**을 다시 만듭니다.
 5. (선택)
-   - 앱 구글 로그인: `env.json` 에 Supabase 공개 값을 넣습니다.
+   - ~~앱 구글 로그인~~ ✅ 12-08 `env.json` 에 공개 값을 넣고, 에뮬레이터에서 끝까지 로그인 확인
    - 진짜 출시 키를 만듭니다.
    - 3장의 「하」 항목을 정리합니다.
 
