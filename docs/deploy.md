@@ -131,13 +131,17 @@ flutter build apk --dart-define-from-file=env.json
 
 ## 6. 올린 뒤 확인
 
-내 PC 에서 배포한 서버를 실측 점검합니다.
+내 PC 에서 배포한 서버와 웹을 실측 점검합니다. (예전 문서의 `tools.check_live` 는 저장소에 없어 아래 명령으로 바꿨습니다)
 
-```bash
-python -m tools.check_live --api https://<서버 주소>
+```powershell
+curl.exe -s https://<서버 주소>/health
+curl.exe -s -o NUL -w "%{http_code}" https://<서버 주소>/docs
+curl.exe -s "https://<서버 주소>/festivals?size=1&status=now"
+curl.exe -sI https://<웹 주소>/ | findstr /i "frame content-type-options referrer permissions"
 ```
 
-웹에서 로그인한 뒤의 흐름까지 보려면, 브라우저 개발자 도구의 Application → Local Storage 에서 `sb-...-auth-token` 의 `access_token` 을 복사해 `--token` 에 넣습니다.
+`/health` 는 `{"status":"ok"}`, `/docs` 는 404(보안상 숨김), `/festivals` 응답에는 `counts` 가 있어야 하고, 웹 헤더는 4줄 이상 나와야 합니다.
+로그인한 뒤의 흐름(후기 · 관리자)은 웹에서 직접 로그인해 확인합니다.
 
 | 확인할 것 | 방법 |
 |---|---|

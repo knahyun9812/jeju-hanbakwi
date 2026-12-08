@@ -11,7 +11,7 @@
 | 서버 테스트 | `pytest` 240개 통과 |
 | 웹 검사 | `lint` · `tsc` · `npm test` 216개 · `build` 통과 |
 | 앱 검사 | `flutter analyze` 오류 0(이전부터 있던 deprecated info 48) · `flutter test` 215개 통과 |
-| 배포 | ⏳ **배포 사이트는 예전 버전.** 12-07 이후 작업(상태 칩 · 개수 · 카드 묶음 · 보안 수정)은 최종 배포 때 올라감 |
+| 배포 | ✅ **12-08 최종 배포 완료** — 서버 · 웹 모두 `94d29d8`(Vercel Create Deployment → Production). 서버에 `ADMIN_EMAILS` 추가 |
 | 자동 배포 | 꺼 둠(`api/vercel.json` · `web/vercel.json` 의 `git.deploymentEnabled: false`). 배포는 [deploy.md](deploy.md) 의 수동 방법으로 |
 
 - 웹: <https://jeju-hanbakwi-ten.vercel.app/>
@@ -49,8 +49,8 @@
 | 번호 | 항목 | 위치 | 위험도 | 조치 |
 |---|---|---|---|---|
 | 1 | A02 로컬 서버가 진짜 DB 에 관리자 키로 연결 | `api/.env` | 중 → 하 | **그대로 두기로 함**(촬영 · 마무리에 로그인 · 후기 · 관리자가 필요하고, Docker DB 에는 로그인과 010~012 표가 없음). 아래 4장의 규칙을 지킴 |
-| 2 | A02 배포 서버의 `/docs` 공개 | `api/main.py` | 중 | ✅ 고침(949eece). Vercel 이 넣는 `VERCEL=1` 이 있으면 `/docs` · `/redoc` · `/openapi.json` 을 끔. ⏳ 배포 뒤 확인 |
-| 3 | A02 웹 보안 헤더 없음(클릭재킹 등) | `web/next.config.ts` | 중 | ✅ 고침(16c60a3). 헤더 5개(`src/lib/securityHeaders.ts`). 스크립트를 막는 엄격한 CSP 는 화면이 깨질 수 있어 넣지 않음. ⏳ 배포 뒤 확인 |
+| 2 | A02 배포 서버의 `/docs` 공개 | `api/main.py` | 중 | ✅ 고침(949eece). Vercel 이 넣는 `VERCEL=1` 이 있으면 `/docs` · `/redoc` · `/openapi.json` 을 끔. ✅ 배포 서버에서 셋 다 404 확인 |
+| 3 | A02 웹 보안 헤더 없음(클릭재킹 등) | `web/next.config.ts` | 중 | ✅ 고침(16c60a3). 헤더 5개(`src/lib/securityHeaders.ts`). 스크립트를 막는 엄격한 CSP 는 화면이 깨질 수 있어 넣지 않음. ✅ 배포 사이트 응답에 헤더 5개 확인 |
 | 4 | M7 · M8 출시 APK 를 개발용(debug) 키로 서명 | `app/android/app/build.gradle.kts` | 중 | ✅ 고침(2e2e74b). `android/key.properties` 가 있으면 출시 키로 서명. ⏳ 진짜 키는 사용자가 직접 만들어야 함(비밀번호 입력, [deploy.md](deploy.md)) |
 | 5 | M9 본인 Gemini 키를 그대로 저장 | `help_ai_controller.dart:27` · `useHelpAi.ts:23` | 하 | 남김 |
 | 6 | A03 개발 도구 취약점(cross-spawn · minimatch) | `web/package-lock.json` | 하 | 남김. 배포물에는 영향 없음(`npm audit --omit=dev` 0건). `npm audit fix` 로 정리 가능 |
@@ -78,13 +78,14 @@
 
 ## 5. 남은 일 (순서대로)
 
-1. **최종 배포**(사용자가 요청할 때)
-   - 서버와 웹을 올리고, Vercel 의 api 프로젝트에 `ADMIN_EMAILS` 를 넣습니다.
-   - 배포 뒤 확인:
-     - 서버 `/docs` 가 404 인지
-     - 웹 응답에 보안 헤더가 있는지
-     - 문화생활 칩 개수(`counts`)가 나오는지
-     - `python -m tools.check_live`
+1. ~~최종 배포~~ ✅ 12-08 완료. 확인한 것:
+   - 서버 `/docs` · `/redoc` · `/openapi.json` 404
+   - `/health` · `/festivals` · `/local` · `/reviews/options` 200
+   - `counts` 나옴(진행 중 61 · 곧 시작 83 · 지난 8)
+   - `/admin/whoami` 로그인 없이 401
+   - 웹 보안 헤더 5개, 문화생활 화면(칩 개수 · 카드 묶음) 정상
+   - ⏳ 로그인한 뒤 관리자 화면 · 후기 쓰기는 직접 로그인해 확인해야 함
+   - ⚠ Vercel 서버에 `GEMINI_API_KEY` 가 없습니다. 도움말 AI 무료 질문 · 관리자 AI 는 배포 사이트에서 「준비 중」으로 나옵니다(AI 꿀팁은 DB 에 저장된 것으로 나옴). 필요하면 사용자가 직접 Vercel 환경변수에 넣고 Redeploy 합니다(키는 문서 · 채팅에 적지 않기)
 2. **새 스크린샷**: 웹(375 · 1280)과 에뮬레이터.
 3. **문서 정리**: README 의 오래된 ⏳(예: `/local` 500 — 지금은 200)를 정리합니다.
 4. **발표 자료(PPT)**와 **소개 영상**을 다시 만듭니다.
