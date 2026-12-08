@@ -50,14 +50,14 @@
 |---|---|
 | 웹 (Vercel) | <https://jeju-hanbakwi-ten.vercel.app/> |
 | 서버 (Vercel) | <https://jeju-hanbakwi-api-three.vercel.app/health> — 주소 설명서(`/docs`)는 보안상 로컬에서만 보입니다 |
-| 기능 소개 영상 (2분 47초, 음성 해설 · 자막) | [portfolio/jeju_moment_intro.mp4](portfolio/jeju_moment_intro.mp4) |
-| 포트폴리오 PPT (16장) | [portfolio/jeju_moment_portfolio.pptx](portfolio/jeju_moment_portfolio.pptx) · [GitHub 에서 보기](https://github.com/knahyun9812/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_moment_portfolio.pptx) |
+| 기능 소개 영상 (4분 39초, 19장 · TTS 음성 해설 · 자막) | [portfolio/jeju_moment_intro.mp4](portfolio/jeju_moment_intro.mp4) |
+| 포트폴리오 PPT (19장) | [portfolio/jeju_moment_portfolio.pptx](portfolio/jeju_moment_portfolio.pptx) · [GitHub 에서 보기](https://github.com/knahyun9812/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_moment_portfolio.pptx) |
 | 웹 주소 QR 코드 | [portfolio/qr_web.png](portfolio/qr_web.png) |
 
 <img src="portfolio/qr_web.png" alt="웹 배포 주소로 가는 QR 코드" width="180">
 
 - ✅ **최종 배포 (2026-12-08)**: 웹 · 서버 모두 `my-jeju` 최신으로 올리고, 「특별한 제주」 `/local` · 문화생활 칩 개수 · 보안 설정을 배포 사이트에서 확인했습니다. 자세한 것은 [인수인계](docs/HANDOFF.md).
-- ⏳ **영상 · PPT**: 영상 속 PPT 화면은 간이 렌더러로 그린 것이라, 실제 PowerPoint 와 글꼴 · 모서리가 조금 다를 수 있습니다.
+- ⏳ **영상**: 영상 속 화면은 PowerPoint 로 내보낸 19장 그대로입니다. 음성(edge-tts 「SunHi」)은 길이 · 소리 크기만 확인했고, 처음부터 끝까지 귀로 듣지는 못했습니다.
 - ⏳ **앱 배포 주소**: 앱은 아직 스토어에 올리지 않았습니다. 올리는 방법은 [앱 스토어 배포 안내](docs/store-release.md).
 
 ## 4. 구조 그림
