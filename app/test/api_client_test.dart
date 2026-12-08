@@ -29,6 +29,7 @@ void main() {
           'items': request.url.path == '/local' ? [localJson(id: 'oreum-a', section: 'oreum')] : [festivalJson()],
           'next_cursor': last ? null : 20,
           'total': 21,
+          'counts': {'now': 12, 'soon': 15, 'past': 5},
         });
       }),
     );
@@ -45,6 +46,7 @@ void main() {
       '/local?section=oreum&filter=${Uri.encodeQueryComponent('보통')}&cursor=20&size=20',
     ]);
     expect(first.nextCursor, 20);
+    expect(first.counts, {FestivalStatus.now: 12, FestivalStatus.soon: 15, FestivalStatus.past: 5});
     expect(first.items.single.name, '서귀포 유채꽃축제');
     expect(next.nextCursor, isNull);
     expect(local.items.single.section, LocalSection.oreum);

@@ -225,15 +225,19 @@ class FakeApi extends ApiClient {
   }
 
   @override
-  Future<Page<Festival>> getFestivalPage({FestivalGenre? genre, FestivalStatus? status, int? cursor}) async {
+  Future<FestivalPage> getFestivalPage({FestivalGenre? genre, FestivalStatus? status, int? cursor}) async {
     festivalCalls++;
     // 상태로 거르는 일은 서버 몫이라(날짜 규칙) 가짜는 어떤 칩을 불렀는지만 적어 둡니다.
     _record('genre=${genre?.name ?? ''}${status == null ? '' : '&status=${status.name}'}', cursor);
-    return _slice([
+    final page = _slice([
       for (final f in festivals)
         if (genre == null || f.genre == genre) f,
     ], cursor);
+    return FestivalPage(items: page.items, nextCursor: page.nextCursor, total: page.total, counts: statusCounts);
   }
+
+  /// 서버가 주는 칩 개수(테스트에서 정해 넣음, 없으면 null)
+  Map<FestivalStatus, int>? statusCounts;
 
   @override
   Future<LocalPlace> getLocalPlace(String id) async {

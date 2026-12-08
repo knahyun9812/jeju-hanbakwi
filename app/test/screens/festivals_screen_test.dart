@@ -187,19 +187,22 @@ void main() {
   });
 
   testWidgets('문화생활: 상태 칩 — 처음엔 진행 중, 누르면 그 상태로 다시 받고, 문화공간엔 칩이 없다', (tester) async {
-    final api = FakeApi(festivals: [show, canola]);
+    final api = FakeApi(festivals: [show, canola])
+      ..statusCounts = {FestivalStatus.now: 3, FestivalStatus.soon: 36, FestivalStatus.past: 2};
     // 다른 탭(특별한 제주)의 요청도 섞여 있어 문화생활 요청만 봅니다.
     String lastCulture() => api.pageRequests.lastWhere((r) => r.startsWith('genre='));
     await openHome(tester, api);
     await openTab(tester, NavText.culture);
     expect(lastCulture(), 'genre=art&status=now');
+    expect(find.text('진행 중 3'), findsOneWidget); // 칩 옆 개수
+    expect(find.text('지난 2'), findsOneWidget);
 
-    await tester.tap(find.text('곧 시작'));
+    await tester.tap(find.text('곧 시작 36'));
     await tester.pumpAndSettle();
     expect(lastCulture(), 'genre=art&status=soon');
     expect(find.textContaining(CultureText.statusTitle(FestivalStatus.soon, '전시·예술')), findsOneWidget);
 
-    await tester.tap(find.text('지난'));
+    await tester.tap(find.text('지난 2'));
     await tester.pumpAndSettle();
     expect(lastCulture(), 'genre=art&status=past');
 

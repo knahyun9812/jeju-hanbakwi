@@ -36,6 +36,9 @@ class _CultureScreenState extends State<CultureScreen> {
   final _cards = PagedListController<Festival>(idOf: (f) => f.id);
   FestivalStatus _chosen = FestivalStatus.now;
 
+  /// 칩 개수와 그 개수를 받은 분야. 칩을 바꿔도 같은 값이라(서버가 status 만 빼고 셈) 분야가 같으면 그대로 씁니다.
+  (FestivalGenre, Map<FestivalStatus, int>?)? _counts;
+
   /// 지금 분야에서 쓰는 칩(문화공간은 칩 없이 전부라 null)
   FestivalStatus? get _status => _shell!.cultureGenre == FestivalGenre.space ? null : _chosen;
 
@@ -58,7 +61,11 @@ class _CultureScreenState extends State<CultureScreen> {
     final status = _status;
     _cards.show(
       'genre=${genre.name}&status=${status?.name}',
-      (cursor) => api.getFestivalPage(genre: genre, status: status, cursor: cursor),
+      (cursor) async {
+        final page = await api.getFestivalPage(genre: genre, status: status, cursor: cursor);
+        _counts = (genre, page.counts);
+        return page;
+      },
     );
   }
 
@@ -130,7 +137,12 @@ class _CultureScreenState extends State<CultureScreen> {
                           ),
                           if (status != null) ...[
                             const SizedBox(height: 10),
-                            StatusChips(selected: status, color: AppColors.genre(genre), onSelect: _choose),
+                            StatusChips(
+                              selected: status,
+                              color: AppColors.genre(genre),
+                              counts: _counts?.$1 == genre ? _counts!.$2 : null,
+                              onSelect: _choose,
+                            ),
                           ],
                           const SizedBox(height: 12),
                           switch (_cards.status) {

@@ -33,6 +33,12 @@ class ApiException implements Exception {
 /// 서버(FastAPI)와 통하는 **유일한 문**. docs/api.md 의 주소를 하나씩 메서드로 만들었습니다.
 /// 서버 오류는 모두 한국어 메시지를 담은 [ApiException] 으로 바뀌어 나옵니다.
 /// [client] 를 밖에서 넣을 수 있게 해 두면 테스트에서 가짜 서버를 꽂을 수 있습니다.
+/// GET /festivals 한 묶음 + 칩마다 개수(서버가 status 만 빼고 셈). counts 가 없는 예전 서버면 null.
+class FestivalPage extends Page<Festival> {
+  const FestivalPage({required super.items, required super.nextCursor, required super.total, this.counts});
+  final Map<FestivalStatus, int>? counts;
+}
+
 class ApiClient {
   final http.Client _client;
   final String baseUrl;
@@ -50,9 +56,17 @@ class ApiClient {
   /// GET /festivals — 한 묶음(서버가 끝난 것을 빼고 곧 열리는 순으로 줄 세움, docs/api.md 「목록을 나눠 받기」).
   /// 처음엔 [cursor] 없이, 다음엔 받은 nextCursor 를 그대로 넣습니다. [genre] 는 매 묶음에 같이 보냅니다.
   /// [status] 가 null 이면 진행 중 + 곧 시작을 함께 받습니다(문화공간처럼 칩이 없을 때).
-  Future<Page<Festival>> getFestivalPage({FestivalGenre? genre, FestivalStatus? status, int? cursor}) async {
+  Future<FestivalPage> getFestivalPage({FestivalGenre? genre, FestivalStatus? status, int? cursor}) async {
     final query = pageQuery({'genre': genre?.name, 'status': status?.name}, cursor: cursor, size: pageSize);
-    return Page.fromJson(await _get('/festivals$query') as Map<String, dynamic>, Festival.fromJson);
+    final json = await _get('/festivals$query') as Map<String, dynamic>;
+    final page = Page.fromJson(json, Festival.fromJson);
+    final counts = json['counts'] as Map<String, dynamic>?;
+    return FestivalPage(
+      items: page.items,
+      nextCursor: page.nextCursor,
+      total: page.total,
+      counts: counts == null ? null : {for (final s in FestivalStatus.values) s: (counts[s.name] as num? ?? 0).toInt()},
+    );
   }
 
   /// GET /festivals/{id} — 공식 정보 표 · 데이터 꿀팁 · 장소 안내. 없으면 404 ApiException.
