@@ -9,6 +9,8 @@
 | 웹 (배포) | https://jeju-hanbakwi-ten.vercel.app |
 | GitHub | https://github.com/knahyun9812/jeju-hanbakwi |
 | 시연 영상 (2분 33초) | https://github.com/knahyun9812/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_moment_intro.mp4 |
+| 웹 시연 녹화 (2분 19초) | https://github.com/knahyun9812/jeju-hanbakwi/blob/my-jeju/portfolio/demo_web.mp4 |
+| 앱 시연 녹화 (2분 2초) | https://github.com/knahyun9812/jeju-hanbakwi/blob/my-jeju/portfolio/demo_app.mp4 |
 | 발표 PPT (7장) | https://github.com/knahyun9812/jeju-hanbakwi/blob/my-jeju/portfolio/jeju_moment_portfolio.pptx |
 
 ---
