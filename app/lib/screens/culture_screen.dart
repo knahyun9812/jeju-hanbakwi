@@ -236,54 +236,58 @@ class _CardDeckState extends State<CardDeck> {
         final width = constraints.maxWidth;
         // 첫 배치에서 폭이 0 으로 올 때가 있어(카드 비율을 0 으로 나눌 수 없음) 그때는 비워 둡니다.
         if (width <= 0) return const SizedBox.shrink();
-        // 옆 장이 살짝 보이게 폭의 72%, 넓은 화면에서도 300 정도로(웹과 같은 크기)
-        final cardWidth = math.min(width * 0.72, 300.0);
-        final pages = _controllerFor(cardWidth / width);
-        // 카드 하나 = 사진(4:3) + 이름 줄. 위아래 두 개 + 사이 간격 12
-        final cardHeight = (cardWidth - 12 - 16) * 0.75 + 8 + MiniCard.titleHeight + 4;
+        // 옆 장을 반쯤 잘라 보이지 않고 장을 통째로만. 양옆 화살표(각 48)로 「옆으로 넘길 수 있다」를 알립니다.
+        // 휴대폰은 한 장, 넓은 화면은 두세 장을 나란히(웹 CardDeck 과 같음).
+        final deckWidth = width - 96;
+        final perView = deckWidth >= 900 ? 3 : (deckWidth >= 520 ? 2 : 1);
+        final pages = _controllerFor(1 / perView);
+        final lastStart = math.max(0, groups.length - perView);
+        // 카드 하나 = 사진(16:9) + 이름 줄. 위아래 두 개 + 사이 간격 12. 장 사이는 좌우 6 씩
+        final cardWidth = deckWidth / perView - 12;
+        final cardHeight = (cardWidth - 16 - 4) * 9 / 16 + 8 + MiniCard.titleHeight + 4;
         final height = cardHeight * 2 + 12;
+        Widget arrow(String tooltip, IconData icon, VoidCallback? onPressed) => IconButton(
+          tooltip: tooltip,
+          onPressed: onPressed,
+          icon: Icon(icon),
+          color: widget.color,
+          style: IconButton.styleFrom(
+            backgroundColor: AppColors.surface,
+            side: const BorderSide(color: AppColors.line),
+          ),
+        );
         return Column(
           children: [
-            SizedBox(
-              height: height,
-              child: PageView.builder(
-                controller: pages,
-                itemCount: groups.length,
-                padEnds: false,
-                onPageChanged: (i) => setState(() => _index = i),
-                itemBuilder: (context, i) => Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final f in groups[i]) ...[
-                        if (f != groups[i].first) const SizedBox(height: 12),
-                        MiniCard(festival: f, onOpen: () => FestivalDetailScreen.open(context, f.id)),
-                      ],
-                    ],
+            Row(
+              children: [
+                arrow('이전 카드', Icons.chevron_left, _index > 0 ? () => _go(_index - 1) : null),
+                SizedBox(
+                  width: deckWidth,
+                  height: height,
+                  child: PageView.builder(
+                    controller: pages,
+                    itemCount: groups.length,
+                    padEnds: false,
+                    onPageChanged: (i) => setState(() => _index = i),
+                    itemBuilder: (context, i) => Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final f in groups[i]) ...[
+                            if (f != groups[i].first) const SizedBox(height: 12),
+                            MiniCard(festival: f, onOpen: () => FestivalDetailScreen.open(context, f.id)),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  tooltip: '이전 카드',
-                  onPressed: _index > 0 ? () => _go(_index - 1) : null,
-                  icon: const Icon(Icons.chevron_left),
-                  color: widget.color,
-                ),
-                Text(pairCounter(_index, total), style: const TextStyle(fontWeight: FontWeight.w700)),
-                IconButton(
-                  tooltip: '다음 카드',
-                  onPressed: _index < groups.length - 1 ? () => _go(_index + 1) : null,
-                  icon: const Icon(Icons.chevron_right),
-                  color: widget.color,
-                ),
+                arrow('다음 카드', Icons.chevron_right, _index < lastStart ? () => _go(_index + 1) : null),
               ],
             ),
+            const SizedBox(height: 4),
+            Text(pairCounter(_index, total), style: const TextStyle(fontWeight: FontWeight.w700)),
           ],
         );
       },

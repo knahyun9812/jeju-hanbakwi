@@ -33,7 +33,7 @@ class MiniCard extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              child: FestivalPhoto(festival: festival),
+              child: FestivalPhoto(festival: festival, wide: true),
             ),
             SizedBox(
               height: titleHeight - 8,

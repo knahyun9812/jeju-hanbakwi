@@ -9,8 +9,11 @@ import 'open_link.dart';
 /// 카드 맨 위 사진(4:3). 사진 주소가 없거나 불러오지 못하면(인터넷 끊김, 사진 서버 오류)
 /// docs/design.md 의 "대체 그림"(분류별 그라데이션 + 픽토그램)으로 바꿔 그려서 카드가 깨지지 않게 합니다.
 class FestivalPhoto extends StatelessWidget {
-  const FestivalPhoto({super.key, required this.festival});
+  const FestivalPhoto({super.key, required this.festival, this.wide = false});
   final Festival festival;
+
+  /// 작은 카드(MiniCard)용 낮은 16:9 칸. 한 장에 두 카드가 휴대폰 한 화면에 들어가게(웹 FestivalPhoto 의 wide)
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +23,7 @@ class FestivalPhoto extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.card),
       child: AspectRatio(
-        aspectRatio: 4 / 3,
+        aspectRatio: wide ? 16 / 9 : 4 / 3,
         child: ColoredBox(
           color: AppColors.sky,
           child: image == null

@@ -103,7 +103,8 @@ class MyListText {
   static const add = '나만의 리스트에 담기';
   static const remove = '나만의 리스트에서 빼기';
   static const saved = '담았어요';
-  static String gone(int n) => '끝나서 목록에서 빠진 $n곳은 보이지 않아요.';
+  // 담은 곳이 목록에 없는 것은 끝나서가 아니라 관리자가 내렸거나 지운 경우(끝난 곳도 리스트엔 그대로 보임)
+  static String gone(int n) => '정보가 내려간 $n곳은 보이지 않아요.';
   // 가고 싶은 곳(하트) · 다녀온 곳(날짜와 함께 기록)을 나눠 봅니다(웹 brand.ts 와 같음).
   static const wishTab = '가고 싶은 곳';
   static const visitedTab = '다녀온 곳';
